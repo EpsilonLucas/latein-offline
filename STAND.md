@@ -118,6 +118,14 @@ Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → n
    - 167 BG-7-Sätze geändert. Die 54 kleineren alle gelesen: meist gleich oder besser („aus diesem Grund“, „mit großer Gefahr“, „sechs“ statt „der/die/das Sechste“); einige lange Sätze bleiben gleich unbrauchbar, nur anders umgestellt (57,4, 82,3, 86,4). Die übrigen überflogen: deutlich besser. 4 Testsätze besser.
    - Offen: *fundis* (Schleudern) wird jetzt als *fundus* („Boden oder Grund“) statt als 2. Person von *fundo* gelesen – beides falsch, richtig wäre *funda*.
 
+10. **Artikel: Stoffnomen ohne Artikel, „ohne …“, „kein“ nach Verneinung, „die übrigen“** (Welle 2, Schwäche Nr. 2), 48,21 → 48,23 %
+   - Stoff- und Abstraktnomen (Liste `MASS`: Getreide, Hilfe, Frieden, Geld, Hoffnung, Beute …) stehen als Objekt im Singular ohne Artikel, wenn nichts sie näher bestimmt (kein Pronomen, Genitiv oder Relativsatz): *pacem dedit* → „gab Frieden“, *ut auxilium peterent* → „um Hilfe zu erstreben“, *frumento carebant* → „entbehrten Getreide“.
+   - Steht dazu eine Verneinung, wird daraus „kein“: *cum frumentum in castris non haberent* → „da sie kein Getreide im Lager hatten“ (vorher „das Getreide … nicht hatten“).
+   - Nach *sine* nie ein Artikel: *sine imperio* → „ohne Befehl“, *sine duce et sine equitatu* → „ohne Anführer und ohne Reiterei“.
+   - *reliquus/ceterus* bekommen den bestimmten Artikel: *reliquis civitatibus* → „den übrigen Stämmen“, *reliqui* → „die Übrigen“ (vorher „übrigen Stämmen“, „übrige“); hinter „alle“: „aus allen übrigen Teilen“.
+   - 12 Testsätze und 55 BG-7-Sätze geändert, alle gelesen, alle besser oder gleich. Die „kleineren“ Werte sind Rundung (Artikel zählen nicht zur Überschneidung).
+   - Offen: *pars* heißt im Wörterbuch „das Teil“ statt „der Teil“ („das übrige Teil des Tages“).
+
 ## Bekannte Schwächen (Arbeitsliste)
 
 Jeweils ein Beispielsatz mit der heutigen Ausgabe. Am wichtigsten für Louis sind Fehler, die in Caesar-Sätzen häufig vorkommen.

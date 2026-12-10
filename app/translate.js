@@ -827,7 +827,7 @@
         let v = gloss(nr);
         const io = (IDIOM[lemOf(nr)] || {})[lemOf(C(W[h]))];
         if (io) v = io.replace(/^!/, '');
-        return 'um ' + np(h, 3) + ' ' + zuInf(v);
+        return 'um ' + np(h, 3, { bare: 'mass' }) + ' ' + zuInf(v);
       }
 
       // Subjekt
@@ -880,6 +880,7 @@
         const attrs = (attrOf[h] || []).sort((a, b) => a - b);
         let art = opt.noArt ? 'none' : proper ? (num === 'P' ? 'def' : 'none') : opt.indef && num === 'S' ? 'indef' : 'def';
         const pre = [], post = [], fixed = new Set();   // fixed: schon gebeugte Possessivpronomen (alle unsere ...)
+        let rest = false;
         attrs.forEach((a) => {
           const ar = C(W[a]), al = lemOf(ar);
           if (indefQ(ar, a)) { fixed.add(pre.length); pre.push(num === 'P' ? 'irgendwelch' + DERW.P[gc] : 'irgend' + INDEF[g][gc]); art = 'poss'; return; }
@@ -898,6 +899,10 @@
             pre.push('jed' + DERW[g][gc]); art = 'def0'; return;
           }
           if (al === 'ipse') { post.push('selbst'); return; }
+          // reliquus/ceterus = "die übrigen": mit bestimmtem Artikel (reliquis civitatibus = den übrigen Stämmen), anders als
+          // multi/pauci (viele, wenige), die ohne Artikel stehen; hinter "alle/diese" (ex reliquis omnibus partibus = aus allen
+          // übrigen Teilen), deshalb erst nach der Schleife eingefuegt
+          if (al === 'reliquus' || al === 'ceterus') { rest = true; return; }
           if (QUANT[al]) { pre.push(QUANT[al] + (num === 'P' ? ['e', 'er', 'en', 'e'][gc] : DERW[g][gc])); art = 'q'; return; }
           if (al === 'unus' && num === 'S' && ar.f.s !== 'ORD') { pre.push(INDEF[g][gc]); if (art === 'def') art = 'none0'; return; }
           if ((ar.f.p === 'NUM' || /^(duo|tres)$/.test(al)) && ar.f.s !== 'ORD') { pre.push(gloss(ar).split(' ')[0]); if (art === 'def') art = 'none0'; return; }
@@ -908,14 +913,27 @@
           if (/\s/.test(aw) && !/^(sehr|so) /.test(aw)) { post.push(aw); return; }
           pre.push(aw);
         });
+        if (rest) {
+          let k = 0; while (k < pre.length && /^(dies|jen|all|jed|welch|irgend|mein|dein|sein|ihr|unser|eur)/.test(pre[k])) k++;
+          const fx = [...fixed].map((f) => (f >= k ? f + 1 : f)); fixed.clear(); fx.forEach((f) => fixed.add(f));
+          pre.splice(k, 0, 'übrig');
+        }
         // Possessivpronomen aus dem Genitiv von is: eius adventu = seine Ankunft; nach "alle": omnes eorum milites = alle ihre Soldaten
         const pw = possOf[h] !== undefined ? possWord(possOf[h]) : null;
         const possW = pw ? pw.w + (pw.infl ? EINW[gnum === 'P' ? 'P' : g][gc] : '') : null;
         if (pw && art !== 'def0') art = pw.infl ? 'poss' : 'none';   // nach dessen/deren starke Endung: deren großer Angriff
+        // Kein Artikel (Latein hat keinen; der Aufrufer sagt mit opt.bare, wo das Deutsche ihn weglaesst), nur wenn nichts die
+        // Gruppe naeher bestimmt (Pronomen, Genitiv, Relativsatz, ganz/selbst):
+        //  - 'mass': Stoff- und Abstraktnomen (MASS) im Singular als Objekt: frumentum comparare = Getreide beschaffen,
+        //    auxilium petere = Hilfe erbitten, pacem dare = Frieden geben; mit opt.kein nach Verneinung: frumentum non habebant
+        //    = sie hatten kein Getreide (statt "das Getreide nicht")
+        //  - 'all': nach sine jedes Nomen: sine duce et sine equitatu = ohne Anführer und ohne Reiterei, sine armis = ohne Waffen
+        if (opt.bare && art === 'def' && !proper && possW === null && !(genOf[h] || []).length && !relAt(h) && !post.length && !pre.includes('ganz=') &&
+            (opt.bare === 'all' || (gnum === 'S' && MASS.has(word)))) { art = opt.kein && opt.bare === 'mass' ? 'kein' : 'none'; bareHit = true; }
         const an = gnum;
-        const artWord = art === 'def' ? (an === 'P' ? ART.P[gc] : ART[g][gc]) : art === 'indef' ? INDEF[g][gc] : '';
+        const artWord = art === 'def' ? (an === 'P' ? ART.P[gc] : ART[g][gc]) : art === 'indef' ? INDEF[g][gc] : art === 'kein' ? 'k' + INDEF[g][gc] : '';
         // nach einem Possessivpronomen im Plural schwache Endung wie nach dem Artikel: seine großen Pläne
-        const adjArt = art === 'def' || art === 'def0' || (art === 'poss' && gnum === 'P') ? 'def' : art === 'indef' || art === 'poss' ? 'indef' : 'none';   // 'q' (viele) -> stark
+        const adjArt = art === 'def' || art === 'def0' || (art === 'poss' && gnum === 'P') ? 'def' : art === 'indef' || art === 'poss' || art === 'kein' ? 'indef' : 'none';   // 'q' (viele) -> stark
         if (pre.includes('ganz')) pre.splice(pre.indexOf('ganz'), 1), parts.push('ganz');
         const decl = pre.map((p, k2) => {
           if (fixed.has(k2)) return p;
@@ -938,6 +956,8 @@
       function isProper(r, h) { return r.f.p === 'N' && (r.kind === 'N' || /^[A-Z]/.test((r.en || '').trim()) || (/^[A-Z]/.test(W[h].w) && h > 0)); }
       // partitiver Genitiv von is nach einem Mengenwort: nemo eorum = keiner von ihnen, pars eorum = ein Teil von ihnen
       function genTail(h) { return (genOf[h] || []).map((g2) => ' ' + (lemOf(C(W[g2])) === 'is' && C(W[g2]).f.n === 'P' && PARTIT.test(lemOf(C(W[h]))) ? 'von ' + PERS[C(W[g2]).f.n === 'P' ? 'P' : 'M'][2] : np(g2, 1))).join(''); }
+      // steht hinter h ein Relativsatz, der sich auf h bezieht? (wie relTail, aber ohne ihn zu platzieren)
+      function relAt(h) { return clauses.some((c2) => c2.type === 'rel' && !c2.placed && typeof rendered[c2.id] === 'function' && (c2.ante !== undefined ? c2.ante === h : (c2.start > h && c2.start - h <= 3 && W[c2.start] && C(W[h])))); }
       function relTail(h) {
         // Bezugswort steht fest (Kongruenz), sonst das naechste Nomen davor
         const rc = clauses.find((c2) => c2.type === 'rel' && !c2.placed && (c2.ante !== undefined ? c2.ante === h : (c2.start > h && c2.start - h <= 3 && W[c2.start] && C(W[h]))));
@@ -977,7 +997,7 @@
         if (POSS[lem]) return possStem(lem) + EINW[num === 'P' ? 'P' : g][gc];
         if (r.f.p === 'ADJ') {   // Adjektiv ohne Nomen: substantiviert ("die Guten")
           if (SUBST[lem]) { const nw = SUBST[lem]; const ng = nounInfo(nw).g; return (num === 'P' ? ART.P[gc] : ART[ng][gc]) + ' ' + nounForm(nw, gc, num); }
-          if (QUANT[lem]) return QUANT[lem] + (num === 'P' ? ['e', 'er', 'en', 'e'][gc] : DERW[g][gc]);
+          if (QUANT[lem] && lem !== 'reliquus' && lem !== 'ceterus') return QUANT[lem] + (num === 'P' ? ['e', 'er', 'en', 'e'][gc] : DERW[g][gc]);
           const a = gloss(r); if (/\s/.test(a)) return a;
           const ng = num === 'P' ? 'P' : g;
           return (num === 'P' ? ART.P[gc] : ART[g][gc]) + ' ' + cap(adjForm(a, gc, ng === 'P' ? 'M' : ng, num, 'def'));
@@ -1278,6 +1298,7 @@
       }
       // Satzglieder des Satzes (mid0) und der zu-Gruppen (zg); mid zeigt im Durchlauf auf die passende Liste
       const mid0 = []; let mid = mid0;
+      let bareHit = false; const massObj = [];   // Objekte ohne Artikel (np opt.bare), fuer "kein" nach Verneinung
       const zg = zuInfs.map(() => []);
       const zuTxt = zuInfs.map((z, k) => zuForm(z, k));   // vor dem Durchlauf: eine Redewendung verbraucht ihr Objekt (iter facere = marschieren)
       let relPP = null;   // Praepositionalgruppe mit dem Relativpronomen (quo in loco)
@@ -1341,7 +1362,7 @@
           if (lem === 'de' && objs.some((j) => C(W[j]) && lemOf(C(W[j])) === 'causa')) pw = 'aus';   // qua de causa = aus diesem Grund
           // Adjektiv vor cum (magno cum periculo, summa cum celeritate): Art und Weise, deutsch ohne Artikel (mit grosser Gefahr)
           const preAdj = (j) => lem === 'cum' && idx.some((a2) => a2 < i && W[a2].gov && W[a2].gov.i === i && (attrOf[j] || []).includes(a2) && C(W[a2]).f.p === 'ADJ');
-          let txt = pw + ' ' + objs.map((j) => np(j, pc[1], { noArt: C(W[j]).f.n !== 'P' && preAdj(j) })).join(' ');
+          let txt = pw + ' ' + objs.map((j) => np(j, pc[1], { noArt: C(W[j]).f.n !== 'P' && preAdj(j), bare: lem === 'sine' ? 'all' : undefined })).join(' ');
           // Relativpronomen vor seiner Praeposition (quo in loco, qua ex parte): die Praepositionalgruppe leitet den Relativsatz ein
           if (c.type === 'rel' && !c.pc && W[c.start] && W[c.start].gov && W[c.start].gov.i === i) { relPP = contract(txt); return; }
           mid.push(contract(txt)); return;
@@ -1368,12 +1389,13 @@
             // Verb mit Ablativ-Objekt (ABLOBJ): frumento carebant = entbehrten das Getreide; castris potiuntur = bemächtigten sich des Lagers.
             // Es zählt auch der Infinitiv, denn im AcI gibt es kein finites Verb: Romanos frumento carere = dass die Römer das Getreide entbehren
             const ao = !tp && ablObjVerb(i);
-            if (ao) { mid.push(und + np(i, ABLOBJ[lemOf(ao)])); return; }
+            if (ao) { bareHit = false; const t2 = und + np(i, ABLOBJ[lemOf(ao)], { bare: ABLOBJ[lemOf(ao)] === 3 ? 'mass' : undefined }); if (bareHit && mid === mid0) massObj.push({ i, t: t2, und, gc: 3 }); mid.push(t2); return; }
             const sepv = vr && SEPV.test(lemOf(vr));   // loco deiecti = von ihrer Stellung vertrieben
             mid.push(und + contract((tp || (sepv ? 'von' : 'mit')) + ' ' + np(i, 2, { noArt }))); return;
           }
           if (cs === 'VOC' || (cs === 'NOM' && fin && fin.f.m === 'IMP')) { voc.push(np(i, 0, { noArt: true })); return; }
-          mid.push(und + np(i, cs === 'NOM' ? 0 : cs === 'ACC' ? 3 : CI[cs] !== undefined ? CI[cs] : 3)); return;
+          if (cs === 'ACC') { bareHit = false; const t2 = und + np(i, 3, { bare: 'mass' }); if (bareHit && mid === mid0) massObj.push({ i, t: t2, und }); mid.push(t2); return; }
+          mid.push(und + np(i, cs === 'NOM' ? 0 : CI[cs] !== undefined ? CI[cs] : 3)); return;
         }
         if (isPredAdj(i)) { preds.push(r.f.cmp === 'COMP' ? cmpForm(gloss(r)) : gloss(r)); return; }
         if ((p === 'ADV' || p === 'CONJ') && lem === 'quam' && W.some((u) => C(u) && C(u).f.cmp === 'COMP')) { cmpQ = true; return; }
@@ -1415,7 +1437,7 @@
           const objs = idx.filter((j) => W[j].sup === i && heads.includes(j));
           let v = gloss(r);
           objs.forEach((j) => { const io = (IDIOM[lem] || {})[lemOf(C(W[j]))]; if (io) v = io.replace(/^!/, ''); });
-          umzu.push(['um', ...objs.map((j) => np(j, 3)), zuInf(v)].join(' '));
+          umzu.push(['um', ...objs.map((j) => np(j, 3, { bare: 'mass' })), zuInf(v)].join(' '));
           return;
         }
         if (p === 'ADJ' || p === 'NUM' || p === 'PRON') { const pr = pronoun(r, CI[r.f.cs] || 0, r.f.n === 'P' ? 'P' : 'S', lem, i); mid.push(pr !== null ? pr : gloss(r)); return; }
@@ -1440,6 +1462,13 @@
       });
       if (c.type === 'sub' && !c.conjWord && /^(nisi|ni)$/.test(c.conj)) { c.conjWord = 'wenn'; c.negate = true; }   // nisi = wenn ... nicht
       if (c.negate) neg = true;   // ne = damit nicht
+      // Verneinung + Stoffnomen ohne Artikel: "kein" statt "nicht": frumentum non habebant = sie hatten kein Getreide,
+      // ne pacem peterent = damit sie nicht um Frieden baten -> damit sie keinen Frieden erbaten
+      if (neg && massObj.length === 1) {
+        const k = mid0.indexOf(massObj[0].t);
+        bareHit = false; const t3 = np(massObj[0].i, 3, { bare: 'mass', kein: true });
+        if (k >= 0 && bareHit) { mid0[k] = massObj[0].und + t3; neg = false; }
+      }
       mid = mid0;
       // zu-Gruppen zusammensetzen: mit Komma hinter den Satz, "und ..." ohne Komma. Ein Infinitiv ohne Satzglieder bleibt im Satz:
       // im Hauptsatz am Ende (sie begannen zu kaempfen), im Gliedsatz vor dem Verb (die er zu machen begonnen hatte).
@@ -1507,7 +1536,7 @@
     paco: 'befrieden', procedo: 'vorrücken', produco: 'vorführen', incendo: 'anzünden', premo: 'bedrängen', deicio: 'vertreiben',
     mercator: 'Händler', dux: 'Anführer', fortiter: 'tapfer', caesar: 'Caesar', 'princeps:N': 'Anführer', necessitas: 'Notlage', doceo: 'darlegen', careo: 'entbehren', fruor: 'genießen', uescor: 'essen', cibus: 'Nahrung', recupero: 'zurückgewinnen', sequor: 'verfolgen', utor: 'benutzen', egeo: 'brauchen',
     subito: 'plötzlich', undique: 'von allen Seiten', postridie: 'am nächsten Tag', expugno: 'erobern', consilium: 'Plan',
-    ciuitas: 'Stamm', numerus: 'Zahl', collis: 'Hügel', locus: 'Stelle',
+    ciuitas: 'Stamm', numerus: 'Zahl', collis: 'Hügel', locus: 'Stelle', ceterus: 'übrig',
     // Substantive der u-Deklination neben dem Supinum (discessu, concursu), die im Woerterbuch nur eine englische Bedeutung haben;
     // das Supinum I von rogo heisst mit Objekt "erbitten" (auxilium rogatum = um Hilfe zu erbitten)
     discessus: 'Abzug', concessus: 'Zugeständnis', concursus: 'Ansturm', incursus: 'Überfall', 'rogo:SUPINE': 'erbitten',
@@ -1525,6 +1554,8 @@
     Lemovices: 'Lemoviker', Pictones: 'Piktonen', Turoni: 'Turonen', Aulerci: 'Aulerker', Nervii: 'Nervier', Bellovaci: 'Bellovaker',
     Suessiones: 'Suessionen', Segusiavi: 'Segusiaver', Gabali: 'Gabaler', Helvii: 'Helvier', Volcae: 'Volker', Ambarri: 'Ambarrer', Veneti: 'Veneter'
   };
+  // Stoff- und Abstraktnomen (deutsch), die als Objekt ohne Artikel stehen: Getreide liefern, Hilfe erbitten, Frieden geben
+  const MASS = new Set(['Getreide', 'Nahrung', 'Hilfe', 'Unterstützung', 'Frieden', 'Friede', 'Hoffnung', 'Furcht', 'Angst', 'Geld', 'Futter', 'Holz', 'Wasser', 'Ruhm', 'Beute', 'Gelegenheit', 'Tapferkeit', 'Mut', 'Proviant', 'Nachschub']);
   const QUANT = { multus: 'viel', paucus: 'wenig', nonnullus: 'einig', ceterus: 'übrig', reliquus: 'übrig', plerusque: 'meist', aliquot: 'einig' };
   // Mengenwoerter mit partitivem Genitiv: nemo eorum = keiner von ihnen, pars eorum = ein Teil von ihnen (kein Possessivpronomen)
   const PARTIT = /^(pars|nemo|nullus|quisque|uterque|unus|alter|alius|quis|aliquis|quisquam|ullus|multus|paucus|plerusque|omnis|nihil|mille|milium|reliquus|nonnullus|numerus|multitudo)$/;
