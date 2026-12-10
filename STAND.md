@@ -103,6 +103,12 @@ Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → n
    - Prüfer-Einwand behoben: „hinzu“ ist abtrennbare Vorsilbe (*Hostes ad castra adierunt.* → „Die Feinde gingen zum Lager hinzu.“ statt „hinzugehten“; „gehinzugeht“ → „hinzugegangen“).
    - 78 BG-7-Sätze geändert; die 27 kleineren gelesen (nur Zeitform verschoben, gleich oder richtiger; 89,1 „sie“ statt „er“ in einem ohnehin unverständlichen Satz); 11 Testsätze besser.
 
+8. **zu-Infinitiv nach Nicht-Modalverben, iubeo + Infinitiv** (Welle-1-Patch `zu-inf`, Umsetzung war abgebrochen; von Hand eingemischt und ergänzt), 47,05 → 47,47 %
+   - Ein Infinitiv nach einem Verb, das deutsch kein Modalverb ist (*conor, constituo, coepi, cupio, audeo, consuesco …*, Liste `INFV`), wird zu-Infinitiv mit eigener Gruppe: *castra nostra oppugnare constituerunt* → „beschlossen, das Lager … anzugreifen“ (vorher „setzten das Lager … angreifen fest“).
+   - *iubeo/veto + Infinitiv Passiv* → aktiver zu-Infinitiv: *Caesar iussit portas claudi* → „Caesar befahl, die Stadttore zu schließen“; *+ Infinitiv Aktiv* mit Person im Dativ: *milites castra munire iussit* → „befahl den Soldaten, das Lager zu befestigen“; *cogo/prohibeo* mit Akkusativ.
+   - Neu dazu: Das Reflexivpronomen steht am Anfang der zu-Gruppe (*castris potiri cupiebant* → „wünschten, sich des Lagers zu bemächtigen“); *coepit* ist Perfekt („begann“, nicht „beginnt“), weil *coepi* defektiv ist.
+   - 80 BG-7-Sätze geändert, alle gelesen bzw. überflogen; die 22 kleineren sind fast alle besser lesbar (40,4 „Er befahl Eporedorix …, zwischen den Reitern hin- und herzuwenden“, 64,1, 71,1). 90,7 jetzt wörtlich wie das Buch.
+
 ## Bekannte Schwächen (Arbeitsliste)
 
 Jeweils ein Beispielsatz mit der heutigen Ausgabe. Am wichtigsten für Louis sind Fehler, die in Caesar-Sätzen häufig vorkommen.

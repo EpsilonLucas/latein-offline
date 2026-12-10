@@ -308,6 +308,12 @@
       if (obj !== null) { W[obj].sup = i; accN(W[obj]).forEach((k) => { W[obj].adj[k] -= 0.5; }); }
       t.supV = vi;
     });
+    // 1h) coepi ist defektiv: Es gibt nur Perfektformen (coepit = er begann). Die Praesensformen von "coepio" sind vorklassisch,
+    //     bei Caesar kommen sie nicht vor; die Engine bewertet coepit als Praesens und Perfekt gleich.
+    W.forEach((t) => {
+      const pk = t.R.map((r, k) => k).filter((k) => t.R[k].f.p === 'V' && /^coepio\b/.test(LatEngine.norm(String(t.R[k].lemma || '').split(/[,\s]/)[0])) && /PERF|PLUP|FUTP/.test(t.R[k].f.t));
+      if (pk.length) pk.forEach((k) => { t.adj[k] -= 0.5; });
+    });
     // 1f) ita = so (Adverb), nicht Partizip von ire: ire ist intransitiv, ein PPP "itus, ita" kommt praktisch nicht vor.
     // Wichtig fuer den konsekutiven ut-Satz: ita pugnaverunt, ut hostes fugerent = sie kaempften so, dass die Feinde flohen
     W.forEach((t) => {
@@ -741,6 +747,19 @@
         near(t, (r) => (r.f.p === 'N' || r.f.p === 'PRON') && r.f.cs === 'ACC', 1.5).forEach((k) => { t.adj[k] -= 0.6; });
       });
     }
+    // 4b) Objekt eines abhaengigen Infinitivs: Ein Nomen direkt vor einem Infinitiv Aktiv (nicht esse), das Nom. oder Akk. sein kann,
+    //     ist dessen Akkusativ-Objekt, wenn davor schon ein eindeutiger Nominativ als Subjekt steht
+    //     (Galli flumen transire conati sunt = die Gallier versuchten, den Fluss zu ueberschreiten). Noetig vor allem bei esse-Formen
+    //     (conati sunt, ausi sunt), bei denen 2c sonst den Nominativ als Praedikatsnomen bevorzugt.
+    W.forEach((t, i) => {
+      if (i === 0 || !near(t, (r) => r.f.p === 'V' && r.f.m === 'INF' && !r.isSum && (r.f.vo !== 'PASSIVE' || r.f.dep), 1).length) return;
+      const u = W[i - 1];
+      if (u.gov || u.seg !== t.seg || u.cl !== t.cl) return;
+      const ak = near(u, (q) => q.f.p === 'N' && q.f.cs === 'ACC', 1.5);
+      if (!ak.length || !near(u, (q) => q.f.p === 'N' && q.f.cs === 'NOM', 1.5).length) return;
+      const nomOnly = (w) => near(w, (q) => (q.f.p === 'N' || q.f.p === 'PRON') && q.f.cs === 'NOM', 1.5).length && !near(w, (q) => q.f.cs === 'ACC', 1.5).length;
+      if (W.some((w) => w.i < u.i && w.seg === u.seg && w.cl === u.cl && !w.gov && nomOnly(w))) ak.forEach((k) => { u.adj[k] -= 0.4; });
+    });
 
     // Auswahl
     W.forEach((t) => {
