@@ -72,6 +72,14 @@ Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → n
    - 100 BG-7-Sätze geändert, die 35 mit kleinerer Zahl alle gelesen (meist „die Seinen“ → „die Ihren“, „die Sache mit dieser“ → „dies“: besser), die übrigen überflogen; 5 Testsätze in blind3 besser.
    - Offen (laut Umsetzer nicht mit Regeln lösbar ohne Verb-Transitivität in data.json): *Caesar eos ad hostes misit* → „zu diesen Feinden“.
 
+4. **Art des ut/ne-Satzes, Subjekt im Begehrsatz, ne … quidem** (Welle-1-Patch `gliedsatz`, Prüfer-Einwände eingearbeitet), 46,72 → 46,89 %
+   - *contendo* mit Richtungsangabe macht den ut/ne-Satz final: *Caesar ad Haeduos contendit, ne socii … opprimerentur* → „…, damit die Verbündeten … nicht …“; ohne Richtung heißt *contendo* „verlangen“.
+   - Nach *impero* + Dativ (*hortor* + Akk.) ist die angesprochene Person Subjekt des ut-Satzes: *equitibus imperavit, ut hostes sequerentur* → „befahl den Reitern, die Feinde zu verfolgen“ (vorher „dass die Feinde verfolgen sollten“).
+   - Prüfer-Einwand 1 behoben: Hat der ut-Satz schon ein Akkusativ-Objekt, bleibt sein Nomen Subjekt (*legatis imperavit, ut legiones hostem sequerentur* → „dass die Legionen den Feind verfolgen sollten“).
+   - Prüfer-Einwand 2 behoben: *constituo/statuo* + Ortsangabe heißt nur mit Objekt „aufstellen“ (final); *in concilio statuunt, ut …* → „beschließen …, dass … sollen“.
+   - *ne … quidem* → „nicht einmal“; *ita* ist Adverb „so“ (konsekutives ut).
+   - 25 BG-7-Sätze geändert, alle gelesen; die meisten besser (53,4, 62,7, 82,3), 3 lange Wortsalat-Sätze (49,1, 54,2, 75,1) bekommen ein überflüssiges „um“, bleiben aber gleich unbrauchbar.
+
 ## Bekannte Schwächen (Arbeitsliste)
 
 Jeweils ein Beispielsatz mit der heutigen Ausgabe. Am wichtigsten für Louis sind Fehler, die in Caesar-Sätzen häufig vorkommen.

@@ -143,13 +143,19 @@
   const near = (t, cond, d) => t.R.map((r, k) => k).filter((k) => cond(t.R[k]) && t.R[k].sc <= t.best + d);
   const agree = (a, b) => a.n === b.n && (!a.g || !b.g || a.g === 'X' || b.g === 'X' || a.g === b.g || a.g === 'C' || b.g === 'C');
   const SAY = /\b(say|says|tell|report|announce|declare|assert|affirm|think|believe|suppose|judge|consider|know|understand|realize|learn|perceive|see|hear|feel|notice|hope|promise|swear|deny|show|write|answer|reply|remember|pretend|claim|teach|inform|find out|discover|be aware)\b/;
-  const GIVE = /\b(give|gives|grant|offer|hand over|deliver|entrust|commit|send|show|tell|say|announce|report|promise|lend|owe|assign|allot|bestow|present|write|reply|answer|explain|teach|persuade|command|order|obey|help|serve|please|trust|believe|envy|threaten|resist|favor|favour)\b/;
+  const GIVE = /\b(give|gives|grant|offer|hand over|deliver|entrust|commit|send|show|tell|say|announce|report|promise|lend|owe|assign|allot|bestow|present|write|reply|answer|explain|teach|persuade|command|order|interdict|obey|help|serve|please|trust|believe|envy|threaten|resist|favor|favour)\b/;
   // Verben mit Dativ-Objekt, deren Passiv aus Partizip + esse gebaut wird (Regel 2d): nuntiatum est, dictum est, imperatum est,
   // persuasum est, responsum est, traditum est ... Enger als GIVE, weil GIVE ueber die englische Bedeutung auch pono ("assign"),
   // audio ("obey") oder patior ("allow") trifft.
   const DATPASS = /^(nuntio|renuntio|denuntio|pronuntio|dico|respondeo|impero|persuadeo|mando|permitto|concedo|trado|do|mitto|promitto|ostendo|demonstro|scribo|praecipio|edico|significo|committo|credo|indico|praedico|obicio|praeficio)$/;
   const SUBJ = { ut: 1, uti: 1, ne: 1, cum: 1, si: 1, nisi: 1, quod: 1, quia: 1, quoniam: 1, quamquam: 1, quamvis: 1, postquam: 1, ubi: 1, dum: 1, antequam: 1, priusquam: 1, donec: 1, quin: 1, quominus: 1, etsi: 1, etiamsi: 1, tametsi: 1, num: 1, an: 1, utrum: 1, cur: 1, quomodo: 1, quando: 1, unde: 1, quo: 1 };
 
+  // Begehrsatz (Regel 2c): Verben des Befehlens/Bittens und der Fall, in dem die angesprochene Person steht
+  const ASKDAT = /^(impero|mando|persuadeo|praecipio|suadeo|permitto|concedo|interdico|denuntio)$/;   // equitibus imperat, ut ...
+  const ASKACC = /^(hortor|cohortor|adhortor|exhortor|moneo|admoneo|oro|rogo|obsecro|obtestor)$/;     // milites hortatur, ut ...
+  // Verben der Bewegung und des Zustands (erste englische Bedeutung): haben kein Akkusativobjekt (ut legati venirent)
+  const INTRV = /^(come|go|remain|stay|wait|wander|roam|rove|march|advance|proceed|set out|depart|withdraw|retreat|retire|flee|run|hasten|hurry|rush|live|die|perish|arise|rise|fall|stand|sit|lie|sleep|be|become|happen|winter|camp|return|halt|linger|dwell|abide)\b/;
+  const lem1 = (r) => LatEngine.norm(r.lemma.split(/[,\s]/)[0]);
   const POSSLEM = /^(suus|meus|tuus|noster|vester|uester)\b/;
   // erstes Wort der Grundform in Normalform: "jubeo, jubere, jussi" -> "iubeo"
   const lem0 = (r) => LatEngine.norm(r.lemma.split(/[\s,]/)[0]);
@@ -295,6 +301,13 @@
       if (obj !== null) { W[obj].sup = i; accN(W[obj]).forEach((k) => { W[obj].adj[k] -= 0.5; }); }
       t.supV = vi;
     });
+    // 1f) ita = so (Adverb), nicht Partizip von ire: ire ist intransitiv, ein PPP "itus, ita" kommt praktisch nicht vor.
+    // Wichtig fuer den konsekutiven ut-Satz: ita pugnaverunt, ut hostes fugerent = sie kaempften so, dass die Feinde flohen
+    W.forEach((t) => {
+      if (LatEngine.norm(t.w) !== 'ita') return;
+      const ak = t.R.map((r, k) => k).filter((k) => t.R[k].f.p === 'ADV');
+      if (ak.length) { const mn = Math.min(...t.adj); ak.forEach((k) => { t.adj[k] = mn - 1.5; }); }
+    });
     // 1b) Adjektiv/Pronomen direkt neben Substantiv: uebereinstimmende Formen bevorzugen (prima luce)
     W.forEach((t, i) => {
       [i - 1, i + 1].forEach((j) => {
@@ -311,7 +324,7 @@
         pn.forEach((n) => { u.adj[n] -= 0.2; });
       });
     });
-    // 1d) Pronomen direkt vor einer Praeposition, das mit dem Nomen dahinter uebereinstimmt, ist dessen Attribut:
+    // 1g) Pronomen direkt vor einer Praeposition, das mit dem Nomen dahinter uebereinstimmt, ist dessen Attribut:
     //     qua de causa = aus diesem Grund (qua Abl. Sg. f. wie causa, nicht Akk. Pl. n.), quo ex oppido, quam ad spem, eam ob rem.
     //     Caesar stellt Relativ- und Demonstrativpronomen gern vor die Praeposition; die Form allein ist oft mehrdeutig (qua, quo, quae).
     //     Die Form im Fall der Praeposition, die zum regierten Nomen passt, gewinnt deshalb.
@@ -353,6 +366,18 @@
           const mn = Math.min(...t.adj); ik.forEach((k) => { t.adj[k] = mn - 0.5; }); return;
         }
       }
+      // 2b-1) ne ... quidem = nicht einmal: ne ist hier Adverb und leitet keinen Gliedsatz ein
+      // (ne eis quidem ... committi videbat = er sah, dass er es nicht einmal ihnen anvertrauen konnte).
+      // Dazwischen steht das betonte Satzglied, nicht das Praedikat: ne eo quidem tempore = nicht einmal zu dieser Zeit (eo nicht "ich gehe")
+      const qi = w === 'ne' ? W.slice(i + 1, i + 4).findIndex((u) => LatEngine.norm(u.w) === 'quidem') : -1;
+      if (qi >= 0) {
+        const ak = t.R.map((r, k) => k).filter((k) => t.R[k].f.p === 'ADV');
+        if (ak.length) {
+          const mn = Math.min(...t.adj); ak.forEach((k) => { t.adj[k] = mn - 0.5; });
+          W.slice(i + 1, i + 1 + qi).forEach((u) => { if (near(u, (r) => !isFinite(r), 0.5).length) u.R.forEach((r, k) => { if (isFinite(r)) u.adj[k] += 0.5; }); });
+          return;
+        }
+      }
       // reine Subjunktionen (quamquam, postquam ...): die Konjunktion gewinnt immer, auch wenn sie im Woerterbuch selten ist
       if (/^(quamquam|quamuis|etsi|tametsi|etiamsi|postquam|antequam|priusquam|quoniam|quominus|simulac)$/.test(w)) {
         const ck = t.R.map((r, k) => k).filter((k) => t.R[k].f.p === 'CONJ');
@@ -392,6 +417,39 @@
         const sj = inSeg.find((t) => near(t, (q) => q.f.p === 'N' && q.f.cs === 'NOM' && q.f.n === r.f.n, 1.5).length);
         if (sj) { near(sj, (q) => q.f.p === 'N' && q.f.cs === 'NOM' && q.f.n === r.f.n, 1.5).forEach((k) => { sj.adj[k] -= 0.6; }); sj.isSubj = v.i; return; }
       }
+      // 2c-1) Begehrsatz: Nach Verben des Befehlens und Bittens ist die angesprochene Person Subjekt des ut/ne-Satzes
+      // (Dativ bei impero, mando, persuadeo ...; Akkusativ bei hortor, moneo, oro ...). Ein Nom./Akk.-Nomen im ut-Satz
+      // ist dann Objekt: equitibus imperavit, ut hostes sequerentur = befahl den Reitern, die Feinde zu verfolgen.
+      // Nur bei transitivem Verb (auch Deponens wie sequor), gleicher Zahl von Person und Verb und genau EINEM solchen Nomen:
+      // imperavit, ut legiones castra munirent -> legiones bleibt Subjekt; ut legati venirent (Verb der Bewegung) ebenso.
+      if (v.cl > 0 && r.f.m === 'SUB' && (r.f.pe || '3') === '3' && !r.isSum && (r.f.vo !== 'PASSIVE' || r.f.dep) &&
+        !/INTRANS|TO_BEING|IMPERS/.test(r.kind || '') && !INTRV.test((r.en || '').replace(/\(.*?\)/g, '').trim())) {
+        const s0 = W.find((t) => t.cl === v.cl);
+        const c0 = s0 && prov(s0);
+        if (s0 && s0 !== v && c0 && c0.f.p === 'CONJ' && /^(ut|uti|ne)$/.test(LatEngine.norm(s0.w))) {
+          // uebergeordnetes Verb: letztes finites Verb vor dem ut-Satz, sonst das erste danach im Hauptsatz
+          let gv = null;
+          for (let j = s0.i - 1; j >= 0 && !gv; j--) if (W[j].cl !== v.cl && isFinite(prov(W[j]))) gv = W[j];
+          if (!gv) gv = W.find((u) => u.i > v.i && u.cl === 0 && isFinite(prov(u))) || null;
+          // Deponens im Perfekt (hortatus est): das Partizip traegt die Bedeutung
+          const pp = gv && prov(gv).isSum && W.find((u) => u.cl === gv.cl && Math.abs(u.i - gv.i) <= 2 && near(u, (q) => q.f.p === 'VPAR' && q.f.t === 'PERF' && q.f.dep, 0.5).length);
+          const gl = pp ? lem1(prov(pp)) : gv ? lem1(prov(gv)) : '';
+          const pcs = ASKDAT.test(gl) ? 'DAT' : ASKACC.test(gl) ? 'ACC' : null;
+          // ein eindeutiger Nominativ im uebergeordneten Satz ist dessen Subjekt; ein Nom./Akk.-Nomen daneben ist dann die Person
+          const clearSubj = gv && W.some((u) => u.cl === gv.cl && !u.gov && near(u, (q) => q.f.p === 'N' && q.f.cs === 'NOM', 1).length && !near(u, (q) => q.f.cs === 'ACC', 1.5).length);
+          const person = pcs && W.some((u) => u !== gv && u !== pp && u.cl === gv.cl && !u.gov && Math.abs(u.i - gv.i) <= 3 && u.isSubj !== gv.i &&
+            near(u, (q) => (q.f.p === 'N' || q.f.p === 'PRON') && q.f.cs === pcs && q.f.n === r.f.n, 1).length &&
+            (prov(u).f.cs === pcs || (pcs === 'DAT' && prov(u).f.cs === 'ABL') || (pcs === 'ACC' && pp && clearSubj)));
+          const nomN = (t) => nomK(t).some((k) => (t.R[k].f.p === 'N' || t.R[k].f.p === 'PRON') && !/REL|INTERR/.test(t.R[k].kind || ''));
+          const cands = person ? inSeg.filter((t) => t.cl === v.cl && nomN(t)) : [];
+          // ...und nur, wenn kein anderes Wort im ut-Satz schon Akkusativ-Objekt sein kann: imperavit, ut legiones hostem sequerentur
+          // -> legiones bleibt Subjekt, hostem ist das Objekt (ein Verb hat nicht zwei Akkusativ-Objekte)
+          if (cands.length === 1 && accK(cands[0]).length && !inSeg.some((t) => t !== cands[0] && t.cl === v.cl && accK(t).some((k) => t.R[k].f.p === 'N' || t.R[k].f.p === 'PRON'))) {
+            inSeg.forEach((t) => accK(t).forEach((k) => { t.adj[k] -= 0.6; }));
+            return;
+          }
+        }
+      }
       let subj = null;
       if (!r.f.pe || r.f.pe === '3' || r.f.pe === '0') {
         const cands = inSeg.filter((t) => nomK(t).some((k) => t.R[k].f.p !== 'ADJ' && t.R[k].f.p !== 'VPAR'));
@@ -410,7 +468,7 @@
         ak.forEach((k) => { t.adj[k] -= 0.3; });
       });
     });
-    // 2d) Dativ bei Verben des Gebens, Sagens, Zeigens
+    // 2d) Dativ bei Verben des Gebens, Sagens, Zeigens (auch Befehlen und Verbieten: militibus interdicit = verbietet den Soldaten)
     //     Auch beim Passiv aus Partizip + esse, persoenlich und unpersoenlich: Gallis nuntiatum est = den Galliern wurde gemeldet,
     //     Caesari legati missi sunt = Caesar wurden Gesandte geschickt. Das Partizip ist dort das Praedikat, das finite Verb nur esse.
     //     Fuer das Partizip gilt die engere Liste DATPASS (echte Verben des Sagens, Befehlens, Gebens; kein Deponens: est pollicitus ist aktiv),
@@ -705,6 +763,7 @@
       if (!SUBJ[w]) return;
       const r = C(t);
       if (r && r.f.p === 'PREP') return;
+      if (w === 'ne' && r && r.f.p === 'ADV') { add('ne … quidem', '„ne … quidem“ = „nicht einmal“; das betonte Wort steht dazwischen. Hier beginnt kein ne-Satz.'); return; }
       if (w === 'quod' && r && r.f.p === 'PRON') { add('quod', '„quod“ ist hier wohl Relativpronomen („das, welches“). Als Konjunktion hieße es „weil“ oder „dass“.'); return; }
       const v = W.slice(i + 1).find((u) => isFinite(C(u)));
       if (!v) return;
