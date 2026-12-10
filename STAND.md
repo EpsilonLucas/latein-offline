@@ -80,6 +80,14 @@ Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → n
    - *ne … quidem* → „nicht einmal“; *ita* ist Adverb „so“ (konsekutives ut).
    - 25 BG-7-Sätze geändert, alle gelesen; die meisten besser (53,4, 62,7, 82,3), 3 lange Wortsalat-Sätze (49,1, 54,2, 75,1) bekommen ein überflüssiges „um“, bleiben aber gleich unbrauchbar.
 
+5. **Modalverb + Infinitiv Passiv, Futur im si-/cum-Satz** (Welle-1-Patch `modal-passiv`, Prüfer-Einwände waren schon eingearbeitet), 46,89 → 46,90 %
+   - Ursache: Die Modalverb-Regel in 2c griff nie (unsichtbares Steuerzeichen 0x08 im regulären Ausdruck); Regel 4 machte *defendi* selbst zum Verb des Sagens.
+   - *Nisi auxilium mittetur, oppidum non diutius defendi poterit.* → „Wenn die Hilfe nicht geschickt wird, wird die Stadt nicht länger verteidigt werden können.“ (vorher „… geschickt werden wird, wird er die Stadt …“)
+   - Futur I im si-/cum-/ubi-/dum-Satz → Präsens, Futur II → Perfekt (*Si hostes venerint* → „Wenn die Feinde gekommen sind“).
+   - Abhängiger Infinitiv Passiv nach Modalverb, auch im AcI: „dass die Stadt nicht verteidigt werden kann“.
+   - Prüfer-Einwand (intransitiver Infinitiv): *Praesidium diutius resistere non potuit* bleibt „Der Schutz konnte länger nicht Widerstand leisten“.
+   - 17 BG-7-Sätze geändert, alle gelesen; die 11 mit kleinerer Zahl sind richtiger (Passiv statt Aktiv: „verändert werden kann“ statt „verändern kann“).
+
 ## Bekannte Schwächen (Arbeitsliste)
 
 Jeweils ein Beispielsatz mit der heutigen Ausgabe. Am wichtigsten für Louis sind Fehler, die in Caesar-Sätzen häufig vorkommen.
