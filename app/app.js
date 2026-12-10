@@ -159,6 +159,10 @@
   const MOTION = /^(uenio|aduenio|conuenio|peruenio|deuenio|eo|abeo|adeo|exeo|redeo|prodeo|transeo|proficiscor|contendo|curro|accurro|concurro|discedo|egredior|progredior|procedo|propero|festino|reuertor|mitto|dimitto|praemitto|remitto|submitto|summitto|emitto)$/;
   // davon transitiv: Sie haben selbst ein Akkusativ-Objekt (legatos mittunt), die uebrigen nicht (venire, ire, proficisci)
   const MOTION_TR = /^(mitto|dimitto|praemitto|remitto|submitto|summitto|emitto)$/;
+  // Demonstrativpronomen (Lemma-Anfang), deren Genitiv als Attribut vor einem Nomen stehen kann: eius adventu, horum finibus
+  const GENPRON = /^(is|hic|ille|iste|idem)\b/;
+  // Pronomen, die Caesar als Attribut vor die Praeposition stellt: qua de causa, quo ex oppido, eam ob rem, quaque ex parte
+  const PREPRON = /^(qui|quisque|is|hic|ille|iste|idem|ipse)\b/;
   // strenger als agree: "m./f." (C) passt nicht zu einem Neutrum (castra ... munientes)
   const agreeStrict = (a, b) => a.n === b.n && (!a.g || !b.g || a.g === 'X' || b.g === 'X' || a.g === b.g || (a.g === 'C' && b.g !== 'N') || (b.g === 'C' && a.g !== 'N'));
 
@@ -217,9 +221,10 @@
           // Apposition mit Eigenname (ex oppido Gergovia): Geschlecht darf abweichen
           const m = near(W[j], (r) => NOMINAL.has(r.f.p) && r.f.cs === cs && (!prevF || prevF.some((f) => agree(f, r.f) || (r.f.p === 'N' && /^[A-Z]/.test(W[j].w) && f.n === r.f.n))), 3);
           if (!m.length) {
-            // Genitiv-Attribut zwischen Praeposition und Nomen: de Caesaris adventu, ex Haeduorum finibus
+            // Genitiv-Attribut zwischen Praeposition und Nomen: de Caesaris adventu, ex Haeduorum finibus;
+            // ebenso ein Pronomen oder Possessivum im Genitiv: de eius adventu, ex eorum finibus, de suorum salute
             // (nicht ueber ein Komma hinweg: in fide, legatos mittunt -> legatos gehoert nicht zu in)
-            if (!found && !skip && j + 1 < W.length && W[j + 1].seg === t.seg && near(W[j], (r) => r.f.p === 'N' && r.f.cs === 'GEN', 1.5).length &&
+            if (!found && !skip && j + 1 < W.length && W[j + 1].seg === t.seg && near(W[j], (r) => (r.f.p === 'N' || (r.f.p === 'PRON' && GENPRON.test(r.lemma)) || (r.f.p === 'ADJ' && POSSLEM.test(r.lemma))) && r.f.cs === 'GEN', 1.5).length &&
               near(W[j + 1], (r) => NOMINAL.has(r.f.p) && r.f.cs === cs, 3).length) { skip = 1; continue; }
             break;
           }
@@ -306,6 +311,24 @@
         pn.forEach((n) => { u.adj[n] -= 0.2; });
       });
     });
+    // 1d) Pronomen direkt vor einer Praeposition, das mit dem Nomen dahinter uebereinstimmt, ist dessen Attribut:
+    //     qua de causa = aus diesem Grund (qua Abl. Sg. f. wie causa, nicht Akk. Pl. n.), quo ex oppido, quam ad spem, eam ob rem.
+    //     Caesar stellt Relativ- und Demonstrativpronomen gern vor die Praeposition; die Form allein ist oft mehrdeutig (qua, quo, quae).
+    //     Die Form im Fall der Praeposition, die zum regierten Nomen passt, gewinnt deshalb.
+    W.forEach((t, i) => {
+      const n = W[i + 2];
+      if (t.gov || !n || !n.gov || n.gov.i !== i + 1 || n.seg !== t.seg) return;
+      const nk = near(n, (r) => r.f.p === 'N' && r.f.cs === n.gov.cs, 3);
+      const pk = near(t, (r) => r.f.p === 'PRON' && (!r.tack || /^quisque\b/.test(r.lemma)) && PREPRON.test(r.lemma) && r.f.cs === n.gov.cs && nk.some((k) => agreeStrict(r.f, n.R[k].f)), 1.5);
+      if (!pk.length) return;
+      const mn = Math.min(...t.adj); pk.forEach((k) => { t.adj[k] = Math.min(t.adj[k] - 1.0, mn - 0.6); });
+    });
+    // 1e) Relativer Satzanschluss im Genitiv vor einem Nomen, das im Genitiv mit ihm uebereinstimmen kann: Attribut wie huius
+    //     (cuius collis radices = den Fuß dieses Hügels: collis Gen., nicht Nom.). 1b greift hier nicht, weil cuius nur Genitiv sein kann.
+    if (W.length > 1 && W[1].seg === W[0].seg && !s.toks.some((x) => x.p && /\?/.test(x.p)) && near(W[0], (r) => r.f.p === 'PRON' && r.kind === 'REL' && r.f.cs === 'GEN', 0.5).length) {
+      const t = W[0], u = W[1];
+      near(u, (q) => q.f.p === 'N' && q.f.cs === 'GEN' && t.R.some((r) => r.f.p === 'PRON' && r.f.cs === 'GEN' && agreeStrict(r.f, q.f)), 1.5).forEach((k) => { u.adj[k] -= 1.0; });
+    }
     // 2) Formen von esse: Perfekt Passiv, nd-Form + esse, Dativ des Besitzers
     const sumIdx = W.filter((t) => near(t, (r) => r.isSum && (isFinite(r) || r.f.m === 'INF'), 1).length);
     if (sumIdx.length) {
@@ -739,6 +762,8 @@
       const o = W.find((u) => u !== t && !u.gov && Math.abs(u.i - t.i) <= 3 && u.seg === t.seg && C(u) && ['N', 'PRON'].includes(C(u).f.p) && C(u).f.cs === 'ABL');
       if (o) { o.used = true; add('Ablativ als Objekt', `„${t.w}“ steht mit Ablativ: „${o.w}“ ist das Objekt. Deutsch ${AOn[l] === 1 ? 'mit Genitiv („sich der Stadt bemächtigen“)' : 'mit Akkusativ („das Getreide entbehren“, „die Waffen benutzen“)'}.`); }
     });
+    // Genitiv von is neben einem Nomen, mit dem er nicht uebereinstimmt: Possessivpronomen (eius adventu = bei seiner Ankunft)
+    const isGen = W.find((t, i) => { const r = C(t); return r && r.f.p === 'PRON' && r.f.cs === 'GEN' && /^is\b/.test(r.lemma) && [W[i - 1], W[i + 1]].some((u) => u && C(u) && C(u).f.p === 'N' && !(C(u).f.cs === 'GEN' && agree(C(u).f, r.f))); });
     // Dativ des Besitzers (nicht neben einem Dativ des Zwecks und nicht, wenn esse nur Hilfsverb ist: Gallis nuntiatum est = den Galliern wurde gemeldet)
     const auxS = new Set(partOf.values());
     if (!dfT.length && sumT.some((t) => isFinite(C(t)) && !auxS.has(t))) {

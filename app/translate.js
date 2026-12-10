@@ -167,6 +167,15 @@
     const nominal = (r) => r && ['N', 'PRON', 'ADJ', 'VPAR', 'NUM'].includes(r.f.p) && r.f.cs;
     // "m./f." (C) passt nicht zu Neutrum
     const agree = (a, b) => a.cs === b.cs && (a.n === b.n || a.n === 'X' || b.n === 'X') && (!a.g || !b.g || a.g === b.g || a.g === 'X' || b.g === 'X' || (a.g === 'C' && b.g !== 'N') || (b.g === 'C' && a.g !== 'N'));
+    // Demonstrativpronomen als Attribut eines Nomens daneben aus pool (eam rem, eos milites) oder hinter der folgenden Praeposition
+    // (eam ob rem): dann ist das Nomen der Kern, nicht das Pronomen
+    const pronAttrOf = (i, pool) => {
+      const r = C(W[i]);
+      if (!r || r.f.p !== 'PRON' || !/^(is|hic|ille|iste|idem|ipse)$/.test(lemOf(r))) return false;
+      const n2 = W[i + 2], p2 = C(W[i + 1] || {});
+      if (p2 && p2.f.p === 'PREP' && n2 && n2.gov && n2.gov.i === i + 1 && C(n2) && C(n2).f.p === 'N' && agree(C(n2).f, r.f)) return true;
+      return pool.some((j) => j !== i && Math.abs(j - i) <= 2 && C(W[j]) && C(W[j]).f.p === 'N' && agree(C(W[j]).f, r.f));
+    };
 
     // 1) Gliedsaetze abgrenzen: Subjunktion/Relativpronomen bis zum ersten finiten Verb
     const clauseOf = new Array(W.length).fill(0);
@@ -212,8 +221,23 @@
       const c = { id: clauses.length, type: 'aa', start: Math.min(i, t.aa), toks: [t.aa, i], part: i, noun: t.aa };
       // Attribute des Nomens mitnehmen
       W.forEach((u, j) => { if (j !== i && j !== t.aa && Math.abs(j - t.aa) <= 2 && !u.gov && C(u) && ['ADJ', 'PRON'].includes(C(u).f.p) && C(u).f.cs === 'ABL' && agree(C(u).f, C(n).f)) c.toks.push(j); });
-      // Genitiv-Attribut des Nomens (Defectione Haeduorum cognita)
-      W.forEach((u, j) => { if (!c.toks.includes(j) && Math.abs(j - t.aa) === 1 && j > Math.min(i, t.aa) - 1 && j < Math.max(i, t.aa) + 1 && !u.gov && C(u) && C(u).f.p === 'N' && C(u).f.cs === 'GEN') c.toks.push(j); });
+      // Genitiv-Attribut des Nomens (Defectione Haeduorum cognita), auch ein Pronomen oder substantiviertes Possessivum im Genitiv:
+      // caede suorum visa = nachdem das Gemetzel unter den Ihren gesehen worden war. Ein solcher Pronomen-Genitiv darf auch direkt
+      // vor dem Nomen stehen, denn Caesar stellt ihn meist davor: eius adventu cognito = nachdem seine Ankunft bekannt geworden war.
+      // (qui nur als relativer Satzanschluss am Satzanfang: Quorum adventu cognito)
+      const genAttr = (r, j) => !!r && r.f.cs === 'GEN' && (r.f.p === 'N' || (r.f.p === 'PRON' && (/^(is|hic|ille|iste|idem)$/.test(lemOf(r)) || (lemOf(r) === 'qui' && j === 0))) || (r.f.p === 'ADJ' && !!POSS[lemOf(r)]));
+      W.forEach((u, j) => { if (!c.toks.includes(j) && Math.abs(j - t.aa) === 1 && !u.gov && genAttr(C(u), j) && (C(u).f.p === 'N' || clauseOf[j] === clauseOf[t.aa]) && ((j >= Math.min(i, t.aa) && j <= Math.max(i, t.aa)) || (C(u).f.p !== 'N' && j === t.aa - 1 && t.aa < i))) c.toks.push(j); });
+      // Attribut eines mitgenommenen Genitivs kommt mit (omnibus interruptis eius fluminis pontibus: eius gehoert zu fluminis),
+      // ebenso das Nomen zu einem mitgenommenen Pronomen (tempore eius rei constituto: eius rei = dieser Sache)
+      c.toks.slice().forEach((g2) => {
+        const gr = C(W[g2]);
+        if (g2 === t.aa || g2 === i || !gr || gr.f.cs !== 'GEN') return;
+        [g2 - 1, g2 + 1].forEach((j) => {
+          const u = W[j], ur = u && C(u);
+          if (!ur || c.toks.includes(j) || u.gov || clauseOf[j] !== clauseOf[g2] || !agree(ur.f, gr.f)) return;
+          if (gr.f.p === 'N' ? ['ADJ', 'PRON'].includes(ur.f.p) : ur.f.p === 'N') c.toks.push(j);
+        });
+      });
       // Dativ des Zwecks zum Partizip (duabus legionibus praesidio relictis = nachdem zwei Legionen zum Schutz zurueckgelassen worden waren)
       if (DATFINV.test(lemOf(r))) W.forEach((u, j) => { if (!c.toks.includes(j) && u.dfin && u.seg === t.seg && C(u) && C(u).f.cs === 'DAT' && j >= Math.min(i, t.aa) - 1 && j <= Math.max(i, t.aa) + 1) c.toks.push(j); });
       c.toks.forEach((j) => { clauses[clauseOf[j]].toks = clauses[clauseOf[j]].toks.filter((x) => x !== j); clauseOf[j] = c.id; });
@@ -259,10 +283,14 @@
         cut = part.find((i) => i > i1 && i < i2 && C(W[i]) && C(W[i]).f.p === 'CONJ' && /^(et|atque|ac)$/.test(norm(W[i].w)));
         if (cut === undefined) { const qi = part.find((i) => i > i1 && i <= i2 && C(W[i]) && C(W[i]).tack === 'que'); cut = qi !== undefined ? qi - 0.5 : null; }
       }
+      // AcI-Subjekt: Nomen oder Pronomen, aber kein Pronomen, das nur Attribut seines Nomens ist (eam rem esse: Subjekt ist rem;
+      // eam ob rem hostes fugisse: Subjekt ist hostes). Gibt es sonst keins, ist das Pronomen selbst Subjekt (eos ad hostes fugisse).
+      const sjNP = (i) => ['N', 'PRON'].includes(C(W[i]).f.p);
+      const sjOk = (i) => sjNP(i) && !pronAttrOf(i, acc);
       if (cut !== null && others.length) {
         const p1 = part.filter((i) => i < cut), p2 = part.filter((i) => i > cut);
-        const sj1 = p1.find((i) => acc.includes(i) && ['N', 'PRON'].includes(C(W[i]).f.p));
-        const sj2 = p2.find((i) => acc.includes(i) && ['N', 'PRON'].includes(C(W[i]).f.p));
+        const sjIn = (pp) => { const a = pp.find((i) => acc.includes(i) && sjOk(i)); return a !== undefined ? a : pp.find((i) => acc.includes(i) && sjNP(i)); };
+        const sj1 = sjIn(p1), sj2 = sjIn(p2);
         c.toks = c.toks.filter((i) => i !== cut);
         moveTo({ id: clauses.length, type: 'aci', start: Math.min(...p1), inf: infs[0], subj: sj1 !== undefined ? sj1 : p1.find((i) => acc.includes(i)) }, p1);
         const a2 = { id: clauses.length, type: 'aci', start: Math.min(...p2), inf: infs[1], subj: sj2 !== undefined ? sj2 : p2.find((i) => acc.includes(i)), co2: true, que: !Number.isInteger(cut) };
@@ -272,7 +300,7 @@
       }
       // se/sese im AcI ist fast immer das Subjekt (id bellum se suscepisse = dass er diesen Krieg ...)
       const seI = acc.find((i) => /^(se|sui)$/.test(lemOf(C(W[i]))));
-      moveTo({ id: clauses.length, type: 'aci', start: lo, inf: main, subj: seI !== undefined ? seI : (() => { const sj = acc.find((i) => ['N', 'PRON'].includes(C(W[i]).f.p)); return sj !== undefined ? sj : acc[0]; })() }, part);
+      moveTo({ id: clauses.length, type: 'aci', start: lo, inf: main, subj: seI !== undefined ? seI : (() => { let sj = acc.find(sjOk); if (sj === undefined) sj = acc.find(sjNP); return sj !== undefined ? sj : acc[0]; })() }, part);
     }
 
     // 3b) Zwei Praedikate im Hauptsatz (… et … / …que … / Komma): in beigeordnete Hauptsaetze teilen
@@ -448,10 +476,16 @@
       // Nominalgruppen: Kopf + Attribute
       const attrOf = {};
       // Pronomen neben passendem Nomen sind Attribute (Gallis ipsis, ea ratione), sonst eigenstaendig
-      const attrPron = (r) => ['ADJECT', 'DEMONS', 'X', 'INDEF'].includes(r.kind) || /^(ipse|is|hic|ille|iste|idem)$/.test(lemOf(r));
+      // Relativer Satzanschluss: Relativpronomen am Satzanfang vor einem passenden Nomen ist Attribut wie hic
+      // (Quibus rebus cognitis = His rebus cognitis = nachdem dies bekannt geworden war; Qua de causa; Quo ex oppido).
+      // Nach si, nisi, ne, num ist qui/quis indefinit und vor einem passenden Nomen ebenfalls Attribut (si qua ex parte = wenn
+      // von irgendeiner Seite). Das AcI-Subjekt ist nie zugleich Attribut (cognovit eos ad hostes fugisse: eos gehoert nicht zu hostes).
+      const indefQ = (r, i) => /^(qui|quis)$/.test(lemOf(r)) && i > 0 && /^(si|nisi|ne|num|ni)$/.test(norm(W[i - 1].w));
+      const attrPron = (r, i) => ['ADJECT', 'DEMONS', 'X', 'INDEF'].includes(r.kind) || /^(ipse|is|hic|ille|iste|idem)$/.test(lemOf(r)) || (i === 0 && !q && lemOf(r) === 'qui') || indefQ(r, i);
+      const aciSubj = (i) => c.type === 'aci' && i === c.subj;
       // Supinum II mit seinem Adjektiv (t.supA aus app.js, Regel 1a) ist eine Gruppe, kein Attribut: hoc facile dictu est = dies ist leicht zu sagen
       const supAdj = new Map(idx.filter((i) => { const r = C(W[i]); return r && r.f.p === 'SUPINE' && r.f.cs === 'ABL' && idx.includes(W[i].supA); }).map((i) => [W[i].supA, i]));
-      const heads = idx.filter((i) => { const r = C(W[i]); return r && !supAdj.has(i) && (r.f.p === 'N' || (r.f.p === 'PRON' && !attrPron(r)) || (r.f.p === 'PRON' && attrPron(r) && !hasNoun(i))); });
+      const heads = idx.filter((i) => { const r = C(W[i]); return r && !supAdj.has(i) && (r.f.p === 'N' || (r.f.p === 'PRON' && (!attrPron(r, i) || aciSubj(i))) || (r.f.p === 'PRON' && attrPron(r, i) && !hasNoun(i))); });
       function hasNoun(i) { const r = C(W[i]); return idx.some((j) => j !== i && Math.abs(j - i) <= 3 && C(W[j]) && C(W[j]).f.p === 'N' && r.f.cs && agree(C(W[j]).f, r.f)); }
       idx.forEach((i) => {
         const r = C(W[i]);
@@ -462,11 +496,13 @@
         let best = null, bd = 9;
         const q2 = /^(omnis|totus|cunctus|ipse|solus|unus|nullus)$/.test(lemOf(r));
         const verbBetween = (h) => W.some((u, j) => j > Math.min(h, i) && j < Math.max(h, i) && (!idx.includes(j) || (C(u) && C(u).f.p === 'V')));
-        // von einer Praeposition regiertes Wort gehoert nur zu einem Nomen derselben Praeposition (ad deliberandum)
+        // von einer Praeposition regiertes Wort gehoert nur zu einem Nomen derselben Praeposition (ad deliberandum);
+        // Personal- und Reflexivpronomen nehmen kein Pronomen ausser ipse als Attribut (ne quem post se hostem: quem gehoert zu hostem, nicht zu se)
         // Demonstrativpronomen und idem stehen vor ihrem Nomen: Zwischen zwei gleich weit entfernten passenden Nomen gewinnt das
         // folgende (alio ascensu eodem tempore = über einen anderen Aufstieg zur selben Zeit)
         const preN = !!DEM[lemOf(r)] || lemOf(r) === 'idem';
-        heads.forEach((h) => { const hr = C(W[h]); if (W[i].gov && !(W[h].gov && W[h].gov.i === W[i].gov.i)) return; if (hr.f.cs && agree(hr.f, r.f) && (Math.abs(h - i) < bd || (preN && h > i && Math.abs(h - i) === bd)) && Math.abs(h - i) <= 4 && (q2 || !verbBetween(h))) { best = h; bd = Math.abs(h - i); } });
+        const persH = (hr) => hr.f.p === 'PRON' && r.f.p === 'PRON' && /^(se|sui|ego|tu|nos|uos)$/.test(lemOf(hr)) && lemOf(r) !== 'ipse';
+        heads.forEach((h) => { const hr = C(W[h]); if (W[i].gov && !(W[h].gov && W[h].gov.i === W[i].gov.i)) return; if (persH(hr)) return; if (hr.f.cs && agree(hr.f, r.f) && (Math.abs(h - i) < bd || (preN && h > i && Math.abs(h - i) === bd)) && Math.abs(h - i) <= 4 && (q2 || !verbBetween(h))) { best = h; bd = Math.abs(h - i); } });
         if (best !== null) { (attrOf[best] = attrOf[best] || []).push(i); used.add(i); }
       });
       idx.forEach((i) => {
@@ -475,12 +511,54 @@
       });
       function isPredAdjRaw(i) { const r = C(W[i]); return r && r.f.p === 'ADJ' && (fin && fin.isSum || (c.type === 'aci' && C(W[c.inf]).isSum)) && (r.f.cs === 'NOM' || (c.type === 'aci' && r.f.cs === 'ACC')); }
       heads.sort((a, b) => a - b);
+      // Genitiv von is (eius, eorum, earum) und Genitiv des relativen Satzanschlusses (Quorum ille precibus) bei einem Nomen stehen
+      // im Deutschen als Possessiv VOR dem Nomen, ohne Artikel: eius adventu = bei seiner Ankunft (nicht "bei der Ankunft dessen").
+      // Caesar stellt diesen Genitiv meist vor sein Nomen, deshalb zuerst das folgende Nomen; dazwischen duerfen nur dessen Attribute
+      // stehen (eorum clandestina consilia) oder am Satzanfang das Subjekt (Quorum ille precibus), nie eine Praeposition oder ein Verb.
+      // Sonst gehoert er zum Nomen davor (fratres eius = seine Brueder), aber nicht zu einem Eigennamen.
+      // eius = "sein" bzw. "dessen": meist ist eine Person gemeint (Caesar, Vercingetorix); dass es bei weiblichem Bezugswort "ihr"
+      // bzw. "deren" heisst, zeigt der Hinweis. Nach einem Mengenwort ist eorum partitiv und bleibt dort (nemo eorum = keiner von ihnen).
+      const possOf = {}, possG = new Set();
+      heads.forEach((h) => {
+        const r = C(W[h]);
+        if (r.f.p !== 'PRON' || r.f.cs !== 'GEN' || !(lemOf(r) === 'is' || (lemOf(r) === 'qui' && h === 0 && !q))) return;
+        if (r.f.n === 'P' && [h - 1, h + 1].some((j) => heads.includes(j) && PARTIT.test(lemOf(C(W[j]))))) return;
+        // Bezugswort eines Relativsatzes ist kein Possessiv: eorum mortem qui interierunt = den Tod derer, die umgekommen sind
+        if (clauses.some((c2) => c2.type === 'rel' && c2.ante === h)) return;
+        // Ziel: Nomen ohne eigenes Demonstrativ/Possessiv, nicht hinter einer fremden Praeposition, keine mehrwortige
+        // Bedeutung ("nur eine geringe Anzahl" vertraegt kein Possessiv davor)
+        const okN = (j) => heads.includes(j) && C(W[j]).f.p === 'N' && possOf[j] === undefined && !(W[j].gov && W[j].gov.i > h) && !/^[^[].*\s/.test(gloss(C(W[j]))) &&
+          !(attrOf[j] || []).some((a) => { const al = lemOf(C(W[a])); return DEM[al] || POSS[al] || (al === 'qui' && a === 0); });
+        // Reihenfolge: direkt dahinter (eius adventu), direkt davor ausser einem Subjekt im Nominativ (more eorum), weiter dahinter
+        // (eorum clandestina consilia), zuletzt ein Nominativ davor (fratres eius)
+        const okP = okN(h - 1) && !isProper(C(W[h - 1]), h - 1);
+        let tgt = okN(h + 1) ? h + 1 : okP && C(W[h - 1]).f.cs !== 'NOM' ? h - 1 : null;
+        for (let j = h + 2; j <= h + 3 && tgt === null; j++) {
+          const mid2 = idx.filter((x) => x > h && x < j);
+          if (!idx.includes(j) || mid2.length !== j - h - 1 || mid2.some((x) => C(W[x]) && /^(PREP|CONJ|V)$/.test(C(W[x]).f.p))) break;
+          if (okN(j) && mid2.every((x) => (attrOf[j] || []).includes(x) || (h === 0 && heads.includes(x) && C(W[x]).f.cs === 'NOM'))) tgt = j;
+        }
+        if (tgt === null && okP) tgt = h - 1;
+        if (tgt === null) return;
+        possOf[tgt] = h; possG.add(h); used.add(h);
+      });
+      // Deutsches "sein/ihr" liest man leicht als Bezug auf das Subjekt. Hat das Subjekt dieselbe Zahl wie eius/eorum, steht deshalb
+      // "dessen/deren" (Eorum impetum Galli sustinere non potuerunt = Deren Angriff konnten die Gallier nicht aushalten; Caesar eius
+      // consilium cognovit = Caesar erfuhr dessen Plan), sonst "sein/ihr" (Eius adventu Bituriges = Bei seiner Ankunft ... die Biturigen).
+      // Der relative Satzanschluss im Genitiv wird immer "dessen/deren" (Quorum ille precibus = durch deren Bitten).
+      const subjV = c.type === 'aa' || c.type === 'aci' || c.pc ? mf : fin;
+      const subjN = subjV && (subjV.f.pe || '3') === '3' ? (subjV.f.n === 'P' ? 'P' : 'S') : null;
+      const possWord = (g2) => {
+        const pr = C(W[g2]), pn = pr.f.n === 'P' ? 'P' : 'S';
+        if (lemOf(pr) === 'qui' || pn === subjN) return { w: pn === 'P' || pr.f.g === 'F' ? 'deren' : 'dessen', infl: false };
+        return { w: pn === 'P' ? 'ihr' : 'sein', infl: true };
+      };
       // Genitiv-Attribut an vorangehendes/folgendes Nomen haengen
       const genOf = {};
       heads.forEach((h) => {
         const r = C(W[h]);
-        if (r.f.cs !== 'GEN') return;
-        const cand = heads.filter((j) => j !== h && Math.abs(j - h) <= 2 && (C(W[j]).f.cs !== 'GEN' || j === h - 1) && !(j === h - 2 && heads.includes(h - 1)))
+        if (r.f.cs !== 'GEN' || possG.has(h)) return;
+        const cand = heads.filter((j) => j !== h && !possG.has(j) && Math.abs(j - h) <= 2 && (C(W[j]).f.cs !== 'GEN' || j === h - 1) && !(j === h - 2 && heads.includes(h - 1)))
           .sort((a, b) => Math.abs(a - h) - Math.abs(b - h) || a - b);
         const nb = cand[0];
         if (nb !== undefined) { (genOf[nb] = genOf[nb] || []).push(h); used.add(h); }
@@ -531,6 +609,12 @@
           subjI = cand.length ? cand[0] : null;
         }
       }
+      // suus bezieht sich auf das Subjekt: im Plural "ihr" (Galli suos reduxerunt = die Gallier führten die Ihren zurück,
+      // caede suorum visa = das Gemetzel unter den Ihren), sonst "sein". Im Abl. abs., AcI und Partizip als Relativsatz
+      // ist das Subjekt des Hauptsatzes gemeint. Im konjunktivischen Gliedsatz kann suus auch das Hauptsatz-Subjekt meinen
+      // (legatos mittit, qui de suo adventu doceant = die von seiner Ankunft berichten sollen): "ihr" dann nur, wenn beide im Plural stehen.
+      const reflV = c.type === 'aa' || c.type === 'aci' || c.pc || (fin && fin.f.m === 'SUB' && (c.type === 'sub' || c.type === 'rel') && !(mf && mf.f.n === 'P' && (mf.f.pe || '3') === '3')) ? mf : fin;
+      const possStem = (al) => (al === 'suus' && reflV && reflV.f.n === 'P' && (reflV.f.pe || '3') === '3' ? 'ihr' : POSS[al]);
       const resDem = c.type === 'aa' && lemOf(C(W[c.noun])) === 'res' && (attrOf[c.noun] || []).some((a) => DEM[lemOf(C(W[a]))] || (a === 0 && !q && lemOf(C(W[a])) === 'qui'));
       // Pronomen fuer fehlendes Subjekt
       const pe = fin ? (fin.f.pe || '3') : '3', nu = fin ? (fin.f.n === 'P' ? 'P' : 'S') : 'S';
@@ -555,12 +639,14 @@
         if (num === 'P' && SGPL.has(word)) gnum = 'S';
         const attrs = (attrOf[h] || []).sort((a, b) => a - b);
         let art = opt.noArt ? 'none' : proper ? (num === 'P' ? 'def' : 'none') : opt.indef && num === 'S' ? 'indef' : 'def';
-        const pre = [], post = [];
+        const pre = [], post = [], fixed = new Set();   // fixed: schon gebeugte Possessivpronomen (alle unsere ...)
         attrs.forEach((a) => {
           const ar = C(W[a]), al = lemOf(ar);
+          if (indefQ(ar, a)) { fixed.add(pre.length); pre.push(num === 'P' ? 'irgendwelch' + DERW.P[gc] : 'irgend' + INDEF[g][gc]); art = 'poss'; return; }
           if (DEM[al] || (al === 'qui' && a === 0 && !q)) { pre.push(demWord(DEM[al] ? al : 'hic', gc, num === 'P' ? 'P' : g)); art = 'def0'; return; }
-          if (POSS[al]) { pre.push(POSS[al] + EINW[num === 'P' ? 'P' : g][gc]); art = 'poss'; return; }
-          if (al === 'omnis' || al === 'cunctus' || al === 'totus') {
+          if (POSS[al]) { fixed.add(pre.length); pre.push(possStem(al) + EINW[gnum === 'P' ? 'P' : g][gc]); art = 'poss'; return; }
+          // quisque als Attribut wie omnis im Singular: quaque ex parte = aus jedem Teil
+          if (al === 'omnis' || al === 'cunctus' || al === 'totus' || al === 'quisque') {
             if (num === 'P') { pre.push('all' + DERW.P[gc]); art = 'def0'; return; }
             if (proper || al === 'totus') { pre.push('ganz'); return; }
             pre.push('jed' + DERW[g][gc]); art = 'def0'; return;
@@ -576,11 +662,17 @@
           if (/\s/.test(aw) && !/^(sehr|so) /.test(aw)) { post.push(aw); return; }
           pre.push(aw);
         });
+        // Possessivpronomen aus dem Genitiv von is: eius adventu = seine Ankunft; nach "alle": omnes eorum milites = alle ihre Soldaten
+        const pw = possOf[h] !== undefined ? possWord(possOf[h]) : null;
+        const possW = pw ? pw.w + (pw.infl ? EINW[gnum === 'P' ? 'P' : g][gc] : '') : null;
+        if (pw && art !== 'def0') art = pw.infl ? 'poss' : 'none';   // nach dessen/deren starke Endung: deren großer Angriff
         const an = gnum;
         const artWord = art === 'def' ? (an === 'P' ? ART.P[gc] : ART[g][gc]) : art === 'indef' ? INDEF[g][gc] : '';
-        const adjArt = art === 'def' || art === 'def0' ? 'def' : art === 'indef' || art === 'poss' ? 'indef' : 'none';   // 'q' (viele) -> stark
+        // nach einem Possessivpronomen im Plural schwache Endung wie nach dem Artikel: seine großen Pläne
+        const adjArt = art === 'def' || art === 'def0' || (art === 'poss' && gnum === 'P') ? 'def' : art === 'indef' || art === 'poss' ? 'indef' : 'none';   // 'q' (viele) -> stark
         if (pre.includes('ganz')) pre.splice(pre.indexOf('ganz'), 1), parts.push('ganz');
         const decl = pre.map((p, k2) => {
+          if (fixed.has(k2)) return p;
           if (/^(dies|jen|all|jed|mein|dein|sein|ihr|unser|eur|ganz|viel|wenig|einig|manch|übrig)/.test(p) && k2 === 0 && art !== 'def' && art !== 'indef' && art !== 'none') return p;
           if (/^\d|^(zwei|drei|vier|fünf|ein|eine|einer|einem|einen|eines)$/.test(p)) return p;
           const sm = p.match(/^(sehr|so) (.+)$/);
@@ -591,13 +683,14 @@
         // milia passuum = Meilen
         if ((lem === 'milium' || lem === 'mille') && (genOf[h] || []).some((g2) => lemOf(C(W[g2])) === 'passus')) { word = 'Meilen'; genOf[h] = genOf[h].filter((g2) => lemOf(C(W[g2])) !== 'passus'); }
         let noun = proper && num !== 'P' ? word : nounForm(word, gc, gnum, adjArt);
-        if (proper && num !== 'P' && gc === 1 && !attrs.length && /^[A-ZÄÖÜ]/.test(word)) return (/[sxzß]$/.test(word) ? 'des ' + word : word + 's') + genTail(h) + relTail(h);   // des Vercingetorix, Caesars
+        if (proper && num !== 'P' && gc === 1 && !attrs.length && possW === null && /^[A-ZÄÖÜ]/.test(word)) return (/[sxzß]$/.test(word) ? 'des ' + word : word + 's') + genTail(h) + relTail(h);   // des Vercingetorix, Caesars
         if (!/^[A-ZÄÖÜ\[]/.test(noun) && !proper && r.f.p !== 'N') noun = noun.charAt(0).toUpperCase() + noun.slice(1);   // substantiviertes Adjektiv
-        parts.push(artWord, ...decl, noun, ...post);
+        parts.push(artWord, ...(possW === null ? decl : /^all/.test(decl[0] || '') ? [decl[0], possW, ...decl.slice(1)] : [possW, ...decl]), noun, ...post);
         return parts.filter(Boolean).join(' ') + genTail(h) + relTail(h);
       }
       function isProper(r, h) { return r.f.p === 'N' && (r.kind === 'N' || /^[A-Z]/.test((r.en || '').trim()) || (/^[A-Z]/.test(W[h].w) && h > 0)); }
-      function genTail(h) { return (genOf[h] || []).map((g2) => ' ' + np(g2, 1)).join(''); }
+      // partitiver Genitiv von is nach einem Mengenwort: nemo eorum = keiner von ihnen, pars eorum = ein Teil von ihnen
+      function genTail(h) { return (genOf[h] || []).map((g2) => ' ' + (lemOf(C(W[g2])) === 'is' && C(W[g2]).f.n === 'P' && PARTIT.test(lemOf(C(W[h]))) ? 'von ' + PERS[C(W[g2]).f.n === 'P' ? 'P' : 'M'][2] : np(g2, 1))).join(''); }
       function relTail(h) {
         // Bezugswort steht fest (Kongruenz), sonst das naechste Nomen davor
         const rc = clauses.find((c2) => c2.type === 'rel' && !c2.placed && (c2.ante !== undefined ? c2.ante === h : (c2.start > h && c2.start - h <= 3 && W[c2.start] && C(W[h]))));
@@ -613,7 +706,9 @@
         // se als AcI-Subjekt meint das Subjekt des Hauptsatzes: "dass er ..."
         if ((lem === 'se' || lem === 'sui') && c.type === 'aci' && h === c.subj) { const mr = mf; return mr && mr.f.n === 'P' ? 'sie' : (mr && mr.f.pe === '1') ? 'ich' : 'er'; }
         if (lem === 'se' || lem === 'sui') return gc === 1 ? 'seiner' : REFL[pe + nu] && c.type !== 'aci' ? REFL[pe + nu] : 'sich';
-        if (lem === 'is') return gc === 1 ? (num === 'P' ? 'deren' : g === 'F' ? 'deren' : 'dessen') : (num !== 'P' && g === 'N' && (gc === 0 || gc === 3)) ? 'dies' : PERS[num === 'P' ? 'P' : g][gc];
+        // Genitiv Plural von is als Bezugswort eines Relativsatzes heisst "derer" (eorum mortem qui interierunt = den Tod derer, die ...)
+        const isAnte = h !== undefined && clauses.some((c2) => c2.type === 'rel' && c2.ante === h);
+        if (lem === 'is') return gc === 1 ? (num === 'P' ? (isAnte ? 'derer' : 'deren') : g === 'F' ? 'deren' : 'dessen') : (num !== 'P' && g === 'N' && (gc === 0 || gc === 3)) ? 'dies' : PERS[num === 'P' ? 'P' : g][gc];
         if (DEM[lem]) return demWord(lem, gc, num === 'P' ? 'P' : g);
         if (lem === 'ipse') return (num === 'P' ? 'sie' : PERS[g][0]) + ' selbst';
         if (lem === 'idem') return (num === 'P' ? ART.P[gc] : ART[g][gc]) + (gc === 0 && num === 'S' ? 'selbe' : 'selben');
@@ -630,8 +725,8 @@
         if (lem === 'omnis') return num === 'P' ? 'all' + DERW.P[gc] : 'jed' + DERW[g][gc];
         if (lem === 'nihil' || lem === 'nil') return 'nichts';
         if (lem === 'nemo') return ['niemand', 'niemandes', 'niemandem', 'niemanden'][gc];
-        if (POSS[lem] && r.f.p === 'ADJ' && num === 'P' && h !== undefined && !(attrOf[h] || []).length && heads.includes(h)) return ART.P[gc] + ' ' + cap(POSS[lem]) + 'en';
-        if (POSS[lem]) return POSS[lem] + EINW[num === 'P' ? 'P' : g][gc];
+        if (POSS[lem] && r.f.p === 'ADJ' && num === 'P' && h !== undefined && !(attrOf[h] || []).length && heads.includes(h)) return ART.P[gc] + ' ' + cap(possStem(lem)) + 'en';
+        if (POSS[lem]) return possStem(lem) + EINW[num === 'P' ? 'P' : g][gc];
         if (r.f.p === 'ADJ') {   // Adjektiv ohne Nomen: substantiviert ("die Guten")
           if (SUBST[lem]) { const nw = SUBST[lem]; const ng = nounInfo(nw).g; return (num === 'P' ? ART.P[gc] : ART[ng][gc]) + ' ' + nounForm(nw, gc, num); }
           if (QUANT[lem]) return QUANT[lem] + (num === 'P' ? ['e', 'er', 'en', 'e'][gc] : DERW[g][gc]);
@@ -1000,6 +1095,8 @@
     Suessiones: 'Suessionen', Segusiavi: 'Segusiaver', Gabali: 'Gabaler', Helvii: 'Helvier', Volcae: 'Volker', Ambarri: 'Ambarrer', Veneti: 'Veneter'
   };
   const QUANT = { multus: 'viel', paucus: 'wenig', nonnullus: 'einig', ceterus: 'übrig', reliquus: 'übrig', plerusque: 'meist', aliquot: 'einig' };
+  // Mengenwoerter mit partitivem Genitiv: nemo eorum = keiner von ihnen, pars eorum = ein Teil von ihnen (kein Possessivpronomen)
+  const PARTIT = /^(pars|nemo|nullus|quisque|uterque|unus|alter|alius|quis|aliquis|quisquam|ullus|multus|paucus|plerusque|omnis|nihil|mille|milium|reliquus|nonnullus|numerus|multitudo)$/;
   const IDIOM = { propono: { se: '!sich vornehmen' }, uindico: { se: '!für sich beanspruchen' }, gero: { bellum: 'führen', res: 'ausführen' }, moueo: { castrum: 'abbrechen', castra: 'abbrechen' }, pono: { castrum: 'aufschlagen', castra: 'aufschlagen' }, facio: { iter: 'marschieren', proelium: 'liefern', pax: 'schließen', impetus: 'machen', pons: 'bauen', finis: 'machen', potestas: 'geben' }, committo: { proelium: 'beginnen' }, ago: { gratia: '!danken', conuentus: 'abhalten' }, adiungo: { se: '!sich anschließen' }, proficiscor: { obuiam: '!entgegenziehen' }, uenio: { obuiam: '!entgegenkommen' }, eo: { obuiam: '!entgegengehen' }, procedo: { obuiam: '!entgegenziehen' }, progredior: { obuiam: '!entgegenziehen' }, egredior: { obuiam: '!entgegenziehen' }, occurro: { obuiam: '!entgegenlaufen' }, recipio: { se: '!sich zurückziehen' }, uerto: { tergum: '!fliehen' }, confero: { se: '!sich begeben' }, capio: { consilium: 'fassen', arma: 'ergreifen', oppidum: 'einnehmen', urbs: 'einnehmen' }, do: { opera: '!sich bemühen' }, habeo: { ratio: 'berücksichtigen', oratio: 'halten' }, ineo: { consilium: 'fassen' }, fero: { auxilium: 'bringen', condicio: 'stellen' }, succurro: { auxilium: '!zu Hilfe kommen' } };
   // Dativ des Zwecks (doppelter Dativ): Nomen -> deutsche Wendung. Gilt nur im Singular und nur bei esse oder einem Verb aus DATFINV;
   // app.js (Regel 3g) waehlt dafuer den Dativ und setzt t.dfin. Beispiele: usui esse = von Nutzen sein, subsidio mittere = zu Hilfe schicken,

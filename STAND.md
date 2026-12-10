@@ -64,6 +64,14 @@ Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → n
    - 26 BG-7-Sätze geändert, alle gelesen; 6 mit knapp kleinerer Zahl sind gleichwertig oder besser.
    - Offen: *Legati magno numero mittuntur* → „mit dem Großen der Zahl“ (finites Passiv eines Verbs des Schickens drückt den Ablativ zum Dativ; die App kann Personen nicht von Sachen unterscheiden).
 
+3. **Pronomen als Attribut, relativer Satzanschluss, eius/eorum/suus** (Welle-1-Patch `pron-attr`, von Hand eingemischt), 46,54 → 46,72 %
+   - Relativer Satzanschluss: *Quibus rebus cognitis* → „Nachdem dies erfahren worden war“ (vorher „die Sachen mit diesen“); *Quo ex oppido* → „aus dieser Stadt“.
+   - *eius/eorum* beim Nomen werden Possessiv: *earum fidei* → „ihrer Treue“, *eius adventu* → „bei seiner Ankunft“; *suus* bei Plural-Subjekt → „ihr“, „die Ihren“.
+   - Pronomen-Genitive kommen mit in den Abl. abs. (*caede suorum visa* → „nachdem das Gemetzel der Ihren gesehen worden war“); Präposition regiert über *eius/eorum* hinweg (*ex eorum concursu* → „aus ihrem Ansturm“).
+   - Das AcI-Subjekt ist kein Attribut (*cognovit eos ad hostes fugisse* → „dass sie zu den Feinden …“, vorher „zu diesen Feinden“); *si/ne qua …* → „irgendein“.
+   - 100 BG-7-Sätze geändert, die 35 mit kleinerer Zahl alle gelesen (meist „die Seinen“ → „die Ihren“, „die Sache mit dieser“ → „dies“: besser), die übrigen überflogen; 5 Testsätze in blind3 besser.
+   - Offen (laut Umsetzer nicht mit Regeln lösbar ohne Verb-Transitivität in data.json): *Caesar eos ad hostes misit* → „zu diesen Feinden“.
+
 ## Bekannte Schwächen (Arbeitsliste)
 
 Jeweils ein Beispielsatz mit der heutigen Ausgabe. Am wichtigsten für Louis sind Fehler, die in Caesar-Sätzen häufig vorkommen.
