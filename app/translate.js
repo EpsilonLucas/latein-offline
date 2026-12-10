@@ -169,12 +169,20 @@
     const lem = lemOf(r);
     const ov = GLOSS[lem + ':' + (r.f ? r.f.p : '')] || GLOSS[lem];
     if (ov) return ov;
+    if (r.f && r.f.p === 'NUM' && r.f.s === 'ORD' && ORD[lemOf(r)]) return ORD[lemOf(r)];
+    // Zahlwort: deutsche Form aus dem Zahlwert (r.kind), denn das Woerterbuch fuehrt bei quartus/quattuor ... decimus/decem
+    // die Ordnungszahl mit Artikel ("der Vierte", "der Zehnte"): legionem decimam = die zehnte Legion (nicht "die Zehnte
+    // Legion"), quattuor legiones = vier Legionen (nicht "Vierte die Legionen").
+    if (r.f && r.f.p === 'NUM' && /^\d+$/.test(r.kind || '')) {
+      const v = +r.kind;
+      if (r.f.s === 'ORD') return v === 1 ? 'erste' : v === 3 ? 'dritte' : v === 7 ? 'siebte' : v === 8 ? 'achte' : zahl(v) + (v < 20 ? 'te' : 'ste');
+      if (r.f.s === 'CARD' && v >= 2) return zahl(v);
+    }
     if (!r.de) {
       const e = (r.en || '').replace(/\(.*?\)|\[.*?\]/g, '').split(/[;,]/)[0].trim();
       if (/^[A-Z][a-z]+$/.test(e)) return NAMES[e] || e;   // Eigenname ohne deutsche Bedeutung: Haedui -> Häduer
       return e ? '[' + e + ']' : '?';
     }
-    if (r.f && r.f.p === 'NUM' && r.f.s === 'ORD' && ORD[lemOf(r)]) return ORD[lemOf(r)];
     let src = r.de;
     if (r.f && r.f.p === 'N' && r.f.n === 'P') { const m = src.match(/\(Pl\.\)\s*([^;]+)/); if (m) src = m[1]; }
     let s = src.replace(/\s*\([^)]*\)\s*/g, ' ').split(/;\s*/)[0].split(', ')[0].replace(/\s*…\s*/g, ' ').replace(/[?!]/g, '').replace(/\s+/g, ' ').trim();
@@ -389,9 +397,13 @@
       let head = c.toks.find((i) => isFin(C(W[i])) && SAY.test(C(W[i]).en || '') && !zuHead(i));
       // unpersoenlich: nuntiatum est / dictum est + AcI
       if (head === undefined) { const sp = c.toks.find((i) => { const r = C(W[i]); return r && r.f.p === 'VPAR' && r.f.t === 'PERF' && r.f.cs === 'NOM' && r.f.n !== 'P' && SAY.test(r.en || ''); }); if (sp !== undefined && c.toks.some((i) => C(W[i]) && C(W[i]).isSum)) { head = sp; c.impers = true; } }
-      const infs = c.toks.filter((i) => isInf(C(W[i])));
+      // Akkusative und Infinitive vor einem anderen finiten Verb gehoeren zu dessen Satz, nicht zum AcI: domum revertuntur legatisque
+      // renuntiant se revertisse = sie kehren nach Hause zurueck und melden, dass ... (sonst verschluckt der AcI revertuntur)
+      const finB = head === undefined ? [] : c.toks.filter((i) => i !== head && i < head && isFin(C(W[i])));
+      const before = (i) => finB.some((f2) => i < f2);
+      const infs = c.toks.filter((i) => isInf(C(W[i])) && !before(i));
       if (head === undefined || !infs.length) { c.impers = false; continue; }
-      const acc = c.toks.filter((i) => !W[i].gov && nominal(C(W[i])) && C(W[i]).f.cs === 'ACC');
+      const acc = c.toks.filter((i) => !W[i].gov && nominal(C(W[i])) && C(W[i]).f.cs === 'ACC' && !before(i));
       if (!acc.length) continue;
       c.hasAci = true;
       const lo = Math.min(...acc, ...infs), hi = Math.max(...acc, ...infs);
@@ -707,7 +719,9 @@
       const aciSubj = (i) => c.type === 'aci' && i === c.subj;
       // Supinum II mit seinem Adjektiv (t.supA aus app.js, Regel 1a) ist eine Gruppe, kein Attribut: hoc facile dictu est = dies ist leicht zu sagen
       const supAdj = new Map(idx.filter((i) => { const r = C(W[i]); return r && r.f.p === 'SUPINE' && r.f.cs === 'ABL' && idx.includes(W[i].supA); }).map((i) => [W[i].supA, i]));
-      const heads = idx.filter((i) => { const r = C(W[i]); return r && !supAdj.has(i) && (r.f.p === 'N' || (r.f.p === 'PRON' && (!attrPron(r, i) || aciSubj(i))) || (r.f.p === 'PRON' && attrPron(r, i) && !hasNoun(i))); });
+      const heads = idx.filter((i) => { const r = C(W[i]); return r && !supAdj.has(i) && (r.f.p === 'N' || (r.f.p === 'PRON' && ((!attrPron(r, i) && !govAttr(i)) || aciSubj(i))) || (r.f.p === 'PRON' && attrPron(r, i) && !hasNoun(i))); });
+      // Pronomen vor der Praeposition, das zum Nomen dahinter passt, ist dessen Attribut (qua de causa, quo in loco; decide Regel 1)
+      function govAttr(i) { const t = W[i], r = C(t); return !!t.gov && t.gov.i > i && idx.some((j) => j > t.gov.i && W[j].gov && W[j].gov.i === t.gov.i && C(W[j]) && C(W[j]).f.p === 'N' && agree(C(W[j]).f, r.f)); }
       function hasNoun(i) { const r = C(W[i]); return idx.some((j) => j !== i && Math.abs(j - i) <= 3 && C(W[j]) && C(W[j]).f.p === 'N' && r.f.cs && agree(C(W[j]).f, r.f)); }
       idx.forEach((i) => {
         const r = C(W[i]);
@@ -724,7 +738,10 @@
         // folgende (alio ascensu eodem tempore = über einen anderen Aufstieg zur selben Zeit)
         const preN = !!DEM[lemOf(r)] || lemOf(r) === 'idem';
         const persH = (hr) => hr.f.p === 'PRON' && r.f.p === 'PRON' && /^(se|sui|ego|tu|nos|uos)$/.test(lemOf(hr)) && lemOf(r) !== 'ipse';
-        heads.forEach((h) => { const hr = C(W[h]); if (W[i].gov && !(W[h].gov && W[h].gov.i === W[i].gov.i)) return; if (persH(hr)) return; if (hr.f.cs && agree(hr.f, r.f) && (Math.abs(h - i) < bd || (preN && h > i && Math.abs(h - i) === bd)) && Math.abs(h - i) <= 4 && (q2 || !verbBetween(h))) { best = h; bd = Math.abs(h - i); } });
+        // undeklinierte Grundzahl (quattuor legiones) gehoert zum Nomen im Plural direkt dahinter
+        const numX = (h) => r.f.p === 'NUM' && r.f.cs === 'X' && +r.kind >= 2 && h === i + 1 && C(W[h]).f.n === 'P';
+        // bei gleichem Abstand gewinnt das Nomen vor dem Pronomen: quod suum periculum = (das) seine Gefahr, nicht 'sein' am Relativpronomen
+        heads.forEach((h) => { const hr = C(W[h]); if (W[i].gov && !(W[h].gov && W[h].gov.i === W[i].gov.i)) return; if (persH(hr)) return; const dd = Math.abs(h - i) + (hr.f.p === 'N' ? 0 : 0.5); if (hr.f.cs && (agree(hr.f, r.f) || numX(h)) && (dd < bd || (preN && h > i && dd === bd)) && Math.abs(h - i) <= 4 && (q2 || !verbBetween(h))) { best = h; bd = dd; } });
         if (best !== null) { (attrOf[best] = attrOf[best] || []).push(i); used.add(i); }
       });
       idx.forEach((i) => {
@@ -866,18 +883,24 @@
         attrs.forEach((a) => {
           const ar = C(W[a]), al = lemOf(ar);
           if (indefQ(ar, a)) { fixed.add(pre.length); pre.push(num === 'P' ? 'irgendwelch' + DERW.P[gc] : 'irgend' + INDEF[g][gc]); art = 'poss'; return; }
-          if (DEM[al] || (al === 'qui' && a === 0 && !q)) { pre.push(demWord(DEM[al] ? al : 'hic', gc, num === 'P' ? 'P' : g)); art = 'def0'; return; }
+          if (DEM[al] || (al === 'qui' && a === 0 && !q)) { pre.push(demWord(DEM[al] ? al : 'hic', gc, gnum === 'P' ? 'P' : g)); art = 'def0'; return; }
           if (POSS[al]) { fixed.add(pre.length); pre.push(possStem(al) + EINW[gnum === 'P' ? 'P' : g][gc]); art = 'poss'; return; }
+          // qui/quis als Attribut im Satz: quo in loco = an welcher Stelle; si qua ex parte = wenn von irgendeiner Seite
+          if (al === 'qui' || al === 'quis') {
+            const k2 = gnum === 'P' ? 'P' : g;
+            pre.push('welch' + DERW[k2][gc]); art = 'def0'; return;
+          }
           // quisque als Attribut wie omnis im Singular: quaque ex parte = aus jedem Teil
           if (al === 'omnis' || al === 'cunctus' || al === 'totus' || al === 'quisque') {
             if (num === 'P') { pre.push('all' + DERW.P[gc]); art = 'def0'; return; }
-            if (proper || al === 'totus') { pre.push('ganz'); return; }
+            if (proper) { pre.push('ganz'); return; }
+            if (al === 'totus') { pre.push('ganz='); return; }   // totius exercitus = des ganzen Heeres (gebeugt, mit Artikel); tota Gallia = ganz Gallien
             pre.push('jed' + DERW[g][gc]); art = 'def0'; return;
           }
           if (al === 'ipse') { post.push('selbst'); return; }
           if (QUANT[al]) { pre.push(QUANT[al] + (num === 'P' ? ['e', 'er', 'en', 'e'][gc] : DERW[g][gc])); art = 'q'; return; }
           if (al === 'unus' && num === 'S' && ar.f.s !== 'ORD') { pre.push(INDEF[g][gc]); if (art === 'def') art = 'none0'; return; }
-          if ((ar.f.p === 'NUM' && ar.f.s !== 'ORD') || /^(duo|tres)$/.test(al)) { pre.push(gloss(ar).split(' ')[0]); if (art === 'def') art = 'none0'; return; }
+          if ((ar.f.p === 'NUM' || /^(duo|tres)$/.test(al)) && ar.f.s !== 'ORD') { pre.push(gloss(ar).split(' ')[0]); if (art === 'def') art = 'none0'; return; }
           let aw = ar.f.p === 'VPAR' ? partWord(ar) : gloss(ar);
           if (ar.f.p === 'ADJ' && ar.f.cmp === 'COMP') aw = cmpForm(aw);
           if (ar.f.p === 'ADJ' && ar.f.cmp === 'SUPER') aw = 'sehr ' + aw;
@@ -896,8 +919,9 @@
         if (pre.includes('ganz')) pre.splice(pre.indexOf('ganz'), 1), parts.push('ganz');
         const decl = pre.map((p, k2) => {
           if (fixed.has(k2)) return p;
-          if (/^(dies|jen|all|jed|mein|dein|sein|ihr|unser|eur|ganz|viel|wenig|einig|manch|übrig)/.test(p) && k2 === 0 && art !== 'def' && art !== 'indef' && art !== 'none') return p;
-          if (/^\d|^(zwei|drei|vier|fünf|ein|eine|einer|einem|einen|eines)$/.test(p)) return p;
+          if (p === 'ganz=') return adjForm('ganz', gc, g, gnum, adjArt);
+          if (/^(dies|jen|all|jed|mein|dein|sein|ihr|unser|eur|ganz|viel|wenig|einig|manch|übrig|welch|irgend)/.test(p) && k2 === 0 && art !== 'def' && art !== 'indef' && art !== 'none') return p;
+          if (/^\d|^(zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|ein|eine|einer|einem|einen|eines|[a-zäöüß]*(zehn|zig|ßig|hundert|tausend))$/.test(p)) return p;   // Grundzahlen bleiben ungebeugt
           const sm = p.match(/^(sehr|so) (.+)$/);
           if (sm) return sm[1] + ' ' + adjForm(sm[2], gc, g, gnum, adjArt);
           return adjForm(p, gc, g, gnum, adjArt);
@@ -1256,6 +1280,7 @@
       const mid0 = []; let mid = mid0;
       const zg = zuInfs.map(() => []);
       const zuTxt = zuInfs.map((z, k) => zuForm(z, k));   // vor dem Durchlauf: eine Redewendung verbraucht ihr Objekt (iter facere = marschieren)
+      let relPP = null;   // Praepositionalgruppe mit dem Relativpronomen (quo in loco)
       let neg = false, preds = []; const voc = [];
       const umzu = [];   // "um ... zu ..." steht im Deutschen hinter dem Satz
       const dfinT = [];   // Dativ des Zwecks ("zu Hilfe", "von Nutzen") steht im Deutschen kurz vor dem Verb (oder vor seinem Partizip)
@@ -1313,7 +1338,12 @@
           }
           if (lem === 'in' && r.f.cs === 'ABL' && objs.some((j) => C(W[j]) && /^(collis|mons|tumulus|iugum|murus|uallum|nauis|agger|turris|ripa|insula|summus|locus)$/.test(lemOf(C(W[j]))))) pw = 'auf';
           if (lem === 'in' && r.f.cs === 'ACC' && objs.length && C(W[objs[0]]) && isProper(C(W[objs[0]]), objs[0]) && C(W[objs[0]]).f.n !== 'P') pw = 'nach';
-          let txt = pw + ' ' + objs.map((j) => np(j, pc[1])).join(' ');
+          if (lem === 'de' && objs.some((j) => C(W[j]) && lemOf(C(W[j])) === 'causa')) pw = 'aus';   // qua de causa = aus diesem Grund
+          // Adjektiv vor cum (magno cum periculo, summa cum celeritate): Art und Weise, deutsch ohne Artikel (mit grosser Gefahr)
+          const preAdj = (j) => lem === 'cum' && idx.some((a2) => a2 < i && W[a2].gov && W[a2].gov.i === i && (attrOf[j] || []).includes(a2) && C(W[a2]).f.p === 'ADJ');
+          let txt = pw + ' ' + objs.map((j) => np(j, pc[1], { noArt: C(W[j]).f.n !== 'P' && preAdj(j) })).join(' ');
+          // Relativpronomen vor seiner Praeposition (quo in loco, qua ex parte): die Praepositionalgruppe leitet den Relativsatz ein
+          if (c.type === 'rel' && !c.pc && W[c.start] && W[c.start].gov && W[c.start].gov.i === i) { relPP = contract(txt); return; }
           mid.push(contract(txt)); return;
         }
         if (heads.includes(i) && cmpQ) { cmpT.push('als ' + np(i, r.f.cs === 'ACC' ? 3 : CI[r.f.cs] !== undefined ? CI[r.f.cs] : 0)); return; }   // altior quam turris = höher als der Turm
@@ -1356,6 +1386,8 @@
           // ne ... quidem = nicht einmal (ne eis quidem = nicht einmal ihnen); quidem faellt dann weg
           if (neQ(i) && W.slice(i + 1, i + 4).some((u) => norm(u.w) === 'quidem')) { if (!neSubj) mid.push('nicht einmal'); return; }
           if (lem === 'quidem' && [i - 1, i - 2, i - 3].some(neQ)) return;
+          // eo vor Komparativ = "umso" (eo magis = umso mehr), sonst "dorthin" (GLOSS)
+          if (lem === 'eo' && W[i + 1] && C(W[i + 1]) && C(W[i + 1]).f.cmp === 'COMP') { mid.push('umso'); return; }
           mid.push(gloss(r)); return;
         }
         // praesidio et ornamento = zum Schutz und zur Zierde: "und" bleibt bei den Zweck-Wendungen
@@ -1448,13 +1480,22 @@
         } else {
           const conj = c.type === 'aci' ? (c.co2 ? 'und' : 'dass') : c.type === 'aa' ? c.conj2 : c.type === 'rel' ? null : c.conjWord ? c.conjWord : (SUBJ[c.conj] ? SUBJ[c.conj](fin && fin.f.m === 'SUB') : c.conj);
           const head = c.type === 'rel' ? [] : c.zu !== undefined ? [c.zu] : [conj];
-          const relWord = c.pc ? (() => { const ar = C(W[c.ante]); let gg = ar.f.n === 'P' ? 'P' : ar.f.g === 'F' ? 'F' : ar.f.g === 'N' ? 'N' : 'M'; if (gg !== 'P' && ar.f.p === 'N') gg = nounInfo(gloss(ar)).g; return REL[gg][0]; })() : c.type === 'rel' ? (() => { const i = c.start; const r = C(W[i]); const t = W[i].gov; return r ? pronoun(r, relCase !== null ? relCase : r.f.cs === 'ABL' ? 2 : CI[r.f.cs] || 0, r.f.n === 'P' ? 'P' : 'S', 'qui', i) : 'der'; })() : null;
+          const relWord = relPP ? relPP : c.pc ? (() => { const ar = C(W[c.ante]); let gg = ar.f.n === 'P' ? 'P' : ar.f.g === 'F' ? 'F' : ar.f.g === 'N' ? 'N' : 'M'; if (gg !== 'P' && ar.f.p === 'N') gg = nounInfo(gloss(ar)).g; return REL[gg][0]; })() : c.type === 'rel' ? (() => { const i = c.start; const r = C(W[i]); const t = W[i].gov; return r ? pronoun(r, r.f.cs === 'ABL' ? 2 : CI[r.f.cs] || 0, r.f.n === 'P' ? 'P' : 'S', 'qui', i) : 'der'; })() : null;
           const relSubj = c.pc || (c.type === 'rel' && C(W[c.start]) && C(W[c.start]).f.cs === 'NOM');
           words = [...head, ...(relWord ? [relWord] : []), ...(relSubj ? [] : [subjText]), ...lead, ...rf, ...mid, ...endPart, f];
         }
         return words.filter(Boolean).join(' ') + zuTail + (umzu.length ? ', ' + umzu.join(', ') : '') + (voc.length ? ', ' + voc.join(', ') : '');
       };
     }
+  }
+  // deutsche Grundzahl: zahl(4) = vier, zahl(35) = fünfunddreißig, zahl(400) = vierhundert (fuer gloss0 bei Zahlwoertern)
+  function zahl(v) {
+    const E = ['', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf', 'dreizehn', 'vierzehn', 'fünfzehn', 'sechzehn', 'siebzehn', 'achtzehn', 'neunzehn'];
+    const Z = ['', '', 'zwanzig', 'dreißig', 'vierzig', 'fünfzig', 'sechzig', 'siebzig', 'achtzig', 'neunzig'];
+    if (v >= 1000) return (v >= 2000 ? zahl(Math.floor(v / 1000)) : '') + 'tausend' + (v % 1000 ? zahl(v % 1000) : '');
+    if (v >= 100) return (v >= 200 ? zahl(Math.floor(v / 100)) : '') + 'hundert' + (v % 100 ? zahl(v % 100) : '');
+    if (v < 20) return E[v];
+    return (v % 10 ? E[v % 10] + 'und' : '') + Z[Math.floor(v / 10)];
   }
   const ORD = { unus: 'erste', duo: 'zweite', tres: 'dritte', quattuor: 'vierte', quinque: 'fünfte', sex: 'sechste', septem: 'siebte', octo: 'achte', nouem: 'neunte', decem: 'zehnte' };
   const SGPL = new Set(['Gebiet', 'Gepäck', 'Haus', 'Charakter', 'Tross', 'Reichtum']);
@@ -1469,7 +1510,9 @@
     ciuitas: 'Stamm', numerus: 'Zahl', collis: 'Hügel', locus: 'Stelle',
     // Substantive der u-Deklination neben dem Supinum (discessu, concursu), die im Woerterbuch nur eine englische Bedeutung haben;
     // das Supinum I von rogo heisst mit Objekt "erbitten" (auxilium rogatum = um Hilfe zu erbitten)
-    discessus: 'Abzug', concessus: 'Zugeständnis', concursus: 'Ansturm', incursus: 'Überfall', 'rogo:SUPINE': 'erbitten'
+    discessus: 'Abzug', concessus: 'Zugeständnis', concursus: 'Ansturm', incursus: 'Überfall', 'rogo:SUPINE': 'erbitten',
+    // allein stehendes eo (Adverb, decide 2f) heisst bei Caesar meist "dorthin": Eo cum venisset, eo praemiserat
+    'eo:ADV': 'dorthin', 'eodem:ADV': 'ebendorthin'
   };
   // Bedeutung eines Verbs mit ut/ne-Inhaltssatz (Regel 3e); mit Richtungsangabe oder Objekt bleibt die konkrete Bedeutung
   // (contendere ad pontem = eilen, legiones constituere = aufstellen)

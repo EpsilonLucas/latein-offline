@@ -109,6 +109,15 @@ Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → n
    - Neu dazu: Das Reflexivpronomen steht am Anfang der zu-Gruppe (*castris potiri cupiebant* → „wünschten, sich des Lagers zu bemächtigen“); *coepit* ist Perfekt („begann“, nicht „beginnt“), weil *coepi* defektiv ist.
    - 80 BG-7-Sätze geändert, alle gelesen bzw. überflogen; die 22 kleineren sind fast alle besser lesbar (40,4 „Er befahl Eporedorix …, zwischen den Reitern hin- und herzuwenden“, 64,1, 71,1). 90,7 jetzt wörtlich wie das Buch.
 
+9. **Kongruenz, 1./2. Person nur in direkter Rede, Attribut vor Präposition, Zahlwörter** (Welle-1-Patch `kongruenz`, Umsetzung war abgebrochen; von Hand eingemischt), 47,47 → 48,21 %
+   - Regel 0: Caesar erzählt in der 3. Person. Ohne Anzeichen direkter Rede (? ! inquit, ego/tu, eindeutige 1./2. Person) ist eine mehrdeutige Form keine 1./2. Person: *obsides imperavit* → „befahl … die Geiseln“ (vorher „du belagerst“), *Eo cum venisset* → „dorthin“ (vorher „ich gehe“), *reliqui* → „die übrigen“. In BG 7 verschwinden so fast alle „Ich gehe“.
+   - Regel 5 (Kongruenz nach der Fallentscheidung): Attribut folgt Fall, Zahl, Geschlecht seines Nomens: *castra nostra oppugnare* → „unser Lager anzugreifen“ (vorher „das Lager die Unseren“).
+   - Attribut vor der Präposition: *magno cum periculo* → „mit großer Gefahr“ (vorher „mit dem Großen mit der Gefahr“); *qua de causa* → „aus diesem Grund“.
+   - Zahlwörter: *legionem decimam* → „die zehnte Legion“, *quattuor legionibus* → „mit vier Legionen“, *duodecim pedum* → „zwölf Füße“ (vorher „Vierte“, „Zehnte“, „zwölfte“).
+   - *eo* vor Komparativ → „umso“, allein stehend → „dorthin“.
+   - 167 BG-7-Sätze geändert. Die 54 kleineren alle gelesen: meist gleich oder besser („aus diesem Grund“, „mit großer Gefahr“, „sechs“ statt „der/die/das Sechste“); einige lange Sätze bleiben gleich unbrauchbar, nur anders umgestellt (57,4, 82,3, 86,4). Die übrigen überflogen: deutlich besser. 4 Testsätze besser.
+   - Offen: *fundis* (Schleudern) wird jetzt als *fundus* („Boden oder Grund“) statt als 2. Person von *fundo* gelesen – beides falsch, richtig wäre *funda*.
+
 ## Bekannte Schwächen (Arbeitsliste)
 
 Jeweils ein Beispielsatz mit der heutigen Ausgabe. Am wichtigsten für Louis sind Fehler, die in Caesar-Sätzen häufig vorkommen.
