@@ -39,8 +39,14 @@
   const CONSEC = /^(ita|sic|tam|tantus|talis|tot|adeo|tantopere)$/;      // im Hauptsatz: ut = so dass
   const MODAL = /^(uolo|nolo|malo|possum|debeo|cupio|soleo|audeo|coepi|incipio|desino|studeo|conor|nequeo|queo|statuo|constituo|uideor)$/;
   const PREDV = /^(probo|appello|creo|deligo|habeo|duco|puto|existimo|iudico|declaro|nomino|uoco|eligo|reddo|instituo|designo|facio)$/;   // doppelter Akkusativ: "als"
+  // Verben des Befehlens, Erlaubens, Verbietens, Zwingens und Wollens: ihr AcI/Infinitiv ist das Gewollte, kein Bericht ueber eine
+  // Tatsache, und wird deshalb nach Vergangenheit NICHT ins Praeteritum verschoben (iussit portas claudi, siehe 3f)
+  const JUSSV = /^(iubeo|ueto|patior|sino|cogo|prohibeo|permitto|concedo|impero|postulo|uolo|nolo|malo|cupio|opto|decerno|constituo|statuo)$/;
   const SEPV = /^(deicio|depello|expello|pello|repello|prohibeo|libero|priuo|abstineo|excedo|discedo|decedo|egredior|deturbo|expugno|arceo|eicio)$/;   // Abl. = "von"
-  const SEP = ['zurück', 'zusammen', 'heran', 'herauf', 'heraus', 'herbei', 'herum', 'hinauf', 'hinaus', 'hinein', 'hinab', 'herab', 'voran', 'vorbei', 'voraus', 'weiter', 'entgegen', 'fort', 'weg', 'los', 'nach', 'mit', 'vor', 'auf', 'aus', 'ein', 'ab', 'an', 'bei', 'zu', 'her', 'hin', 'dar', 'um'];
+  // trennbare Vorsilben deutscher Verben (laengere vor kuerzeren). Doppelte Vorsilben aus zwei Teilen dieser Liste (hin+zu,
+  // her+vor, um+her) trennt verbInfo() schrittweise ab; hier stehen nur die, deren zweiter Teil nicht immer trennbar ist (ueber, unter)
+  // oder allein keine Vorsilbe ist (da-, empor)
+  const SEP = ['zurück', 'zusammen', 'hinzu', 'hinüber', 'herüber', 'hinunter', 'herunter', 'vorüber', 'davon', 'dazu', 'empor', 'heran', 'herauf', 'heraus', 'herbei', 'herum', 'hinauf', 'hinaus', 'hinein', 'hinab', 'herab', 'voran', 'vorbei', 'voraus', 'weiter', 'entgegen', 'fort', 'weg', 'los', 'nach', 'mit', 'vor', 'auf', 'aus', 'ein', 'ab', 'an', 'bei', 'zu', 'her', 'hin', 'dar', 'um'];
   const INSEP = /^(be|ge|er|ver|zer|ent|emp|miss)/;
   const KONJ2 = {
     haben: AUX.haben.k, sein: AUX.sein.k, können: ['könnte', 'könntest', 'könnte', 'könnten', 'könntet', 'könnten'], müssen: AUX.muessen.k,
@@ -89,13 +95,18 @@
   // ---------- Verben ----------
   function verbInfo(inf) {
     let v = G.v[inf];
-    if (v) return { p: v[0], t: v[1], pp: v[2], aux: v[3] === 's' ? 'sein' : 'haben', sep: v[4] || '', imp: v[5] || '', inf };
-    // trennbare Vorsilbe abtrennen und Grundverb suchen
+    if (v) return { p: v[0], t: v[1], pp: v[2], aux: v[3] === 's' ? 'sein' : 'haben', sep: v[4] || '', imp: v[5] || '', inf, known: true };
+    // trennbare Vorsilbe abtrennen und Grundverb suchen, auch schrittweise bei doppelter Vorsilbe: hinzugehen = hin + zu + gehen
+    // -> "geht hinzu", "ging hinzu", "hinzugegangen" (nicht schwach "hinzugehte"). Hat schon das Grundverb eine Vorsilbe
+    // (her + vorbringen: "bringt vor"), werden beide zu einer verbunden: "bringt hervor", nicht "bringt vor her".
+    // Nur bekannte Grundverben zaehlen (G.v), sonst schwache Beugung des ganzen Worts wie bisher.
     for (const s of SEP) {
       if (inf.startsWith(s) && inf.length > s.length + 3) {
-        const base = inf.slice(s.length);
-        const b = G.v[base] ? verbInfo(base) : (/en$|ern$|eln$/.test(base) ? weak(base) : null);
-        if (b && G.v[base]) return { p: b.p.map((x) => x + ' ' + s), t: b.t + ' ' + s, pp: s + b.pp, aux: b.aux, sep: s, inf };
+        const b = verbInfo(inf.slice(s.length));
+        if (!b.known) continue;
+        const sp = s + b.sep;
+        const cut = (x) => b.sep && x.endsWith(' ' + b.sep) ? x.slice(0, -(b.sep.length + 1)) : x;
+        return { p: b.p.map((x) => cut(x) + ' ' + sp), t: cut(b.t) + ' ' + sp, pp: s + b.pp, aux: b.aux, sep: sp, inf, known: true };
       }
     }
     return weak(inf);
@@ -334,7 +345,7 @@
       const sj = c.toks.find((i) => !W[i].gov && C(W[i]) && ['N', 'PRON'].includes(C(W[i]).f.p) && C(W[i]).f.cs === 'NOM' && (C(W[i]).f.n === hr.f.n || C(W[i]).f.n === 'X'));
       if (sj === undefined) continue;
       c.nci = head;
-      moveTo({ id: clauses.length, type: 'aci', start: head + 0.5, inf, subj: sj }, c.toks.filter((i) => i !== head));
+      moveTo({ id: clauses.length, type: 'aci', start: head + 0.5, inf, subj: sj, gv: head }, c.toks.filter((i) => i !== head));
     }
 
     // 3) AcI: Akkusative + Infinitiv nach Verb des Sagens -> dass-Satz
@@ -355,6 +366,12 @@
       const main = infs.length > 1 && mod !== undefined ? mod : infs[0];
       // zwei gleichrangige Infinitive (arma tradi et principes produci): zwei dass-Saetze, verbunden mit "und"
       const others = infs.filter((i) => i !== main && !MODAL.test(lemOf(C(W[i]))));
+      // Verb, von dem der AcI abhaengt (fuer die Zeitenfolge, 3f): stehen mehrere Verben des Sagens oder Befehlens/Hinderns
+      // (JUSSV) im Teilsatz, das den Infinitiven naechste ausserhalb des AcI (… suaeque vitae consuleret, … arma conferri, obsides
+      // dari iubet = iubet; … habebat, … circumvallare loci natura prohibebat = prohibebat, also keine Zeitverschiebung)
+      const sayV = c.impers ? [head] : c.toks.filter((i) => !part.includes(i) && isFin(C(W[i])) && (SAY.test(C(W[i]).en || '') || JUSSV.test(lemOf(C(W[i])))));
+      const dist = (i) => Math.min(...infs.map((x) => Math.abs(x - i)));
+      const gv = sayV.length ? sayV.slice().sort((a, b) => dist(a) - dist(b) || a - b)[0] : head;
       let cut = null;
       if (mod === undefined && infs.length === 2) {
         const [i1, i2] = infs;
@@ -370,15 +387,15 @@
         const sjIn = (pp) => { const a = pp.find((i) => acc.includes(i) && sjOk(i)); return a !== undefined ? a : pp.find((i) => acc.includes(i) && sjNP(i)); };
         const sj1 = sjIn(p1), sj2 = sjIn(p2);
         c.toks = c.toks.filter((i) => i !== cut);
-        moveTo({ id: clauses.length, type: 'aci', start: Math.min(...p1), inf: infs[0], subj: sj1 !== undefined ? sj1 : p1.find((i) => acc.includes(i)) }, p1);
-        const a2 = { id: clauses.length, type: 'aci', start: Math.min(...p2), inf: infs[1], subj: sj2 !== undefined ? sj2 : p2.find((i) => acc.includes(i)), co2: true, que: !Number.isInteger(cut) };
+        moveTo({ id: clauses.length, type: 'aci', start: Math.min(...p1), inf: infs[0], subj: sj1 !== undefined ? sj1 : p1.find((i) => acc.includes(i)), gv }, p1);
+        const a2 = { id: clauses.length, type: 'aci', start: Math.min(...p2), inf: infs[1], subj: sj2 !== undefined ? sj2 : p2.find((i) => acc.includes(i)), co2: true, que: !Number.isInteger(cut), gv };
         if (a2.subj === undefined) a2.shared = true;
         moveTo(a2, p2);
         continue;
       }
       // se/sese im AcI ist fast immer das Subjekt (id bellum se suscepisse = dass er diesen Krieg ...)
       const seI = acc.find((i) => /^(se|sui)$/.test(lemOf(C(W[i]))));
-      moveTo({ id: clauses.length, type: 'aci', start: lo, inf: main, subj: seI !== undefined ? seI : (() => { let sj = acc.find(sjOk); if (sj === undefined) sj = acc.find(sjNP); return sj !== undefined ? sj : acc[0]; })() }, part);
+      moveTo({ id: clauses.length, type: 'aci', start: lo, inf: main, subj: seI !== undefined ? seI : (() => { let sj = acc.find(sjOk); if (sj === undefined) sj = acc.find(sjNP); return sj !== undefined ? sj : acc[0]; })(), gv }, part);
     }
 
     // 3b) Zwei Praedikate im Hauptsatz (… et … / …que … / Komma): in beigeordnete Hauptsaetze teilen
@@ -532,6 +549,45 @@
       c.zu = c.final ? 'um' : '';
     });
 
+    // Historisches Praesens: Ein Praesens im Hauptsatz (oder Relativsatz) wird deutsch zum Praeteritum, wenn ein vorzeitiger
+    // Abl. abs. oder ein Gliedsatz in der Vergangenheit daneben steht (cum venisset, Caesar mittit = schickte). Gilt in verbal()
+    // fuer das Verb selbst und in 3f fuer einen AcI, der von diesem Verb abhaengt.
+    function histPres(c, pe) {
+      const isM = c.type === 'main' || c.type === 'co';
+      if (isM && clauses.some((x) => x.type === 'aa' && C(W[x.part]) && C(W[x.part]).f.t === 'PERF')) return true;
+      return (isM || c.type === 'rel') && pe === '3' && clauses.some((x) => x !== c && (x.type === 'sub' || x.type === 'rel') && !x.pc && (() => { const f2 = finOf(x); return f2 && (/IMPF|PLUP/.test(f2.f.t) || (f2.f.t === 'PERF' && /^(postquam|ubi|simulac|simul|cum)$/.test(x.conj || ''))); })());
+    }
+    // 3f) Zeitverhaeltnis im AcI/NcI nach einem Verb der Vergangenheit.
+    // Der lateinische Infinitiv zeigt nur das Zeitverhaeltnis zum Verb des Sagens/Wahrnehmens/Denkens, von dem er abhaengt
+    // (gleichzeitig / vorzeitig / nachzeitig). Steht dieses Verb deutsch in der Vergangenheit, rueckt der dass-Satz mit
+    // (durchgaengige Zeitenfolge im Indikativ, wie Schueler sie lernen; die Buchuebersetzung macht es ebenso: "sah, dass die
+    // Maenner bei ihrem Entschluss blieben" 26,4, "sah, dass er Hilfe suchen musste" 59,6):
+    //   gleichzeitig (Inf. Praesens) -> Praeteritum:     cum hostes fugere vidissent = als sie gesehen hatten, dass die Feinde flohen
+    //   vorzeitig    (Inf. Perfekt)  -> Plusquamperfekt: cognovit eos ad hostes fugisse = erfuhr, dass sie zu den Feinden geflohen waren
+    //   nachzeitig   (Inf. Futur)    -> "wuerde":         respondit se diem sumpturum esse = antwortete, dass er den Tag nehmen wuerde
+    //   Passiv ebenso: ergriffen wurden / ergriffen worden waren / ergriffen werden wuerde; nd-Form + esse: gefuehrt werden musste
+    // Massgeblich ist das Verb, von dem der AcI abhaengt (a.gv), auch wenn es im Gliedsatz steht (vidissent), nicht das Hauptsatzverb.
+    // Ein Praesens bleibt Praesens (cognoscit eos fugisse = erfaehrt, dass sie geflohen sind), ausser es wird als historisches
+    // Praesens deutsch zum Praeteritum (histPres). Nicht verschoben wird nach Verben des Befehlens/Wollens (JUSSV), nach inquit
+    // (leitet woertliche Rede ein, deren Zeiten bleiben) und nach einem Konjunktiv Imperfekt als Irrealis der Gegenwart, also im
+    // si-Satz selbst oder im Hauptsatz eines irrealen Satzgefueges (si ... fieri viderem = wenn ich sehen wuerde, dass ... wird;
+    // si exemplum non haberemus, ... institui iudicarem = wuerde ich urteilen, dass ... begonnen wird). Sonst steht ein
+    // Konjunktiv Imperfekt in der Zeitenfolge der Vergangenheit (ut ... cognosceret, cum ... existimarent) und verschiebt.
+    function aciPast(a) {
+      if (a.type !== 'aci' || a.gv === undefined) return false;
+      const r = C(W[a.gv]);
+      if (!r || JUSSV.test(lemOf(r)) || lemOf(r) === 'inquam') return false;
+      const hc = clauses[clauseOf[a.gv]];
+      // unpersoenlich: nuntiatum est = es wurde gemeldet (Perfekt Passiv), nuntiatum erit dagegen nicht
+      if (r.f.p === 'VPAR') { const sm = hc.toks.map((i) => C(W[i])).find((x) => x && x.isSum); return !!sm && sm.f.t !== 'FUT' && sm.f.t !== 'FUTP'; }
+      if (r.f.m === 'SUB' && r.f.t === 'IMPF' && (hc.mode === 'irr' || ((hc.type === 'main' || hc.type === 'co') && clauses[0].irr))) return false;
+      if (/IMPF|PERF|PLUP/.test(r.f.t)) return true;
+      return r.f.t === 'PRES' && r.f.m === 'IND' && histPres(hc, r.f.pe || '3');
+    }
+    // se/sui als Subjekt eines AcI hat keine eigene Zahl: es bekommt Zahl und Person des Subjekts des Verbs, von dem der AcI
+    // abhaengt (quod se fortiores esse putabant = weil sie glaubten, dass sie tapferer waren), nicht die des Hauptsatzes.
+    const aciGovR = (a) => { const r = a.gv !== undefined ? C(W[a.gv]) : null; return r && r.f.p === 'V' ? r : mf; };
+
     // 4) Phrasen bilden und Rollen bestimmen, dann jeden Satz deutsch zusammensetzen
     const out = [];
     const rendered = [];
@@ -585,9 +641,16 @@
         if (ppp === undefined) ppp = null;
       }
       const infI = c.type === 'aci' ? c.inf : idx.find((i) => isInf(C(W[i])) && i !== finI);
-      let aciSum = null, aciGer = false, aciFut = false;
+      let aciSum = null, aciGer = false, aciFut = false, aciIri = false;
+      const aciP = aciPast(c);   // AcI nach Vergangenheit: Zeit verschieben (3f)
       if (c.type === 'aci') {
         const ir = C(W[c.inf]);
+        // Infinitiv Futur Passiv = Supinum auf -um + iri (Inf. Passiv von ire): captum iri = erobert werden wird, nach Vergangenheit
+        // "erobert werden wuerde" (3f). Die Form auf -um davor ist dann kein Partizip-Attribut (nicht "die genommene Stadt").
+        if (lemOf(ir) === 'eo' && ir.f.vo === 'PASSIVE' && idx.includes(c.inf - 1)) {
+          const sr = C(W[c.inf - 1]);
+          if (sr && /um$/.test(norm(W[c.inf - 1].w)) && (sr.f.p === 'SUPINE' || (sr.f.p === 'VPAR' && sr.f.t === 'PERF'))) { aciSum = c.inf - 1; aciIri = true; }
+        }
         if (ir.isSum) {
           aciSum = idx.find((i) => { const r = C(W[i]); return r && !W[i].gov && r.f.p === 'VPAR' && r.f.t === 'PERF' && r.f.cs === 'ACC'; });
           // sumpturum esse = nehmen werde
@@ -716,7 +779,8 @@
 
       // Subjekt
       let subjI = null, subj2 = null;
-      if (c.type === 'aci') subjI = c.subj;
+      // die Partizip-/Supinum-Form der zusammengesetzten Infinitive (spoliatum iri, sumpturum esse) ist nie selbst Subjekt
+      if (c.type === 'aci') subjI = c.subj !== undefined && c.subj === aciSum ? null : c.subj;
       else if (c.type === 'aa') subjI = c.noun;
       else if (fin && fin.f.m !== 'IMP' && !c.shared && !c.pc) {
         const nomH = idx.filter((i) => { const r = C(W[i]); return r && !W[i].gov && !used.has(i) && heads.includes(i) && r.f.cs === 'NOM' && i !== ppp && !(c.type === 'rel' && i === c.start); });
@@ -826,8 +890,8 @@
         const g = r.f.g === 'F' ? 'F' : r.f.g === 'N' ? 'N' : 'M';
         if (lem === 'ego' || lem === 'nos') return PERS[(lem === 'ego' ? '1S' : '1P')][gc];
         if (lem === 'tu' || lem === 'uos') return PERS[(lem === 'tu' ? '2S' : '2P')][gc];
-        // se als AcI-Subjekt meint das Subjekt des Hauptsatzes: "dass er ..."
-        if ((lem === 'se' || lem === 'sui') && c.type === 'aci' && h === c.subj) { const mr = mf; return mr && mr.f.n === 'P' ? 'sie' : (mr && mr.f.pe === '1') ? 'ich' : 'er'; }
+        // se als AcI-Subjekt meint das Subjekt des Verbs, von dem der AcI abhaengt: "dass er ...", nach putabant "dass sie ..."
+        if ((lem === 'se' || lem === 'sui') && c.type === 'aci' && h === c.subj) { const mr = aciGovR(c); return mr && mr.f.n === 'P' ? 'sie' : (mr && mr.f.pe === '1') ? 'ich' : 'er'; }
         if (lem === 'se' || lem === 'sui') return gc === 1 ? 'seiner' : REFL[pe + nu] && c.type !== 'aci' ? REFL[pe + nu] : 'sich';
         // Genitiv Plural von is als Bezugswort eines Relativsatzes heisst "derer" (eorum mortem qui interierunt = den Tod derer, die ...)
         const isAnte = h !== undefined && clauses.some((c2) => c2.type === 'rel' && c2.ante === h);
@@ -884,13 +948,18 @@
         } else { vparts.fin = pastForm(vi, num); vparts.end = v; c.conj2 = 'während'; }
       } else if (c.type === 'aci') {
         const ir = C(W[c.inf]);
-        const sr = c.subj !== undefined && c.subj !== null ? C(W[c.subj]) : null;
-        const sn = (sr ? sr.f.n === 'P' : ir.f.n === 'P') ? 5 : 2;
-        if (ir.isSum && aciSum !== null) {
+        // zweiter AcI ohne eigenes Subjekt (se pacem petere et obsides dare): Subjekt und Zahl des ersten
+        const sc = (c.shared && clauses.find((x) => x.type === 'aci' && !x.co2 && x.gv === c.gv && x.subj !== undefined && x.subj !== null)) || c;
+        const sr = sc.subj !== undefined && sc.subj !== null ? C(W[sc.subj]) : null;
+        // se als Subjekt: Zahl vom Verb, von dem der AcI abhaengt (siehe aciGovR)
+        const sn = (sr && /^(se|sui)$/.test(lemOf(sr)) ? aciGovR(c) && aciGovR(c).f.n === 'P' : sr ? sr.f.n === 'P' : ir.f.n === 'P') ? 5 : 2;
+        if ((ir.isSum || aciIri) && aciSum !== null) {
           const pr = C(W[aciSum]); const v = vg(pr).split(' '); const vi = verbInfo(v.pop());
-          if (aciGer) { vparts.fin = AUX.muessen.p[sn]; vparts.end = [...v, vi.pp, 'werden']; }   // gerendum esse: geführt werden muss
-          else if (aciFut) { vparts.fin = AUX.werden.p[sn]; vparts.end = [...v, vi.inf]; }
-          else { vparts.fin = AUX.sein.p[sn]; vparts.end = [...v, vi.pp, pr.f.dep ? '' : 'worden']; }
+          // nach Vergangenheit (3f): musste / wuerde / war ... worden
+          if (aciIri) { vparts.fin = (aciP ? AUX.werden.k : AUX.werden.p)[sn]; vparts.end = [...v, vi.pp, 'werden']; }   // captum iri: erobert werden wird
+          else if (aciGer) { vparts.fin = (aciP ? AUX.muessen.t : AUX.muessen.p)[sn]; vparts.end = [...v, vi.pp, 'werden']; }   // gerendum esse: geführt werden muss
+          else if (aciFut) { vparts.fin = (aciP ? AUX.werden.k : AUX.werden.p)[sn]; vparts.end = [...v, vi.inf]; }
+          else { vparts.fin = (aciP ? AUX.sein.t : AUX.sein.p)[sn]; vparts.end = [...v, vi.pp, pr.f.dep ? '' : 'worden']; }
           used.add(aciSum);
         } else verbal(ir, sn, true);
       } else if (fin) {
@@ -943,6 +1012,8 @@
         // Futur im Bedingungs- oder Temporalsatz (FUTSUB) wird deutsch Praesens, Futur II Perfekt: nisi auxilium mittetur =
         // wenn keine Hilfe geschickt wird (nicht "geschickt werden wird"); si venerint = wenn sie gekommen sind
         const futSub = !fromInf && r.f.m === 'IND' && c.type === 'sub' && FUTSUB.test(c.conj || '');
+        // esse im AcI nach Vergangenheit (3f): esse = war(en), fuisse = gewesen war(en), futurum esse/fore = sein wuerde(n)
+        if (r.isSum && fromInf && aciP) { const T = r.f.t; vparts.fin = (T === 'FUT' ? AUX.werden.k : AUX.sein.t)[i6]; vparts.end = T === 'FUT' ? ['sein'] : T === 'PERF' ? ['gewesen'] : []; return; }
         if (r.isSum) { const T = r.f.t; const set = T === 'IMPF' || T === 'PERF' || T === 'PLUP' ? AUX.sein.t : AUX.sein.p; vparts.fin = (r.f.m === 'SUB' && (isM || c.mode === 'irr') ? AUX.sein.k : set)[i6]; if (T === 'FUT' && !futSub) { vparts.fin = AUX.werden.p[i6]; vparts.end = ['sein']; } return; }
         let g2 = vg(r);
         // Verb mit ut-Inhaltssatz in der abstrakten Bedeutung (3e): contendunt, ut ... = sie verlangen, dass ...
@@ -964,9 +1035,10 @@
         const mode = sub && !fromInf ? (c.mode || (isM && (clauses[0].irr || /IMPF|PLUP|PERF/.test(T)) ? 'irr' : null)) : null;
         // postquam/ubi + Perfekt -> Plusquamperfekt; Praesens nach vorzeitigem Abl. abs. -> Praeteritum
         if (!fromInf && !sub && c.type === 'sub' && /^(postquam|ubi|simulac|simul)$/.test(c.conj) && T === 'PERF') T = 'PLUP';
-        if (!fromInf && !sub && isM && T === 'PRES' && clauses.some((x) => x.type === 'aa' && C(W[x.part]) && C(W[x.part]).f.t === 'PERF')) T = 'IMPF';
-        // historisches Praesens: Gliedsatz in der Vergangenheit (cum venisset, Caesar mittit) -> Praeteritum
-        if (!fromInf && !sub && (isM || c.type === 'rel') && T === 'PRES' && pe === '3' && clauses.some((x) => x !== c && (x.type === 'sub' || x.type === 'rel') && !x.pc && (() => { const f2 = finOf(x); return f2 && (/IMPF|PLUP/.test(f2.f.t) || (f2.f.t === 'PERF' && /^(postquam|ubi|simulac|simul|cum)$/.test(x.conj || ''))); })())) T = 'IMPF';
+        // historisches Praesens: vorzeitiger Abl. abs. oder Gliedsatz in der Vergangenheit (cum venisset, Caesar mittit) -> Praeteritum
+        if (!fromInf && !sub && T === 'PRES' && histPres(c, pe)) T = 'IMPF';
+        // AcI nach Vergangenheit (3f): gleichzeitig -> Praeteritum, vorzeitig -> Plusquamperfekt, nachzeitig -> "wuerde" (FUTK)
+        if (fromInf && aciP) T = T === 'PERF' ? 'PLUP' : T === 'FUT' ? 'FUTK' : 'IMPF';
         vparts.end = pre;
         const set = (arr) => { vparts.fin = arr[i6]; };
         if (r.f.m === 'IMP') { vparts.fin = nu === 'P' ? presForm(vi, 4) : (vi.imp || vi.p[0].replace(/e( |$)/, '$1')); if (vparts.fin.includes(' ')) { const [a, b] = vparts.fin.split(' '); vparts.fin = a; vparts.end = [...pre, b]; } subjPron = ''; return; }
@@ -985,6 +1057,7 @@
         if (pass) {
           if (T === 'PRES') set(AUX.werden.p); else if (T === 'IMPF') set(AUX.werden.t);
           else if (T === 'FUT') { set(AUX.werden.p); vparts.end = [...pre, vi.pp, 'werden']; return; }
+          else if (T === 'FUTK') { set(AUX.werden.k); vparts.end = [...pre, vi.pp, 'werden']; return; }
           else { set(T === 'PLUP' ? AUX.sein.t : AUX.sein.p); vparts.end = [...pre, vi.pp, 'worden']; return; }
           vparts.end = [...pre, vi.pp];
           return;
@@ -995,6 +1068,7 @@
         else if (T === 'PERF') { set(AUX[vi.aux].p); vparts.end = [...pre, vi.pp]; return; }
         else if (T === 'PLUP') { set(AUX[vi.aux].t); vparts.end = [...pre, vi.pp]; return; }
         else if (T === 'FUT') { set(AUX.werden.p); vparts.end = [...pre, vi.inf]; return; }
+        else if (T === 'FUTK') { set(AUX.werden.k); vparts.end = [...pre, vi.inf]; return; }
         else if (T === 'FUTP') { set(AUX.werden.p); vparts.end = [...pre, vi.pp, vi.aux]; return; }
 
       }

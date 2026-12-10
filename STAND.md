@@ -96,6 +96,13 @@ Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → n
    - Konj. Präsens in indirekter Rede: „da“ wird als unsicher gemeldet; der Hinweis nennt das tatsächlich gefundene Signalwort.
    - 16 BG-7-Sätze geändert, alle gelesen; die 5 kleineren sind „als“ → „da“ bei Meinen/Fürchten (richtiger) oder gleich unbrauchbar (48,3).
 
+7. **Zeitverhältnis im AcI nach Vergangenheit, Zahl von se** (Welle-1-Patch `aci-zeit`, Prüfer-Einwände eingearbeitet), 46,94 → 47,05 %
+   - Jeder AcI merkt sich sein regierendes Verb (`gv`); steht es deutsch in der Vergangenheit (auch historisches Präsens, *nuntiatum est*), wird verschoben: Präsens → Präteritum, Perfekt → Plusquamperfekt, Futur → „würde“. Keine Verschiebung nach Verben des Befehlens/Hinderns (`JUSSV`).
+   - *Caesar cognovit Gallos frumentum in oppidum comportavisse.* → „… dass die Gallier das Getreide in die Stadt zusammengetragen hatten.“ (vorher „haben“); *respondit se diem … sumpturum esse* → „… nehmen würde“; *cum hostes fugere vidissent* → „dass die Feinde flohen“.
+   - *se* als AcI-Subjekt bekommt die Zahl des regierenden Verbs (*putabant se fortiores esse* → „dass sie mutiger waren“).
+   - Prüfer-Einwand behoben: „hinzu“ ist abtrennbare Vorsilbe (*Hostes ad castra adierunt.* → „Die Feinde gingen zum Lager hinzu.“ statt „hinzugehten“; „gehinzugeht“ → „hinzugegangen“).
+   - 78 BG-7-Sätze geändert; die 27 kleineren gelesen (nur Zeitform verschoben, gleich oder richtiger; 89,1 „sie“ statt „er“ in einem ohnehin unverständlichen Satz); 11 Testsätze besser.
+
 ## Bekannte Schwächen (Arbeitsliste)
 
 Jeweils ein Beispielsatz mit der heutigen Ausgabe. Am wichtigsten für Louis sind Fehler, die in Caesar-Sätzen häufig vorkommen.

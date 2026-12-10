@@ -1,7 +1,7 @@
 1 Caesar führte die Legionen aus den Winterlagern heraus, nachdem er von der Ankunft der Feinde benachrichtigt worden war. | PRÜFEN: factus „machen, tun“ oder „werden“?
 2 Die Gallier flohen bei Nacht, da sie die Stadt nicht verteidigen konnten. | PRÜFEN: cum „da“, „als“ oder „obwohl“?
 3 Labienus ermunterte die Soldaten, tapfer zu kämpfen. | PRÜFEN: milites Nom. oder Akk.?
-4 Die Kundschafter meldeten, dass die Feinde über den Fluss das Lager aufgeschlagen haben.
+4 Die Kundschafter meldeten, dass die Feinde über den Fluss das Lager aufgeschlagen hatten.
 5 Nachdem die Stadt eingenommen worden war, gab Caesar das Getreide den Soldaten.
 6 Vercingetorix schickte die Reiter, die aus allen Stämmen zusammengekommen waren, fort.
 7 Die Gesandten kamen zu Caesar, um die Hilfe zu erstreben.
@@ -10,7 +10,7 @@
 10 Wenn die Römer tapferer gekämpft hätten, wären die Gallier besiegt worden. | PRÜFEN: victi „besiegen, siegen“ oder „leben“? · fortius Adverb oder Adjektiv?
 11 Die Mauer war höher als der Turm. | PRÜFEN: quam Adverb oder Konjunktion?
 12 Die Soldaten waren zum Kämpfen bereitet worden.
-13 Caesar wurde gemeldet, dass die Häduer von den Römern abgefallen sind.
+13 Caesar wurde gemeldet, dass die Häduer von den Römern abgefallen waren.
 14 Die Stadt, die von den Galliern lange angegriffen worden war, wurde endlich eingenommen.
 15 Caesar stellte die Truppen auf dem Hügel auf, weil die Feinde sich näherten.
 16 Der Anführer befahl den Soldaten, das Lager zu befestigen.
