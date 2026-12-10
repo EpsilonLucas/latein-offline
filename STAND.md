@@ -57,6 +57,13 @@ Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → n
    - 34 BG-7-Sätze geändert, alle gelesen; 8 mit kleinerer Zahl sind gleichwertig oder besser (z. B. 62,3 „vom Ersten zusammenzulaufen“ → „von erstem Ansturm“).
    - Offen: *eo* vor einem Bewegungsverb heißt „dorthin“ (48,1 *magno concursu eo contenderunt* → „mit großen diesemen Ansturm“); *ex eorum concursu* wird nicht von *ex* regiert.
 
+2. **Doppelter Dativ, Dativ beim unpersönlichen Passiv, Ablativ-Objekt** (Welle-1-Patch `dativ`, von Hand eingemischt), 46,49 → 46,54 %
+   - Neue Tabellen `DATFIN` (Zweck-Nomen → „zu Hilfe“, „von Nutzen“, „zum Schutz“), `DATFINV`, `ABLOBJ` (careo, egeo, utor, fruor, potior) in translate.js; Regeln 3g und 3h in `decide()`; Regel 2d gilt auch für Partizip + esse (*Gallis nuntiatum est*).
+   - *ne Romanis usui esset* → „damit er den Römern nicht von Nutzen war“ (vorher „mit den Römern dem Gebrauch“); *castris praesidio relinquit* → „dem Lager zum Schutz zurück“; *Gallis nuntiatum est Romanos frumento carere* → „Den Galliern wurde gemeldet, dass die Römer das Getreide entbehren“.
+   - Dazu: „sich“ eines reflexiven Deponens steht hinter dem Verb: *Hostes oppido potiti sunt.* → „Die Feinde bemächtigten sich der Stadt.“ (vorher „bemächtigten mit der Stadt sich“).
+   - 26 BG-7-Sätze geändert, alle gelesen; 6 mit knapp kleinerer Zahl sind gleichwertig oder besser.
+   - Offen: *Legati magno numero mittuntur* → „mit dem Großen der Zahl“ (finites Passiv eines Verbs des Schickens drückt den Ablativ zum Dativ; die App kann Personen nicht von Sachen unterscheiden).
+
 ## Bekannte Schwächen (Arbeitsliste)
 
 Jeweils ein Beispielsatz mit der heutigen Ausgabe. Am wichtigsten für Louis sind Fehler, die in Caesar-Sätzen häufig vorkommen.
