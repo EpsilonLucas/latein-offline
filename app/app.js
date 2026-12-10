@@ -367,6 +367,25 @@
       const ak = t.R.map((r, k) => k).filter((k) => t.R[k].f.p === 'ADV');
       if (ak.length) { const mn = Math.min(...t.adj); ak.forEach((k) => { t.adj[k] = mn - 1.5 - (/^minus\b/.test(String(t.R[k].lemma)) ? 0.5 : 0); }); }
     });
+    // 1j) Intransitive Verben (venire, cadere, evenire ...) haben kein persoenliches Passiv; ihr PPP kommt nur unpersoenlich vor
+    //     (ventum est = man kam: Nom. Sg. n.). Jede andere PPP-Form ist fast immer ein anderes Wort, meist das Verbalnomen auf -us:
+    //     adventum legionum exspectabat = er erwartete die Ankunft der Legionen (adventus), eventum pugnae = den Ausgang des
+    //     Kampfes (eventus), casum = den Fall (casus), subito = plötzlich (Adverb). Deponentien (profectus) sind nicht betroffen.
+    //     Ebenso das Supinum auf -um, wenn kein Verb der Bewegung davorsteht (Regel 1d hat dann t.supV nicht gesetzt).
+    W.forEach((t, i) => {
+      if (!t.R.some((q) => !['V', 'VPAR', 'SUPINE'].includes(q.f.p))) return;   // nur, wenn es eine andere Lesart gibt
+      const esse = [i - 2, i - 1, i + 1, i + 2].some((j) => W[j] && W[j].R.some((q) => q.isSum));
+      const alt = Math.min(...t.R.map((q, k) => (['V', 'VPAR', 'SUPINE'].includes(q.f.p) ? Infinity : t.adj[k])));
+      const pen = (k) => { t.adj[k] = Math.max(t.adj[k] + 1.5, alt + 1); };   // die andere Lesart gewinnt sicher
+      t.R.forEach((r, k) => {
+        if (r.f.p === 'SUPINE' && r.f.cs === 'ACC' && t.supV === undefined) { pen(k); return; }
+        if (r.f.p !== 'VPAR' || r.f.t !== 'PERF' || r.f.dep) return;
+        const lem = LatEngine.norm(String(r.lemma || '').split(/[,\s]/)[0]);
+        if (r.kind !== 'INTRANS' && !/^(euenio|aduenio|conuenio|peruenio|redeo|exeo|discedo|concurro|occurro)$/.test(lem)) return;
+        if (esse && r.f.cs === 'NOM' && r.f.n === 'S' && r.f.g === 'N') return;   // ventum est = man kam
+        pen(k);
+      });
+    });
     // 1b) Adjektiv/Pronomen direkt neben Substantiv: uebereinstimmende Formen bevorzugen (prima luce)
     W.forEach((t, i) => {
       [i - 1, i + 1].forEach((j) => {

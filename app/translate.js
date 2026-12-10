@@ -84,7 +84,8 @@
   }
   function nounInfo(word) {
     const m = G.n[word];
-    if (m) return { g: m[0], f: m.slice(1), pl: m[9] === 1 };
+    // einige Eintraege der Formentabelle tragen den Artikel mit ("der Fall", "den Fall"): Artikel abschneiden, np setzt ihn selbst
+    if (m) return { g: m[0], f: m.slice(1, 9).map((x) => (typeof x === 'string' ? x.replace(/^(der|die|das|den|dem|des) /, '') : x)), pl: m[9] === 1 };
     return { g: guessGender(word), f: null, pl: false };
   }
   // Substantivierte Adjektive werden wie Adjektive gebeugt: der Gesandte, die Gesandten, ein Gesandter
@@ -1392,6 +1393,7 @@
             if (lem === 'lux' && r.f.n !== 'P' && at.some((a) => lemOf(C(W[a])) === 'primus')) { mid.push(und + 'bei Tagesanbruch'); return; }
             if (lem === 'iter' && r.f.n === 'P' && at.some((a) => /^(magnus|maximus)$/.test(lemOf(C(W[a]))))) { mid.push(und + 'in Eilmärschen'); return; }
             // iussu (Ablativ von iussus) = auf Befehl, iniussu = ohne Befehl: iussu Caesaris = auf Befehl Caesars
+            if (lem === 'casus' && r.f.n !== 'P' && !at.length && !(genOf[i] || []).length) { mid.push(und + 'zufällig'); return; }   // casu = zufällig
             if (lem === 'iussus' || lem === 'iniussus') { mid.push(und + (lem === 'iussus' ? 'auf ' : 'ohne ') + np(i, 3, { noArt: true })); return; }
             if (lem === 'ratio' && at.length) { mid.push(und + 'auf ' + np(i, 3, { weise: true, noArt: true })); return; }
             const vr = ppp !== null ? C(W[ppp]) : fin;
@@ -1557,7 +1559,9 @@
     // animus = Mut (animos confirmare = den Mut staerken; "Geist" steht in keinem Buchsatz), multitudo = Menge (nicht "große Anzahl"),
     // reduco = zurückführen (exercitum in castra reduxit), exspecto = erwarten (eventum pugnae exspectabat), gero = führen
     // (bellum gerere; res gerere bleibt "ausführen", IDIOM), confirmo = ermutigen (milites confirmat, timentes confirmat)
-    animus: 'Mut', multitudo: 'Menge', reduco: 'zurückführen', exspecto: 'erwarten', gero: 'führen', confirmo: 'ermutigen'
+    animus: 'Mut', multitudo: 'Menge', reduco: 'zurückführen', exspecto: 'erwarten', gero: 'führen', confirmo: 'ermutigen',
+    // casus = Fall (hunc casum = dieses Schicksal, ad omnes casus = für alle Fälle), nicht "Fallen"; casu allein = zufällig (ABL-Regel)
+    casus: 'Fall'
   };
   // Bedeutung eines Verbs mit ut/ne-Inhaltssatz (Regel 3e); mit Richtungsangabe oder Objekt bleibt die konkrete Bedeutung
   // (contendere ad pontem = eilen, legiones constituere = aufstellen)

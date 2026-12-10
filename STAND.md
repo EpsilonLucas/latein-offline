@@ -133,6 +133,12 @@ Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → n
    - 5 Testsätze und 93 BG-7-Sätze geändert. Die 23 kleineren gelesen: Rundung oder gleichwertig (*eventum pugnae exspectabat* „erwartete“ statt „wartete“; *Dum haec geruntur* „geführt“ statt „getragen“, beides falsch).
    - Rückschritt, bewusst in Kauf genommen: 66,7 *iureiurando confirmari* → „ermutigt“ (vorher „bekräftigt“). Bei Personen als Objekt (5 von 7 Stellen) ist „ermutigen“ richtig; mit AcI müsste es „versichern“ heißen (59,1), das erkennt die App noch nicht.
 
+12. **PPP intransitiver Verben ist meist ein anderes Wort** (Regel 1j in app.js), 48,87 → 48,96 %
+   - Intransitive Verben haben kein persönliches Passiv. Ihr PPP gibt es nur unpersönlich (*ventum est*). Jede andere PPP-Form ist fast immer das Verbalnomen auf -us oder ein Adverb: *adventum legionum exspectabat* → „erwartete die Ankunft der Legionen“ (vorher „der Legionen erwartete angekommen“), *conventum indixerunt* → „kündigten die Versammlung an“, *subito* → „plötzlich“ (vorher „herangegangen“). Ebenso das Supinum auf -um ohne Verb der Bewegung.
+   - Dazu: *casus* → „Fall“ (vorher „Fallen“), *casu* allein → „zufällig“. Einträge der deutschen Formentabelle mit eingebautem Artikel („den Fall“) werden bereinigt (vorher „diesen den Fall“).
+   - 10 BG-7-Sätze geändert, alle gelesen, alle besser oder gleich.
+   - Offen: *eventum* (Ausgang) fehlt im Wörterbuch als Nomen; *ventum est* wird noch nicht als „man kam“ übersetzt.
+
 ## Bekannte Schwächen (Arbeitsliste)
 
 Jeweils ein Beispielsatz mit der heutigen Ausgabe. Am wichtigsten für Louis sind Fehler, die in Caesar-Sätzen häufig vorkommen.
