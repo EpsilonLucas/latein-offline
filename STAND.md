@@ -46,6 +46,17 @@ Hinweise zu den Zahlen:
 **Ordner**
 - `D:\latein-offline` angelegt, mit `test/pruefen.js`, Referenz und Anleitung.
 
+### 11.12.2026 (Claude, Sitzung 2, Cloud, nachts)
+
+Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → nachher; Buchsätze und Laufzeitfehler blieben jedes Mal 502/503 und 0.
+
+1. **Supinum** (Welle-1-Patch `supinum`, geprüft und übernommen), 46,3 → 46,5 %
+   - Supinum II auf -u nur neben Adjektiven wie *facile, difficile, mirabile* oder *fas/nefas* (Liste `SUPADJ`); sonst gilt das u-Substantiv: *eorum discessu* → „nach dem Abzug“, *iussu Caesaris* → „mit dem Befehl Caesars“, *primo concursu* → „von erstem Ansturm“.
+   - Supinum I auf -tum/-sum neben einem Verb der Bewegung (Liste `MOTION`) nennt den Zweck: *Legati ad Caesarem venerunt auxilium rogatum.* → „Die Gesandten kamen zu Caesar, um die Hilfe zu erbitten.“ Ohne Bewegungsverb oder mit Bezugswort bleibt es PPP (*Auxilium rogatum venit.* → „Die gefragte Hilfe kommt.“).
+   - Ein von einer Präposition regiertes Wort ist kein finites Verb (*de statu* = vom Stand).
+   - 34 BG-7-Sätze geändert, alle gelesen; 8 mit kleinerer Zahl sind gleichwertig oder besser (z. B. 62,3 „vom Ersten zusammenzulaufen“ → „von erstem Ansturm“).
+   - Offen: *eo* vor einem Bewegungsverb heißt „dorthin“ (48,1 *magno concursu eo contenderunt* → „mit großen diesemen Ansturm“); *ex eorum concursu* wird nicht von *ex* regiert.
+
 ## Bekannte Schwächen (Arbeitsliste)
 
 Jeweils ein Beispielsatz mit der heutigen Ausgabe. Am wichtigsten für Louis sind Fehler, die in Caesar-Sätzen häufig vorkommen.
