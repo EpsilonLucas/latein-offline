@@ -1,0 +1,139 @@
+--- a/app/translate.js
++++ b/app/translate.js
+@@ -28,8 +28,14 @@
+   };
+   // Verbgruppen, die den Gliedsatz bestimmen
+   const FEAR = /^(timeo|metuo|uereor|pertimesco)$/;                       // ne = dass, ut = dass nicht
+-  const ASKV = /^(impero|rogo|peto|postulo|hortor|cohortor|moneo|admoneo|persuadeo|oro|mando|precor|suadeo|obsecro|edico|praecipio|constituo|statuo|decerno)$/;   // ut = dass ... sollen
++  const ASKV = /^(impero|rogo|peto|postulo|hortor|cohortor|adhortor|moneo|admoneo|persuadeo|oro|mando|precor|suadeo|obsecro|obtestor|edico|praecipio|constituo|statuo|decerno)$/;   // ut = dass ... sollen
++  // Verben des Verbietens: ne = dass (ohne nicht), interdicit omnibus, ne quemquam interficiant = verbietet allen, jemanden zu toeten
++  const VETO = /^(interdico)$/;
+   const EFFV = /^(efficio|curo|impetro|contendo|perficio|fio|accido|euenio|consequor)$/;   // ut = dass (Indikativ)
++  // Verben, deren Inhalt statt im ut-Satz auch als Akkusativobjekt oder Infinitiv stehen kann (Regel 3e-2)
++  const CONTV = /^(peto|postulo|impero|mando|praecipio|constituo|statuo|decerno|curo|efficio|perficio|impetro|consequor)$/;
++  // Verben mit konkreter Bedeutung bei Ortsangabe (Regel 3e-1): constituere = beschliessen / aufstellen (sub colle constituit, ut ...)
++  const PLACEV = /^(constituo|statuo)$/;
+   const CONSEC = /^(ita|sic|tam|tantus|talis|tot|adeo|tantopere)$/;      // im Hauptsatz: ut = so dass
+   const MODAL = /^(uolo|nolo|malo|possum|debeo|cupio|soleo|audeo|coepi|incipio|desino|studeo|conor|nequeo|queo|statuo|constituo|uideor)$/;
+   const PREDV = /^(probo|appello|creo|deligo|habeo|duco|puto|existimo|iudico|declaro|nomino|uoco|eligo|reddo|instituo|designo|facio)$/;   // doppelter Akkusativ: "als"
+@@ -334,32 +340,67 @@
+       }
+     });
+ 
++    // Richtungsangabe im Teilsatz x (fuer 3e-1): ad/in/sub + Akk., versus, eo/huc/illuc, Akk. eines Ortsnamens oder domum ohne Praeposition;
++    // mit place = true auch eine Ortsangabe (in colle, sub colle, pro castris) fuer Verben des Aufstellens
++    const hasDir = (x, place) => x.toks.some((i) => {
++      const r = C(W[i]);
++      if (!r) return false;
++      const l = lemOf(r);
++      if (r.f.p === 'PREP') return (l === 'ad' || l === 'uersus' || (/^(in|sub)$/.test(l) && (r.f.cs === 'ACC' || place)) || (place && /^(pro|ante|apud|prope|circum|inter|iuxta|supra|infra|post)$/.test(l))) && W.some((u) => u.gov && u.gov.i === i);
++      if (r.f.p === 'ADV') return /^(eo|huc|illuc|istuc|uersus)$/.test(l);
++      return !W[i].gov && r.f.p === 'N' && r.f.cs === 'ACC' && (l === 'domus' || r.kind === 'N' || (/^[A-Z]/.test(W[i].w) && i > 0));
++    });
++    // Inhalt des Verbs schon im Teilsatz x (fuer 3e-2): Infinitiv oder Akkusativobjekt (auch nd-Form), aber kein id/hoc (weist voraus)
++    const hasContent = (x, gi) => x.toks.some((i) => {
++      const r = C(W[i]);
++      if (i === gi || !r || W[i].gov) return false;
++      if (isInf(r)) return true;
++      if (r.f.cs !== 'ACC' || !['N', 'PRON', 'VPAR'].includes(r.f.p)) return false;
++      if (r.f.p === 'PRON' && (/REL|INTERR/.test(r.kind || '') || /^(se|sui)$/.test(lemOf(r)) || (r.f.n === 'S' && /^(is|hic|ille|iste|idem)$/.test(lemOf(r)) && /^(id|hoc|illud|istud|idem)$/.test(norm(W[i].w))))) return false;
++      return r.f.p !== 'VPAR' || (r.f.t === 'FUT' && r.f.vo === 'PASSIVE');
++    });
+     // 3e) Art des Gliedsatzes nach dem uebergeordneten Verb
++    const contentGv = new Set();   // Verben mit ut-Inhaltssatz (Bedeutung aus CONTGLOSS)
+     clauses.forEach((c) => {
+       if (c.type !== 'sub' && c.type !== 'rel') return;
+       const f = finOf(c);
+       if (!f || f.f.m !== 'SUB') return;
+       // uebergeordnetes Verb: letztes finites Verb vor dem Gliedsatz, sonst das des Hauptsatzes
+-      let gv = null;
+-      for (let j = Math.floor(c.start) - 1; j >= 0 && !gv; j--) if (clauseOf[j] !== c.id && isFin(C(W[j]))) gv = C(W[j]);
+-      if (!gv) gv = mf;
++      let gvI = null;
++      for (let j = Math.floor(c.start) - 1; j >= 0 && gvI === null; j--) if (clauseOf[j] !== c.id && isFin(C(W[j]))) gvI = j;
++      if (gvI === null) { const m0 = clauses[0].toks.find((i) => isFin(C(W[i]))); if (m0 !== undefined) gvI = m0; }
++      let gv = gvI !== null ? C(W[gvI]) : null;
+       if (gv && gv.isSum) { const c0 = clauses.find((x) => x.toks.some((i) => C(W[i]) === gv)); const pp = c0 && c0.toks.map((i) => C(W[i])).find((r) => r && r.f.p === 'VPAR' && r.f.t === 'PERF'); if (pp) gv = pp; }
+       const gl = gv ? lemOf(gv) : '';
+-      const mainToks = clauses[0].toks.map((i) => (C(W[i]) ? lemOf(C(W[i])) : norm(W[i].w)));
++      const gc = gvI !== null ? clauses.find((x) => x.toks.includes(gvI)) : null;   // Teilsatz des uebergeordneten Verbs
+       if (c.type === 'rel') { if (/mitto$/.test(gl) && /PRES|IMPF/.test(f.f.t)) c.mode = 'sollen'; return; }
+       if (/^(si|nisi|ni)$/.test(c.conj) && /IMPF|PLUP/.test(f.f.t)) { c.mode = 'irr'; clauses[0].irr = true; return; }
+       if (c.conj === 'ne') c.negate = true;
+       if (/^(ut|uti|ne)$/.test(c.conj)) {
+         if (FEAR.test(gl)) { c.mode = 'fear'; c.conjWord = 'dass'; c.negate = c.conj !== 'ne'; return; }
+-        if (c.conj !== 'ne' && mainToks.some((w) => CONSEC.test(w))) { c.mode = 'ind'; c.conjWord = 'dass'; return; }
+-        if (ASKV.test(gl)) { c.mode = 'sollen'; c.conjWord = 'dass'; return; }
+-        if (EFFV.test(gl)) { c.mode = 'ind'; c.conjWord = 'dass'; return; }
++        // konsekutiv: ita/sic/tantus ... ut im Hauptsatz oder im Teilsatz direkt davor (sic se meruisse, ut nullam ignominiam acciperent
++        // = sie haetten so gedient, dass sie keine Schande erlitten); adeo nur als Adverb, nicht als Verb (adit = er geht heran)
++        const prevC = clauses.find((x) => x !== c && x.toks.includes(Math.floor(c.start) - 1));
++        const consecIn = (x) => !!x && x.toks.some((i) => { const r = C(W[i]); return r && r.f.p !== 'V' && CONSEC.test(lemOf(r)); });
++        if (c.conj !== 'ne' && (consecIn(clauses[0]) || consecIn(prevC) || consecIn(gc))) { c.mode = 'ind'; c.conjWord = 'dass'; return; }
++        // 3e-1) Verb der Bewegung: Ein Verb des Strebens (EFFV) mit Richtungsangabe steht in seiner konkreten Bedeutung,
++        // der ut/ne-Satz ist dann final: ne hostes flumen transirent, ad pontem contendit = eilte zur Bruecke, damit die Feinde
++        // den Fluss nicht ueberschritten (ohne Richtung: contendunt, ut ... = sie verlangen, dass ...). Ebenso Verben des Aufstellens
++        // (PLACEV) mit Ortsangabe: sub colle constitueret, ut ... = am Hügel aufstellen, damit ... (ohne Ort: statuunt, ut ... = beschliessen, dass).
++        // 3e-2) Inhalt schon besetzt: Hat ein Verb des Bittens/Beschliessens/Bewirkens (CONTV) seinen Inhalt schon als
++        // Akkusativobjekt oder Infinitiv bei sich, ist der ut/ne-Satz final: legiones pro castris constituit, ne ... = stellte die
++        // Legionen auf, damit nicht ...; auxilium petunt, ut ... = bitten um Hilfe, damit ... (ohne Objekt: constituit, ut ... = beschloss, dass ...).
++        // Ein neutrales Pronomen im Singular (id, hoc) weist dagegen auf den ut-Satz voraus: id petunt, ut ... = bitten darum, dass ...
++        if (gc && ((EFFV.test(gl) && hasDir(gc)) || (PLACEV.test(gl) && hasDir(gc, true)) || (CONTV.test(gl) && hasContent(gc, gvI)))) { c.mode = 'ind'; c.final = true; c.conjWord = 'damit'; return; }
++        if (VETO.test(gl)) { c.mode = 'ind'; c.conjWord = 'dass'; c.negate = false; c.veto = true; return; }
++        if (ASKV.test(gl)) { c.mode = 'sollen'; c.conjWord = 'dass'; if (gv === C(W[gvI])) contentGv.add(gvI); return; }
++        if (EFFV.test(gl)) { c.mode = 'ind'; c.conjWord = 'dass'; if (gv === C(W[gvI])) contentGv.add(gvI); return; }
+         c.mode = 'ind'; c.final = true; c.conjWord = 'damit';   // final: damit ... (Tempus bleibt)
+       }
+     });
+     // ohne eigenes Subjekt: "befahl den Soldaten, das Lager zu befestigen", "kamen, um Hilfe zu erbitten"
+     clauses.forEach((c) => {
+-      if (c.type !== 'sub' || !(c.mode === 'sollen' || c.final)) return;
++      if (c.type !== 'sub' || !(c.mode === 'sollen' || c.final || c.veto)) return;
+       const f = finOf(c);
+       if (!f || f.isSum || c.toks.some((i) => !W[i].gov && isNoun(C(W[i])) && C(W[i]).f.cs === 'NOM')) return;
+       if (c.final && (!mf || mf.f.n !== f.f.n || (mf.f.pe || '3') !== (f.f.pe || '3'))) return;   // um zu nur bei gleichem Subjekt
+@@ -698,6 +739,8 @@
+         const g = gloss(r);
+         if (r.isSum) { const T = r.f.t; const set = T === 'IMPF' || T === 'PERF' || T === 'PLUP' ? AUX.sein.t : AUX.sein.p; vparts.fin = (r.f.m === 'SUB' && (isM || c.mode === 'irr') ? AUX.sein.k : set)[i6]; if (T === 'FUT') { vparts.fin = AUX.werden.p[i6]; vparts.end = ['sein']; } return; }
+         let g2 = vg(r);
++        // Verb mit ut-Inhaltssatz in der abstrakten Bedeutung (3e): contendunt, ut ... = sie verlangen, dass ...
++        if (!fromInf && contentGv.has(finI) && CONTGLOSS[lemOf(r)]) g2 = CONTGLOSS[lemOf(r)];
+         const vl = lemOf(r);
+         const seem = vl === 'uideo' && r.f.vo === 'PASSIVE';   // videri = scheinen
+         if (seem) g2 = 'scheinen';
+@@ -762,11 +805,14 @@
+       }
+ 
+       // ----- Satzglieder -----
++      // ne ... quidem um das Subjekt: Ne Caesar quidem ... = nicht einmal Caesar ...
++      const neQ = (j) => W[j] && norm(W[j].w) === 'ne' && C(W[j]) && C(W[j]).f.p === 'ADV';
++      const neSubj = subjI !== null && subjI !== undefined && [subjI - 1, subjI - 2].some((j) => neQ(j) && W.slice(j + 1, j + 4).some((u) => norm(u.w) === 'quidem') && W.slice(j + 1, subjI + 1).every((u) => norm(u.w) !== 'quidem'));
+       const subjText = (() => {
+         if (possDat !== null) return np(possDat, 0);
+         if (resDem) return 'dies';
+         if (c.nci !== undefined) return 'man';
+-        if (subjI !== null && subjI !== undefined) return np(subjI, 0) + (subj2 !== null ? ' und ' + np(subj2, 0) : '');
++        if (subjI !== null && subjI !== undefined) return (neSubj ? 'nicht einmal ' : '') + np(subjI, 0) + (subj2 !== null ? ' und ' + np(subj2, 0) : '');
+         if (c.type === 'aa' || subjPron === '' || c.shared || c.impers) return '';
+         return fin || c.type === 'aci' ? pronSubj() : '';
+       })();
+@@ -842,6 +888,9 @@
+             if (nx === undefined || nx === finI || nx === ppp || nx === infI || (C(W[nx]) && C(W[nx]).f.p === 'V')) neg = true; else mid.push('nicht');
+             return;
+           }
++          // ne ... quidem = nicht einmal (ne eis quidem = nicht einmal ihnen); quidem faellt dann weg
++          if (neQ(i) && W.slice(i + 1, i + 4).some((u) => norm(u.w) === 'quidem')) { if (!neSubj) mid.push('nicht einmal'); return; }
++          if (lem === 'quidem' && [i - 1, i - 2, i - 3].some(neQ)) return;
+           mid.push(gloss(r)); return;
+         }
+         if (p === 'CONJ') { mid.push(lem === 'sed' && (mid.includes('nicht') || neg) ? ', sondern' : gloss(r)); return; }
+@@ -903,6 +952,9 @@
+     subito: 'plötzlich', undique: 'von allen Seiten', postridie: 'am nächsten Tag', expugno: 'erobern', consilium: 'Plan',
+     ciuitas: 'Stamm', numerus: 'Zahl', collis: 'Hügel', locus: 'Stelle'
+   };
++  // Bedeutung eines Verbs mit ut/ne-Inhaltssatz (Regel 3e); mit Richtungsangabe oder Objekt bleibt die konkrete Bedeutung
++  // (contendere ad pontem = eilen, legiones constituere = aufstellen)
++  const CONTGLOSS = { contendo: 'verlangen', constituo: 'beschließen', statuo: 'beschließen' };
+   // Voelker und Namen, fuer die das Woerterbuch nur eine englische Angabe hat
+   const NAMES = {
+     Haedui: 'Häduer', Aedui: 'Häduer', Haeduus: 'Häduer', Aeduus: 'Häduer', Arverni: 'Arverner', Sequani: 'Sequaner', Helvetii: 'Helvetier',

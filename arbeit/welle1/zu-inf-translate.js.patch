@@ -1,0 +1,302 @@
+--- a/app/translate.js
++++ b/app/translate.js
+@@ -31,7 +31,30 @@
+   const ASKV = /^(impero|rogo|peto|postulo|hortor|cohortor|moneo|admoneo|persuadeo|oro|mando|precor|suadeo|obsecro|edico|praecipio|constituo|statuo|decerno)$/;   // ut = dass ... sollen
+   const EFFV = /^(efficio|curo|impetro|contendo|perficio|fio|accido|euenio|consequor)$/;   // ut = dass (Indikativ)
+   const CONSEC = /^(ita|sic|tam|tantus|talis|tot|adeo|tantopere)$/;      // im Hauptsatz: ut = so dass
+-  const MODAL = /^(uolo|nolo|malo|possum|debeo|cupio|soleo|audeo|coepi|incipio|desino|studeo|conor|nequeo|queo|statuo|constituo|uideor)$/;
++  // Verben, von denen ein Infinitiv abhaengt (im AcI ist dieses Verb das Praedikat); coepi steht im Woerterbuch als coepio
++  const MODAL = /^(uolo|nolo|malo|possum|debeo|cupio|soleo|audeo|coepi|coepio|incipio|instituo|consuesco|desino|desisto|studeo|conor|tempto|nequeo|queo|statuo|constituo|decerno|uideor)$/;
++  // Davon sind im Deutschen nur diese Modalverben (bzw. "lassen"): reiner Infinitiv am Satzende (uincere uolunt = wollen siegen).
++  // sino, patior (lassen, zulassen) stehen mit AcI: civitatem deficere patiatur = zulasse, dass der Stamm abfaellt; kein zu-Infinitiv.
++  const MODDE = /^(possum|uolo|nolo|malo|debeo|queo|nequeo|sino|patior)$/;
++  // Deutsche Verben, die den zu-Infinitiv in den Satz nehmen (kein Komma): die zu kaempfen pflegten, festzustehen schien
++  const COH = /^(pflegen|scheinen)$/;
++  // zu-Infinitiv: Nach jedem anderen Verb verlangt das Deutsche "zu" (castra oppugnare constituerunt = beschlossen, das Lager
++  // anzugreifen). Hier die deutsche Bedeutung dieser Verben in der Fuegung mit Infinitiv; die erste Woerterbuch-Bedeutung passt
++  // dann oft nicht (constituo = festsetzen, instituo = einrichten, cogo = sammeln, contendo = spannen).
++  const INFV = {
++    coepio: 'beginnen', incipio: 'beginnen', instituo: 'beginnen', constituo: 'beschließen', statuo: 'beschließen', decerno: 'beschließen',
++    conor: 'versuchen', tempto: 'versuchen', audeo: 'wagen', soleo: 'pflegen', consuesco: 'pflegen', cupio: 'wünschen', studeo: 'sich bemühen',
++    desino: 'aufhören', desisto: 'aufhören', cogo: 'zwingen', prohibeo: 'hindern', iubeo: 'befehlen', impero: 'befehlen', ueto: 'verbieten', contendo: 'sich beeilen',
++    paro: 'sich vorbereiten', apparo: 'sich vorbereiten', recuso: 'sich weigern', dubito: 'zögern', propero: 'sich beeilen', maturo: 'sich beeilen', festino: 'sich beeilen'
++  };
++  // Person, der etwas befohlen wird / die gezwungen wird (Akkusativ vor dem Infinitiv Aktiv), deutscher Fall:
++  // iubeo, veto + Dativ (milites castra munire iussit = befahl den Soldaten, das Lager zu befestigen); cogo, prohibeo + Akkusativ
++  const PERSV = { iubeo: 2, impero: 2, ueto: 2, cogo: 3, prohibeo: 3 };
++  // iubeo/veto + Infinitiv Passiv (Sache als Subjekt): deutsch aktiver zu-Infinitiv (portas claudi iubet = befiehlt, die Tore zu schliessen)
++  const JUSS = /^(iubeo|impero|ueto)$/;
++  // Nomen als Objekt, das selbst einen zu-Infinitiv regiert; es bleibt beim Verb im Satz:
++  // consilium capit equitatum dimittere = er fasst den Plan, die Reiterei fortzuschicken
++  const INFN = /^(consilium)$/;
+   const PREDV = /^(probo|appello|creo|deligo|habeo|duco|puto|existimo|iudico|declaro|nomino|uoco|eligo|reddo|instituo|designo|facio)$/;   // doppelter Akkusativ: "als"
+   const SEPV = /^(deicio|depello|expello|pello|repello|prohibeo|libero|priuo|abstineo|excedo|discedo|decedo|egredior|deturbo|expugno|arceo|eicio)$/;   // Abl. = "von"
+   const SEP = ['zurück', 'zusammen', 'heran', 'herauf', 'heraus', 'herbei', 'herum', 'hinauf', 'hinaus', 'hinein', 'hinab', 'herab', 'voran', 'vorbei', 'voraus', 'weiter', 'entgegen', 'fort', 'weg', 'los', 'nach', 'mit', 'vor', 'auf', 'aus', 'ein', 'ab', 'an', 'bei', 'zu', 'her', 'hin', 'dar', 'um'];
+@@ -224,7 +247,19 @@
+     // 3) AcI: Akkusative + Infinitiv nach Verb des Sagens -> dass-Satz
+     for (const c of clauses.slice()) {
+       if (c.nci !== undefined) continue;
+-      let head = c.toks.find((i) => isFin(C(W[i])) && SAY.test(C(W[i]).en || ''));
++      // iubeo/veto + Infinitiv: kein dass-Satz, sondern zu-Infinitiv (siehe renderClause), ausser mit esse (civitatem immunem esse
++      // iusserat = hatte befohlen, dass der Stamm abgabenfrei sei). Ebenso statuo, decerno, contendo + Infinitiv Aktiv (statuit
++      // proficisci = beschloss aufzubrechen); mit Infinitiv Passiv sind sie Verben des Sagens (contendit oppidum teneri = behauptete, dass ...).
++      // Steht im selben Abschnitt ohne Konjunktion noch ein zweites Praedikat, ist der Satz unklar: dann bleibt der dass-Satz.
++      const infAll = c.toks.filter((i) => isInf(C(W[i])));
++      const pasInf = infAll.some((i) => C(W[i]).f.vo === 'PASSIVE' && !C(W[i]).f.dep);
++      const zuHead = (i) => {
++        const l = lemOf(C(W[i]));
++        if (!INFV[l] || infAll.some((j) => C(W[j]).isSum) || (!JUSS.test(l) && pasInf)) return false;
++        const coord = (a, b) => c.toks.some((m) => m > a && m < b && C(W[m]) && ((C(W[m]).f.p === 'CONJ' && /^(et|atque|ac|sed|neque|nec)$/.test(norm(W[m].w))) || C(W[m]).tack === 'que'));
++        return !c.toks.some((j) => j !== i && isFin(C(W[j])) && W[j].seg === W[i].seg && !coord(Math.min(i, j), Math.max(i, j)));
++      };
++      let head = c.toks.find((i) => isFin(C(W[i])) && SAY.test(C(W[i]).en || '') && !zuHead(i));
+       // unpersoenlich: nuntiatum est / dictum est + AcI
+       if (head === undefined) { const sp = c.toks.find((i) => { const r = C(W[i]); return r && r.f.p === 'VPAR' && r.f.t === 'PERF' && r.f.cs === 'NOM' && r.f.n !== 'P' && SAY.test(r.en || ''); }); if (sp !== undefined && c.toks.some((i) => C(W[i]) && C(W[i]).isSum)) { head = sp; c.impers = true; } }
+       const infs = c.toks.filter((i) => isInf(C(W[i])));
+@@ -234,7 +269,8 @@
+       const lo = Math.min(...acc, ...infs), hi = Math.max(...acc, ...infs);
+       const part = c.toks.filter((i) => i !== head && !(c.impers && isFin(C(W[i])) && C(W[i]).isSum) && ((i >= lo && i <= hi) || acc.includes(i)) && !(nominal(C(W[i])) && C(W[i]).f.cs === 'NOM' && i < head));
+       // Modalverb (velle, posse ...) ist das Praedikat, der andere Infinitiv haengt davon ab
+-      const mod = infs.find((i) => MODAL.test(lemOf(C(W[i]))) || C(W[i]).isSum);
++      // (nur im Aktiv: institui et prodi = eingerichtet und ueberliefert werden, zwei gleichrangige Infinitive Passiv)
++      const mod = infs.find((i) => (MODAL.test(lemOf(C(W[i]))) && !(C(W[i]).f.vo === 'PASSIVE' && !C(W[i]).f.dep)) || C(W[i]).isSum);
+       const main = infs.length > 1 && mod !== undefined ? mod : infs[0];
+       // zwei gleichrangige Infinitive (arma tradi et principes produci): zwei dass-Saetze, verbunden mit "und"
+       const others = infs.filter((i) => i !== main && !MODAL.test(lemOf(C(W[i]))));
+@@ -592,6 +628,7 @@
+         if (lem === 'tu' || lem === 'uos') return PERS[(lem === 'tu' ? '2S' : '2P')][gc];
+         // se als AcI-Subjekt meint das Subjekt des Hauptsatzes: "dass er ..."
+         if ((lem === 'se' || lem === 'sui') && c.type === 'aci' && h === c.subj) { const mr = mf; return mr && mr.f.n === 'P' ? 'sie' : (mr && mr.f.pe === '1') ? 'ich' : 'er'; }
++        if ((lem === 'se' || lem === 'sui') && zuSe.has(h)) return PERS[nu === 'P' ? 'P' : 'M'][gc];
+         if (lem === 'se' || lem === 'sui') return gc === 1 ? 'seiner' : REFL[pe + nu] && c.type !== 'aci' ? REFL[pe + nu] : 'sich';
+         if (lem === 'is') return gc === 1 ? (num === 'P' ? 'deren' : g === 'F' ? 'deren' : 'dessen') : (num !== 'P' && g === 'N' && (gc === 0 || gc === 3)) ? 'dies' : PERS[num === 'P' ? 'P' : g][gc];
+         if (DEM[lem]) return demWord(lem, gc, num === 'P' ? 'P' : g);
+@@ -632,6 +669,98 @@
+         return vi.pp;
+       }
+ 
++      // ----- zu-Infinitiv -----
++      // Haengt ein Infinitiv von einem Verb ab, das im Deutschen kein Modalverb ist, wird er zum zu-Infinitiv. Er nimmt seine
++      // Objekte und Adverbiale mit und steht als eigene Gruppe mit Komma hinter dem Satz:
++      //   Labienus primo vineas agere, ... iter munire conabatur = Labienus versuchte, zuerst die Schutzdaecher heranzuschieben, ...
++      // Beim Satz bleiben: Subjekt (mit Partizip im Nominativ), Verneinung, Satzanfang vor dem Subjekt oder vor einem Komma,
++      // bei iubeo/veto/cogo/prohibeo die Person. Nur ein Infinitiv ohne Satzglieder bleibt im Satz ("wagten nicht zu kommen").
++      let govI = null;
++      if (c.type === 'aci') { const ir = C(W[c.inf]); if (!ir.isSum && MODAL.test(lemOf(ir)) && !(ir.f.vo === 'PASSIVE' && !ir.f.dep)) govI = c.inf; }
++      else if (fin && !c.pc && !fin.isSum) govI = finI;
++      else if (fin && !c.pc && fin.isSum && ppp !== null && !ger) govI = ppp;   // conati sunt, coacti sunt + Infinitiv
++      const govR = govI !== null ? C(W[govI]) : null;
++      const govL = govR ? lemOf(govR) : '';
++      const seemG = govL === 'uideo' && (govR.f.vo === 'PASSIVE' || govI === ppp);   // videri = scheinen ... zu
++      // Nur Verben aus INFV (und videri) regieren einen zu-Infinitiv. Steht ein Infinitiv neben einem anderen Verb (Sagen, Rufen,
++      // Bitten ...), gehoert er zu einem AcI oder zur indirekten Rede, deren Grenze die Satzzerlegung nicht gefunden hat
++      // (orat, ne patiatur civitatem deficere; si ... morentur, iter facere non posse): dann bleibt er, wie er ist.
++      // Unpersoenliche Verben (oportere = es gehoert sich) und Woerter ohne deutschen Infinitiv geben keinen zu-Infinitiv.
++      const infOk = (i) => { const r = C(W[i]); return isInf(r) && !r.isSum && r.kind !== 'IMPERS' && /^[a-zäöüß]+n$/.test(gloss(r).split(' ').pop()); };
++      const nounG = govR && !INFV[govL] && idx.some((j) => heads.includes(j) && !W[j].gov && C(W[j]) && C(W[j]).f.cs === 'ACC' && INFN.test(lemOf(C(W[j]))));
++      const zuInfs = govR && !MODDE.test(govL) && (INFV[govL] || seemG || nounG) ? idx.filter((i) => i !== govI && infOk(i)) : [];
++      const zuCoh = COH.test(INFV[govL] || (seemG ? 'scheinen' : ''));
++      const zuSet = new Set(zuInfs);
++      // iubeo/veto + Infinitiv Passiv: Das Subjekt des Infinitivs ist eine Sache und wird deutsch zum Objekt eines aktiven
++      // zu-Infinitivs (arma tradi iubet = er befiehlt, die Waffen zu uebergeben)
++      const zuConv = new Set(JUSS.test(govL) ? zuInfs.filter((i) => C(W[i]).f.vo === 'PASSIVE' && !C(W[i]).f.dep) : []);
++      // Person bei iubeo/veto/cogo/prohibeo + Infinitiv Aktiv: der erste Akkusativ vor dem Infinitiv (bei cogo/prohibeo nur, wenn noch
++      // ein Akkusativ-Objekt folgt oder der Infinitiv deutsch kein Akkusativ-Objekt haben kann: Perfekt mit "sein" oder "sich ...",
++      // nostros redire prohibebant = hinderten die Unseren, zurueckzukehren). Namen und mit et verbundene Akkusative gehoeren dazu.
++      const persM = new Set(); let relCase = null;
++      const personCase = PERSV[govL];
++      if (zuInfs.length && personCase && !zuConv.has(zuInfs[0]) && !(C(W[zuInfs[0]]).f.vo === 'PASSIVE' && !C(W[zuInfs[0]]).f.dep)) {
++        const accH = idx.filter((j) => j < zuInfs[0] && heads.includes(j) && !used.has(j) && !W[j].gov && j !== subjI && C(W[j]).f.cs === 'ACC' && ['N', 'PRON', 'ADJ'].includes(C(W[j]).f.p));   // auch suos, nostros
++        const g0 = vg(C(W[zuInfs[0]])), intr = /^sich /.test(g0) || verbInfo(g0.split(' ').pop()).aux === 'sein';
++        if (accH.length && (personCase === 2 || accH.length > 1 || intr)) {
++          const p0 = accH[0];
++          if (c.type === 'rel' && p0 === c.start) relCase = personCase;   // quas se sequi iusserat = denen er befohlen hatte, ...
++          else {
++            persM.add(p0);
++            for (let j = p0 + 1; idx.includes(j) && j < zuInfs[0]; j++) {
++              const r = C(W[j]);
++              const nameNext = r && r.f.p === 'N' && r.f.cs === 'ACC' && heads.includes(j) && /^[A-Z]/.test(W[j].w);
++              const conjNext = r && r.f.p === 'CONJ' && /^(et|atque|ac)$/.test(norm(W[j].w)) && accH.includes(j + 1);
++              if (nameNext || (r && r.tack === 'que' && accH.includes(j))) persM.add(j);
++              else if (conjNext) { persM.add(j); persM.add(j + 1); j++; }
++              else break;
++            }
++          }
++        }
++      }
++      // Satzglieder auf die zu-Gruppen verteilen: ein Wort gehoert zum naechsten Infinitiv dahinter (lateinisch steht das Objekt vor
++      // dem Verb); Woerter hinter dem letzten Infinitiv gehoeren zu ihm, wenn das regierende Verb davor steht (iubet portas claudi)
++      const zuOf = new Map(), zuMerge = new Map(), zuMerged = new Set();
++      if (zuInfs.length) {
++        const F = zuInfs[0], L = zuInfs[zuInfs.length - 1];
++        const sI = subjI !== null && subjI !== undefined ? subjI : null;
++        const sr = sI !== null ? C(W[sI]) : null;
++        const M = new Set([govI, sI, subj2, ...persM]);
++        const io = IDIOM[govL] || {};
++        idx.forEach((j) => {
++          const r = C(W[j]); if (!r) return;
++          if (/^(non|haud|neque|nec)$/.test(lemOf(r))) M.add(j);
++          else if (j < F && r.f.cs === 'NOM' && !W[j].gov && (sr ? agree(r.f, sr.f) : !fin || r.f.n === fin.f.n)) M.add(j);   // egressi, impulsi
++          else if (j < F && W[j].seg !== W[F].seg) M.add(j);
++          else if (io[lemOf(r)] !== undefined || (nounG && INFN.test(lemOf(r)))) M.add(j);   // consilium capit ... dimittere = fasst den Plan, ... fortzuschicken
++        });
++        // Satzanfang vor dem Subjekt bis zum ersten Akkusativ-Objekt (Postero die Caesar ...; aber: Paulum legiones Caesar ... promoveri iubet)
++        if (sI !== null) for (const j of idx) { if (j >= sI) break; const r = C(W[j]); if (zuSet.has(j) || (r && heads.includes(j) && r.f.cs === 'ACC')) break; M.add(j); }
++        for (const j of idx) { if (M.has(j)) continue; const r = C(W[j]); if (r && r.f.p === 'CONJ' && j < F) M.add(j); else break; }   // et, sed, nam am Anfang
++        idx.forEach((j) => {
++          if (M.has(j) || zuSet.has(j) || j === finI) return;
++          let k = zuInfs.findIndex((z) => z >= j);
++          if (k < 0) { if (govI < L || j < govI) k = zuInfs.length - 1; else return; }
++          zuOf.set(j, k);
++        });
++        // Infinitiv-Kette: posse/velle als zu-Infinitiv nimmt den Infinitiv davor als reinen Infinitiv mit
++        // (aditum habere posse videntur = scheinen einen Zugang haben zu koennen)
++        for (let k = 1; k < zuInfs.length; k++) {
++          const a = zuInfs[k - 1], b = zuInfs[k];
++          if (!MODDE.test(lemOf(C(W[b]))) || idx.some((m) => m > a && m < b && (W[m].seg !== W[a].seg || (C(W[m]) && C(W[m]).f.p === 'CONJ')))) continue;
++          zuOf.forEach((g, j) => { if (g === k - 1) zuOf.set(j, k); });
++          zuMerge.set(k, [...(zuMerge.get(k - 1) || []), k - 1]); zuMerge.delete(k - 1); zuMerged.add(k - 1);
++        }
++      }
++      // se im umgewandelten Passiv meint den, der befiehlt: se exspectari iubet = er befiehlt, ihn zu erwarten; ad se = zu ihm
++      const zuSe = new Set(idx.filter((j) => {
++        const r = C(W[j]); if (!r || !/^(se|sui)$/.test(lemOf(r))) return false;
++        const gj = W[j].gov && zuOf.has(W[j].gov.i) ? W[j].gov.i : j;
++        return zuOf.has(gj) && zuConv.has(zuInfs[zuOf.get(gj)]);
++      }));
++      // Bedeutung des regierenden Verbs in der Fuegung mit Infinitiv (constituerunt = beschlossen)
++      const vgz = (r) => (zuInfs.length && r === govR && INFV[govL] ? INFV[govL] : vg(r));
++
+       // ----- Verbgruppe -----
+       const vparts = { fin: '', end: [], refl: '' };
+       let subjPron = null;
+@@ -658,7 +787,7 @@
+       } else if (fin) {
+         const i6 = pidx(pe, nu);
+         if (fin.isSum && ppp !== null && ppp !== undefined) {
+-          const pr = C(W[ppp]); const v = (lemOf(pr) === 'uideo' && !ger ? 'scheinen' : vg(pr)).split(' '); const vi = verbInfo(v.pop());
++          const pr = C(W[ppp]); const v = (lemOf(pr) === 'uideo' && !ger ? 'scheinen' : vgz(pr)).split(' '); const vi = verbInfo(v.pop());
+           if (lemOf(pr) === 'uideo' && !ger) pr.f = Object.assign({}, pr.f, { dep: true });   // visum est = es schien (richtig)
+           let t = fin.f.t;
+           // certior factus est = wurde benachrichtigt
+@@ -693,11 +822,20 @@
+         return g2;
+       }
+       function refl(x) { return x === 'sich' ? (REFL[pe + nu] || 'sich') : x; }
++      // zu-Infinitiv eines abhaengigen Infinitivs: anzugreifen, aufzubrechen, bedraengt zu werden, gemindert zu haben
++      function zuForm(i, k) {
++        const r = C(W[i]);
++        const g = vg(r).split(' '); const inf = g.pop(); const vi = verbInfo(inf);
++        if (zuMerged.has(k)) return (r.f.vo === 'PASSIVE' && !r.f.dep && !zuConv.has(i) ? [...g, vi.pp, 'werden'] : [...g, inf]).join(' ');   // reiner Infinitiv in der Kette
++        if (r.f.vo === 'PASSIVE' && !r.f.dep && !zuConv.has(i)) return [...g, vi.pp, r.f.t === 'PERF' ? 'worden zu sein' : 'zu werden'].join(' ');
++        if (r.f.t === 'PERF') return [...g, vi.pp, 'zu ' + vi.aux].join(' ');
++        return zuInf([...g, inf].join(' '));
++      }
+       // Verbform aus Lesart
+       function verbal(r, i6, fromInf) {
+         const g = gloss(r);
+         if (r.isSum) { const T = r.f.t; const set = T === 'IMPF' || T === 'PERF' || T === 'PLUP' ? AUX.sein.t : AUX.sein.p; vparts.fin = (r.f.m === 'SUB' && (isM || c.mode === 'irr') ? AUX.sein.k : set)[i6]; if (T === 'FUT') { vparts.fin = AUX.werden.p[i6]; vparts.end = ['sein']; } return; }
+-        let g2 = vg(r);
++        let g2 = vgz(r);
+         const vl = lemOf(r);
+         const seem = vl === 'uideo' && r.f.vo === 'PASSIVE';   // videri = scheinen
+         if (seem) g2 = 'scheinen';
+@@ -709,6 +847,8 @@
+         const pass = r.f.vo === 'PASSIVE' && !r.f.dep && !seem;
+         let T = r.f.t;
+         if (fromInf) T = T === 'PERF' ? 'PERF' : T === 'FUT' ? 'FUT' : 'PRES';
++        // consuesse + Infinitiv: Perfekt = "pflegen", Plusquamperfekt = "pflegte" (quod facere consuerunt = was sie zu tun pflegen)
++        if (zuInfs.length && r === govR && govL === 'consuesco') T = T === 'PERF' ? 'PRES' : T === 'PLUP' ? 'IMPF' : T === 'FUTP' ? 'FUT' : T;
+         const sub = r.f.m === 'SUB';
+         // Konjunktiv im Hauptsatz: Irrealis nur bei si-Satz oder Vergangenheit; sonst (indirekte Rede, Aufforderung) Indikativ
+         const mode = sub && !fromInf ? (c.mode || (isM && (clauses[0].irr || /IMPF|PLUP|PERF/.test(T)) ? 'irr' : null)) : null;
+@@ -747,8 +887,8 @@
+         else if (T === 'FUTP') { set(AUX.werden.p); vparts.end = [...pre, vi.pp, vi.aux]; return; }
+ 
+       }
+-      // weiterer Infinitiv (volo vincere): ans Ende
+-      if (c.type !== 'aci' && infI !== undefined && infI !== null && !used.has(infI)) {
++      // weiterer Infinitiv nach Modalverb (volo vincere): ans Ende
++      if (c.type !== 'aci' && infI !== undefined && infI !== null && !used.has(infI) && !zuSet.has(infI)) {
+         const ir = C(W[infI]); let g = vg(ir).split(' ');
+         if (ir.f.vo === 'PASSIVE' && !ir.f.dep) { const iv = verbInfo(g.pop()); g = [...g, iv.pp, 'werden']; }   // defendi poterit = verteidigt werden können
+         vparts.end = [...g, ...vparts.end]; used.add(infI);
+@@ -777,7 +917,10 @@
+         const T = fin.f.t;
+         vparts.fin = (T === 'IMPF' || T === 'PERF' ? AUX.haben.t : AUX.haben.p)[pidx(ppe, pn)];
+       }
+-      const mid = [];
++      // Satzglieder des Satzes (mid0) und der zu-Gruppen (zg); mid zeigt im Durchlauf auf die passende Liste
++      const mid0 = []; let mid = mid0;
++      const zg = zuInfs.map(() => []);
++      const zuTxt = zuInfs.map((z, k) => zuForm(z, k));   // vor dem Durchlauf: eine Redewendung verbraucht ihr Objekt (iter facere = marschieren)
+       let neg = false, preds = []; const voc = [];
+       const umzu = [];   // "um ... zu ..." steht im Deutschen hinter dem Satz
+       let cmpQ = false; const cmpT = [];   // Vergleich mit quam
+@@ -787,6 +930,7 @@
+         return r && ppp === null && aciSum === null && (fin && fin.isSum || (c.type === 'aci' && C(W[c.inf]).isSum)) && (r.f.p === 'ADJ' || (r.f.p === 'N' && i !== subjI)) && (r.f.cs === 'NOM' || (c.type === 'aci' && r.f.cs === 'ACC'));
+       };
+       idx.forEach((i) => {
++        mid = zuOf.has(i) ? zg[zuOf.get(i)] : mid0;
+         const t = W[i], r = C(t);
+         if (i === finI || i === subjI || i === possDat || used.has(i) || i === ppp || i === infI || (c.type === 'aci' && i === c.inf)) return;
+         if (c.type === 'aa' && (i === c.part)) return;
+@@ -813,6 +957,7 @@
+           mid.push(contract(txt)); return;
+         }
+         if (heads.includes(i) && cmpQ) { cmpT.push('als ' + np(i, r.f.cs === 'ACC' ? 3 : CI[r.f.cs] !== undefined ? CI[r.f.cs] : 0)); return; }   // altior quam turris = höher als der Turm
++        if (persM.has(i) && heads.includes(i)) { mid.push((r.tack === 'que' && !(c.type === 'co' && c.que && i === c.start) ? 'und ' : '') + np(i, personCase)); return; }   // befahl den Soldaten, ...
+         if (heads.includes(i)) {
+           if (isPredAdj(i) && r.f.p === 'N') { preds.push(np(i, 0, { indef: true })); return; }
+           if (causaGen.has(i)) { const nd = ndOf(i); if (nd !== undefined) umzu.push(ndPhrase(i, nd)); else mid.push('wegen ' + np(i, 1)); return; }
+@@ -849,12 +994,21 @@
+         // Supinum: II (facile dictu) = "zu sagen", I nach Verben der Bewegung (rogatum venit) = "um zu bitten"
+         if (p === 'SUPINE') { if (r.f.cs === 'ACC') umzu.push('um ' + zuInf(gloss(r))); else mid.push(zuInf(gloss(r))); return; }
+         if (p === 'ADJ' || p === 'NUM' || p === 'PRON') { const pr = pronoun(r, CI[r.f.cs] || 0, r.f.n === 'P' ? 'P' : 'S', lem, i); mid.push(pr !== null ? pr : gloss(r)); return; }
+-        if (p === 'V' && r.f.m === 'INF') { vparts.end.push(vg(r)); return; }
++        if (p === 'V' && r.f.m === 'INF') { if (!zuSet.has(i)) vparts.end.push(vg(r)); return; }
+         if (p === 'V') { mid.push(gloss(r)); return; }
+         mid.push(gloss(r));
+       });
+       if (c.type === 'sub' && !c.conjWord && /^(nisi|ni)$/.test(c.conj)) { c.conjWord = 'wenn'; c.negate = true; }   // nisi = wenn ... nicht
+       if (c.negate) neg = true;   // ne = damit nicht
++      mid = mid0;
++      // zu-Gruppen zusammensetzen: mit Komma hinter den Satz, "und ..." ohne Komma. Ein Infinitiv ohne Satzglieder bleibt im Satz:
++      // im Hauptsatz am Ende (sie begannen zu kaempfen), im Gliedsatz vor dem Verb (die er zu machen begonnen hatte).
++      // pflegen und scheinen nehmen auch eine laengere Gruppe in den Satz (die zwischen den Reitern zu kaempfen pflegten).
++      let zuTail = '';
++      const zparts = zuInfs.map((z, k) => (zuMerged.has(k) ? null : [...zg[k], ...(zuMerge.get(k) || []).map((m) => zuTxt[m]), zuTxt[k]].join(' '))).filter((p) => p !== null);
++      const zjoin = (ps) => ps.reduce((acc, p, k) => acc + (k === 0 ? '' : /^(und|oder|sowie) /.test(p + ' ') ? ' ' : ', ') + p, '');
++      if (zparts.length && (zuCoh || (zparts.length === 1 && zparts[0] === zuTxt[zuInfs.length - 1]))) { if (isM) zuTail = ' ' + zjoin(zparts); else vparts.end.unshift(zjoin(zparts)); }
++      else if (zparts.length) zuTail = ', ' + zjoin(zparts);
+       const endPart = [...preds, ...cmpT, ...(neg ? ['nicht'] : []), ...vparts.end].filter(Boolean);
+       // Konjunktionen am Satzanfang (et, sed, tum ...) bleiben vorn
+       const lead = [];
+@@ -883,11 +1037,11 @@
+         } else {
+           const conj = c.type === 'aci' ? (c.co2 ? 'und' : 'dass') : c.type === 'aa' ? c.conj2 : c.type === 'rel' ? null : c.conjWord ? c.conjWord : (SUBJ[c.conj] ? SUBJ[c.conj](fin && fin.f.m === 'SUB') : c.conj);
+           const head = c.type === 'rel' ? [] : c.zu !== undefined ? [c.zu] : [conj];
+-          const relWord = c.pc ? (() => { const ar = C(W[c.ante]); let gg = ar.f.n === 'P' ? 'P' : ar.f.g === 'F' ? 'F' : ar.f.g === 'N' ? 'N' : 'M'; if (gg !== 'P' && ar.f.p === 'N') gg = nounInfo(gloss(ar)).g; return REL[gg][0]; })() : c.type === 'rel' ? (() => { const i = c.start; const r = C(W[i]); const t = W[i].gov; return r ? pronoun(r, r.f.cs === 'ABL' ? 2 : CI[r.f.cs] || 0, r.f.n === 'P' ? 'P' : 'S', 'qui', i) : 'der'; })() : null;
++          const relWord = c.pc ? (() => { const ar = C(W[c.ante]); let gg = ar.f.n === 'P' ? 'P' : ar.f.g === 'F' ? 'F' : ar.f.g === 'N' ? 'N' : 'M'; if (gg !== 'P' && ar.f.p === 'N') gg = nounInfo(gloss(ar)).g; return REL[gg][0]; })() : c.type === 'rel' ? (() => { const i = c.start; const r = C(W[i]); const t = W[i].gov; return r ? pronoun(r, relCase !== null ? relCase : r.f.cs === 'ABL' ? 2 : CI[r.f.cs] || 0, r.f.n === 'P' ? 'P' : 'S', 'qui', i) : 'der'; })() : null;
+           const relSubj = c.pc || (c.type === 'rel' && C(W[c.start]) && C(W[c.start]).f.cs === 'NOM');
+           words = [...head, ...(relWord ? [relWord] : []), ...(relSubj ? [] : [subjText]), ...lead, ...rf, ...mid, ...endPart, f];
+         }
+-        return words.filter(Boolean).join(' ') + (umzu.length ? ', ' + umzu.join(', ') : '') + (voc.length ? ', ' + voc.join(', ') : '');
++        return words.filter(Boolean).join(' ') + zuTail + (umzu.length ? ', ' + umzu.join(', ') : '') + (voc.length ? ', ' + voc.join(', ') : '');
+       };
+     }
+   }
+@@ -917,9 +1071,12 @@
+   const POSS = { meus: 'mein', tuus: 'dein', suus: 'sein', noster: 'unser', uester: 'eur', uoster: 'eur' };
+   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+   // zu-Infinitiv: fassen -> zu fassen, abbrechen -> abzubrechen, sich naehern -> sich zu naehern
++  // Die abtrennbare Vorsilbe steht in der Praesensform (stelle wieder her -> wiederherzustellen), sonst in vi.sep
+   function zuInf(v) {
+     const w = v.split(' '), inf = w.pop(), vi = verbInfo(inf);
+-    return [...w, vi.sep && inf.startsWith(vi.sep) ? vi.sep + 'zu' + inf.slice(vi.sep.length) : 'zu ' + inf].join(' ');
++    const sp = vi.p[0].split(' ').slice(1).join('');
++    const sep = sp && inf.startsWith(sp) ? sp : vi.sep && inf.startsWith(vi.sep) ? vi.sep : '';
++    return [...w, sep ? sep + 'zu' + inf.slice(sep.length) : 'zu ' + inf].join(' ');
+   }
+ 
+   root.LatTranslate = { init: (g) => { G = g || G; }, translate };

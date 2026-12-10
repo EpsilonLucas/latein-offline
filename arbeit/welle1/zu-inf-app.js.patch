@@ -1,0 +1,22 @@
+--- a/app/app.js
++++ b/app/app.js
+@@ -402,6 +402,19 @@
+         near(t, (r) => (r.f.p === 'N' || r.f.p === 'PRON') && r.f.cs === 'ACC', 1.5).forEach((k) => { t.adj[k] -= 0.6; });
+       });
+     }
++    // 4b) Objekt eines abhaengigen Infinitivs: Ein Nomen direkt vor einem Infinitiv Aktiv (nicht esse), das Nom. oder Akk. sein kann,
++    //     ist dessen Akkusativ-Objekt, wenn davor schon ein eindeutiger Nominativ als Subjekt steht
++    //     (Galli flumen transire conati sunt = die Gallier versuchten, den Fluss zu ueberschreiten). Noetig vor allem bei esse-Formen
++    //     (conati sunt, ausi sunt), bei denen 2c sonst den Nominativ als Praedikatsnomen bevorzugt.
++    W.forEach((t, i) => {
++      if (i === 0 || !near(t, (r) => r.f.p === 'V' && r.f.m === 'INF' && !r.isSum && (r.f.vo !== 'PASSIVE' || r.f.dep), 1).length) return;
++      const u = W[i - 1];
++      if (u.gov || u.seg !== t.seg || u.cl !== t.cl) return;
++      const ak = near(u, (q) => q.f.p === 'N' && q.f.cs === 'ACC', 1.5);
++      if (!ak.length || !near(u, (q) => q.f.p === 'N' && q.f.cs === 'NOM', 1.5).length) return;
++      const nomOnly = (w) => near(w, (q) => (q.f.p === 'N' || q.f.p === 'PRON') && q.f.cs === 'NOM', 1.5).length && !near(w, (q) => q.f.cs === 'ACC', 1.5).length;
++      if (W.some((w) => w.i < u.i && w.seg === u.seg && w.cl === u.cl && !w.gov && nomOnly(w))) ak.forEach((k) => { u.adj[k] -= 0.4; });
++    });
+ 
+     // Auswahl
+     W.forEach((t) => {

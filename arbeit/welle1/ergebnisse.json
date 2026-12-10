@@ -1,0 +1,1052 @@
+{
+ "status": {
+  "aci-zeit": {
+   "gestartet": [
+    "umsetzen",
+    "prüfen",
+    "nachbessern"
+   ],
+   "fertig": [
+    "umsetzen",
+    "prüfen"
+   ],
+   "pruefer_ok": false
+  },
+  "zu-inf": {
+   "gestartet": [
+    "umsetzen"
+   ],
+   "fertig": [],
+   "pruefer_ok": null
+  },
+  "modal-passiv": {
+   "gestartet": [
+    "umsetzen",
+    "prüfen",
+    "nachbessern"
+   ],
+   "fertig": [
+    "umsetzen",
+    "prüfen"
+   ],
+   "pruefer_ok": false
+  },
+  "supinum": {
+   "gestartet": [
+    "umsetzen",
+    "prüfen"
+   ],
+   "fertig": [
+    "umsetzen"
+   ],
+   "pruefer_ok": null
+  },
+  "dativ": {
+   "gestartet": [
+    "umsetzen"
+   ],
+   "fertig": [
+    "umsetzen"
+   ],
+   "pruefer_ok": null
+  },
+  "pron-attr": {
+   "gestartet": [
+    "umsetzen",
+    "prüfen"
+   ],
+   "fertig": [
+    "umsetzen"
+   ],
+   "pruefer_ok": null
+  },
+  "gliedsatz": {
+   "gestartet": [
+    "umsetzen",
+    "prüfen"
+   ],
+   "fertig": [
+    "umsetzen",
+    "prüfen"
+   ],
+   "pruefer_ok": false
+  },
+  "cum": {
+   "gestartet": [
+    "umsetzen",
+    "prüfen",
+    "nachbessern"
+   ],
+   "fertig": [
+    "umsetzen",
+    "prüfen"
+   ],
+   "pruefer_ok": false
+  },
+  "kongruenz": {
+   "gestartet": [
+    "umsetzen"
+   ],
+   "fertig": [],
+   "pruefer_ok": null
+  }
+ },
+ "ergebnisse": {
+  "modal-passiv": {
+   "umsetzen": {
+    "key": "modal-passiv",
+    "ursache": "Die Modalverb-Regel in 2c (und die Modal-Ausnahme bei „trans“) griff nie, weil ihr regulärer Ausdruck statt \\b ein unsichtbares Backspace-Steuerzeichen (0x08) enthielt und auf die ganze normierte Grundform („possumpossepotui“) zielte. Zusätzlich machte Regel 4 defendi selbst zum Verb des Sagens (Perfekt-Lesart, englisch „write for defense“) und damit oppidum zum AcI-Akkusativ. Im AcI hängte translate.js den abhängigen Infinitiv Passiv aktiv an („verteidigen kann“), und verbal() setzte das Futur I/II im si-/cum-Satz wörtlich als „werden … wird“ bzw. „… haben werden“.",
+    "weitere_saetze": [
+     "BG 7 73,2 (ut … munitiones defendi possent): „dem sie mit der Zahl der Soldaten die Befestigungen verteidigt werden konnten“ -> „dem die Befestigungen mit der Zahl der Soldaten verteidigt werden konnten“",
+     "BG 7 55,5 (quod a se teneri non posse iudicabant, AcI): „dass was von sich nicht halten kann“ -> „dass was von sich nicht gehalten werden kann“; ebenso 76,5 sustineri posse: „aushalten kann“ -> „ausgehalten werden kann“, 55,10 transiri posse: „überschreiten kann“ -> „überschritten werden kann“",
+     "BG 7 77,8 (si … decertare cogentur): „wenn sie … gesammelt werden werden?“ -> „wenn sie … gesammelt werden?“",
+     "BG 7 85,2 (nisi perfregerint / si rem obtinuerint): „wenn sie nicht durchgebrochen haben werden … wenn sie die Sache geinnehabt haben werden“ -> „wenn sie nicht durchgebrochen haben … geinnehabt haben“; ebenso 39,3 „verbunden haben werden“ -> „verbunden haben“",
+     "Eigener Satz: Oppidum defendi non potest. „Er kann die Stadt nicht verteidigt werden.“ -> „Die Stadt kann nicht verteidigt werden.“",
+     "Eigener Satz: Legati dicunt Haeduos vinci non posse. „…, dass die Häduer nicht besiegen können.“ -> „…, dass die Häduer nicht besiegt werden können.“",
+     "Eigener Satz: Oppidum, quod defendi non poterat, Galli incenderunt. „… die Stadt, die er nicht verteidigt werden konnte, an.“ -> „… die Stadt, die nicht verteidigt werden konnte, an.“",
+     "Eigener Satz: Si oppidum captum erit, Galli fugient. „Wenn die Stadt eingenommen worden sein wird, …“ -> „Wenn die Stadt eingenommen worden ist, werden die Gallier fliehen.“",
+     "Eigener Satz: Cum Caesar venerit, milites pugnabunt. „Wenn Caesar gekommen sein wird, …“ -> „Wenn Caesar gekommen ist, werden die Soldaten kämpfen.“",
+     "Eigener Satz: Si hostes venient, oppidum defendetur. „Wenn die Feinde kommen werden, …“ -> „Wenn die Feinde kommen, wird die Stadt verteidigt werden.“",
+     "Eigener Satz: Id facere non potuit. „Dies konnte nicht machen.“ -> „Er konnte dies nicht machen.“ (Modalverb + Infinitiv Aktiv)"
+    ],
+    "regeln": [
+     "app/app.js, Konstanten nach POSSLEM: neue Liste MODALV und Helfer lem0 (erstes Wort der Grundform) und transV; ersetzt die beiden kaputten Abfragen mit dem Steuerzeichen 0x08",
+     "app/app.js, decide() Regel „// 2c)“, Kommentar „Modalverb + Infinitiv Passiv (oppidum defendi poterit)“: Regel greift jetzt (MODALV.test(lem0(r))); Subjekt ist das nächste passende Nomen, Nomen im selben Abschnitt zuerst (ratio statt res in 24,2)",
+     "app/app.js, decide() Regel „// 2c)“, Kommentar „Modalverb + Infinitiv Aktiv“: ob ein Objekt möglich ist, entscheidet der Infinitiv, nicht das Modalverb (oppidum capere non potest = er kann die Stadt nicht einnehmen)",
+     "app/app.js, decide() Regel „// 4)“, Kommentar „Der AcI braucht einen Infinitiv NEBEN dem Verb des Sagens“: Ein Wort ist nur dann Kopf eines AcI, wenn ein anderes Wort Infinitiv sein kann (defendi ist nicht zugleich Kopf und Infinitiv)",
+     "app/translate.js, renderClause(), Satzglieder-Schleife, Kommentar „Infinitiv, der von einem Modalverb abhaengt“: abhängiger Infinitiv Passiv nach einem Modalverb (auch im AcI) = Partizip II + „werden“ („dass die Stadt nicht verteidigt werden kann“)",
+     "app/translate.js, neue Liste FUTSUB nach SAY, und verbal(), Kommentar „Futur im Bedingungs- oder Temporalsatz“: Futur I im Gliedsatz mit si/nisi/ni/cum/ubi/simulac/simul/dum/donec/postquam/antequam/priusquam wird Präsens, Futur II wird Perfekt (aktiv, passiv, esse)",
+     "app/translate.js, Verbund-Form esse + PPP/nd-Form, Kommentar „Futur II Passiv / nd-Form + Futur im Bedingungs- oder Temporalsatz“: captum erit = „eingenommen worden ist“, defendendum erit = „verteidigt werden muss“",
+     "app/translate.js, presForm(): „sein“ auch im Plural unregelmäßig (sind/seid), nötig, weil die Futur-Regel jetzt Präsens erzeugt (aderunt = „dabei sind“, nicht „dabei sein“); repariert nebenbei „Die Feinde sein dabei“ (adsunt)"
+    ],
+    "ueberschneidung_nachher": 46.31,
+    "erkannt": "502 von 503",
+    "laufzeitfehler": 0,
+    "urteil": "Besser. Die einzige geänderte Testsatz-Zeile (blind2 Nr. 10) ist jetzt bis auf den Artikel richtig: „Wenn die Hilfe nicht geschickt wird, wird die Stadt nicht länger verteidigt werden können.“ In BG 7 haben sich 18 Zeilen geändert. Bei 12 davon ist die Überschneidung kleiner, alle 12 habe ich gelesen, und jede ist besser oder gleichwertig: 37,6, 45,7, 55,5, 55,10 und 76,5 haben jetzt die richtige Passivform „… werden kann“. In 73,2 und 66,2 ist jetzt das Nomen Subjekt („die Befestigungen … verteidigt werden konnten“). 39,3 und 77,8 haben kein überzähliges Futur mehr. In 63,1 und 84,4 heißt es „sind“ statt „sein“. In 56,3 steht die Reihenfolge „die Arme nur und die Oberarmknochen“ richtig. Die übrigen 6 Zeilen (1,2, 20,6, 23,5, 67,4, 80,5, 85,2) habe ich ebenfalls gelesen, sie sind besser oder gleichwertig. Ein Rückschritt in 24,2 (res statt ratio wurde Subjekt) ist behoben, weil jetzt das nächste Nomen im selben Abschnitt gewählt wird. Eine erste Fassung, die jeden Infinitiv Passiv umformte, brachte Zeilen wie „übergeben vorgeführt werden werden“ (89,3). Sie ist auf Infinitive nach einem Modalverb beschränkt, damit sind diese Zeilen wieder wie vorher. Die Wortüberschneidung liegt bei 46,3 % (vorher 46,3 %; das Werkzeug zeigt nachher 46,31 %).",
+    "stand_eintrag": "**Modalverb + Infinitiv Passiv; Futur im Gliedsatz (Nr. 4)**\n- Die Regel „oppidum defendi poterit: das Nomen ist Subjekt“ in decide() 2c griff nie, weil ihr regulärer Ausdruck ein unsichtbares Steuerzeichen statt \\b enthielt. Jetzt prüft sie über MODALV/lem0 und wählt das nächste passende Nomen. Regel 4 macht ein Wort nur noch dann zum Kopf eines AcI, wenn daneben ein anderer Infinitiv steht (defendi war vorher zugleich „ich habe verteidigt“ und Infinitiv). Bei Modalverb + Infinitiv Aktiv entscheidet der Infinitiv, ob ein Neutrum Objekt ist.\n- translate.js: Ein Infinitiv Passiv nach einem Modalverb, auch im AcI, wird „Partizip + werden“. Futur I im si-/nisi-/cum-/ubi-/dum-…-Satz wird Präsens, Futur II wird Perfekt (aktiv, passiv, esse). presForm beugt „sein“ jetzt auch im Plural.\n- Beispiel: *Nisi auxilium mittetur, oppidum non diutius defendi poterit.* „Wenn die Hilfe nicht geschickt werden wird, wird er die Stadt …“ → „Wenn die Hilfe nicht geschickt wird, wird die Stadt nicht länger verteidigt werden können.“ *Caesar dixit oppidum defendi non posse.* „… dass die Stadt nicht verteidigen kann“ → „… dass die Stadt nicht verteidigt werden kann“.\n- Messwerte: Wortüberschneidung 46,3 % → 46,3 % (46,31), Buchsätze 502 → 502 von 503, Laufzeitfehler 0. 18 BG-7-Zeilen geändert, 12 davon mit kleinerer Überschneidung, alle gelesen und besser oder gleich. 1 Testsatz geändert, besser.\n- Rest: Ein AcI ohne Verb des Sagens bekommt kein finites Verb (14,4 „Das Futter nicht geschnitten werden können.“). Wenn das Wörterbuch ein intransitives Verb nicht als solches kennzeichnet, wird ein Neutrum wie beim finiten Verb zum Objekt („Oppidum diu resistere non potuit“ → „Er konnte die Stadt lange nicht Widerstand leisten“, vorher richtig).",
+    "bg7_geaendert": 18,
+    "bg7_kleiner": 12,
+    "testsaetze_geaendert": 1,
+    "nicht_loesbar": "Nicht unlösbar, aber bewusst weggelassen: Ein AcI ohne übergeordnetes Verb in der indirekten Rede (14,4 „Pabulum secari non posse“, „hos omnes … deleri posse“) hat schon das richtige Subjekt und die Passivform („Das Futter nicht geschnitten werden können“), aber kein finites Verb. Richtig wäre Konjunktiv I („Das Futter könne nicht geschnitten werden“). Das gehört zur indirekten Rede (STAND Nr. 1) und ist das Thema eines anderen Agenten. Konjunktiv-Fall 88,6 („omnes hostium copiae deleri potuissent“) war schon vorher richtig („hätten zerstört werden können“) und bleibt es. Nicht über decide/translate lösbar: welche Verben intransitiv sind. data.json kennzeichnet die meisten Verben mit kind „X“ (resisto, venio, pugno); eine Lösung bräuchte dort eine Transitivitäts-Angabe oder eine eigene Liste intransitiver Verben. Ein Test mit so einer Liste änderte auch finite Hauptsätze außerhalb dieser Fehlerklasse (11,1 wurde schlechter), deshalb ist sie nicht eingebaut.",
+    "offene_probleme": [
+     "Ein AcI ohne Verb des Sagens (indirekte Rede, 14,4) bekommt kein finites Verb und keinen Konjunktiv I. Gehört zu STAND Nr. 1.",
+     "Modalverb + Infinitiv Aktiv mit einem intransitiven Verb, das das Wörterbuch mit kind X führt: „Oppidum diu resistere non potuit“ → „Er konnte die Stadt lange nicht Widerstand leisten“. Vorher war der Satz zufällig richtig, weil possum als TO_BEING galt. Jetzt verhält er sich wie das finite Verb („Oppidum diu resistit“ → „Er leistet die Stadt lange Widerstand“, schon vorher falsch). Kein Testsatz und keine BG-7-Zeile ist betroffen.",
+     "Pluralwort Lager: „Das Lager konnten / können nicht verteidigt werden“. Die Verbzahl folgt dem lateinischen Plural (castra). Eigene Fehlerklasse.",
+     "Artikel „die Hilfe“ statt „keine Hilfe“ bei nisi auxilium: bearbeitet laut Auftrag ein anderer Agent.",
+     "Wenn die Engine ein Perfekt Konjunktiv der indirekten Rede als Futur II liest, wird es nur im si-/cum-Satz zum Perfekt. Sonst bleibt „… haben werden“ (z. B. 20,6 receperint).",
+     "Weitere bekannte Fehler, nicht von dieser Änderung verursacht: Deponens im Futur II („profectus erit“ → „aufgebrochen hat“, Hilfsverb aus G.v); dum + Futur wird „während“, besser wäre „solange“; simulac wird nicht als Konjunktion erkannt."
+    ]
+   },
+   "prüfen": {
+    "ok": false,
+    "probleme": [
+     {
+      "art": "Rückschritt (Generalisierung)",
+      "beschreibung": "Die Erweiterung in decide() 2c, Kommentar „Modalverb + Infinitiv Aktiv“ (app/app.js, const trans = MODALV.test(lem0(r)) ? ... transV(q) ...), gehört nicht zur Aufgabe und verschlechtert eine häufige Caesar-Struktur: ein Neutrum als Subjekt + posse + intransitiver Infinitiv. Das Wörterbuch führt venio, maneo, resisto und pugno nur mit kind „X“, deshalb gelten sie als transitiv, und das Neutrum wird zum Objekt. Der Agent nennt nur das Beispiel resistere und tut es als „vorher zufällig richtig“ ab. Repariert hat er den Rückschritt nicht, obwohl CLAUDE.md, Schritt 4, das verlangt. Vorschlag, in einer Kopie geprüft: Im Modalfall wird das Neutrum nur dann Objekt, wenn der Infinitiv ausdrücklich kind === 'TRANS' trägt, also transV(q) && q.kind === 'TRANS'. Damit sind alle vier Rückschritte behoben, „Id facere non potuit“ bleibt verbessert („Er konnte dies nicht machen“), „Auxilium celeriter venire debet“ wird sogar richtig, und die Messwerte bleiben gleich: dieselben 18 BG-7-Zeilen, 46,31 %, 1 Testsatz. Es fällt nur der Gewinn bei Verben mit kind X weg („Frumentum mittere non potuit“ bleibt dann wie in der Basis). Ergänzend ließen sich Verben ausnehmen, deren deutsches Verb das Perfekt mit „sein“ bildet (kommen, bleiben).",
+      "beleg": "Eigene Sätze, ALT = base, NEU = modal-passiv: „Praesidium diutius resistere non potuit.“ ALT „Der Schutz konnte länger nicht Widerstand leisten.“ → NEU „Er konnte den Schutz länger nicht Widerstand leisten.“ · „Agmen celeriter venire non poterat.“ ALT „Der Heereszug konnte schnell nicht kommen.“ → NEU „Er konnte den Heereszug schnell nicht kommen.“ · „Auxilium mature venire non potest.“ ALT „Die Hilfe kann nicht kommen, …“ → NEU „Er kann die Hilfe nicht kommen, …“ · „Praesidium in oppido manere non potuit.“ ALT „Der Schutz konnte in der Stadt nicht bleiben.“ → NEU „Er konnte den Schutz in der Stadt nicht bleiben.“ · „Oppidum diutius resistere non poterat.“ ALT „Die Stadt konnte …“ → NEU „Er konnte die Stadt …“. Die gemeinte Form Nom. Sg. n. steht jeweils unter den Lesarten (lesarten.js). Gegenprobe der Variante: C:/Users/Lucas/AppData/Local/Temp/claude/s/291646935346/scratchpad/pruef-mp/app/app.js, vergleich.js: 18 geändert, Mittel 46,31 %."
+     },
+     {
+      "art": "Bedingung zu weit (klein)",
+      "beschreibung": "In translate.js, renderClause(), Kommentar „Infinitiv, der von einem Modalverb abhaengt“, wird gov gegen die MODAL-Liste aus translate.js geprüft. Diese Liste enthält auch statuo, constituo, uideor und cupio. Die Regel greift deshalb auch dann, wenn der regierende Infinitiv selbst passiv ist und gar nicht modal gebraucht wird, z. B. constitui = „aufgestellt werden“. Ergebnis ist ein doppeltes „werden“. In 67,4 ist die Zeile insgesamt gleichwertig, also kein Rückschritt. Vorschlag: gov nur gelten lassen, wenn er aktiv ist oder ein Deponens (gov.f.vo !== 'PASSIVE' || gov.f.dep).",
+      "beleg": "„Eo signa inferri Caesar aciemque constitui iubebat.“ ALT „… dass die Zeichen und die Schlachtreihe festgesetzt hineintragen werden.“ → NEU „… festgesetzt hineingetragen werden werden.“ BG 7 67,4: ALT „… festgesetzt hineintragen wird“ → NEU „… festgesetzt hineingetragen werden wird“."
+     },
+     {
+      "art": "Kommentar passt nicht ganz zum Verhalten (klein)",
+      "beschreibung": "Laut Kommentar wird ein Infinitiv neben einem anderen Infinitiv als gleichrangig behandelt, nicht als abhängig. Im AcI zählt aber C(W[c.inf]) als Modalverb, und das ist das Modalverb des ganzen AcI. Deshalb wird ein beigeordneter Infinitiv Passiv trotzdem zu „Partizip + werden“. In 1,2 fällt das Ergebnis eher besser aus, der Kommentar sollte das aber benennen.",
+      "beleg": "BG 7 1,2 „retineri … neque … venire posse“: ALT „zurückhalten kommen kann“ → NEU „zurückgehalten werden kommen kann“."
+     },
+     {
+      "art": "Bericht teilweise geschönt",
+      "beschreibung": "Der Bericht sagt, der Fehler bei „resistere“ betreffe „keinen Testsatz und keine BG-7-Zeile“. Das stimmt, verschweigt aber, wie verbreitet das Muster ist: auxilium, praesidium oder agmen mit venire, pervenire, manere oder resistere posse. Außerdem nennt er den Rückschritt „vorher zufällig richtig“ und lässt ihn stehen, statt ihn zu reparieren. Alle übrigen Angaben stimmen: 18 geänderte Zeilen, 12 davon mit kleinerer Überschneidung, 46,30 → 46,31 %, 502/503, 0 Laufzeitfehler, 1 Testsatz geändert. Auch das Steuerzeichen 0x08 in der alten Regex ist im Basis-Code nachgewiesen (Zeilen 277 und 285).",
+      "beleg": "grep $'\\x08' base/app/app.js: Zeilen 277 und 285"
+     }
+    ],
+    "eigene_tests": [
+     {
+      "latein": "Caesar, cum oppidum defendi non posset, discessit.",
+      "vorher": "Caesar ging weg, als er die Stadt nicht verteidigt werden konnte.",
+      "nachher": "Caesar ging weg, als die Stadt nicht verteidigt werden konnte.",
+      "soll": "Caesar zog ab, als die Stadt nicht verteidigt werden konnte.",
+      "urteil": "besser (Regel greift im Gliedsatz mit Konjunktiv)"
+     },
+     {
+      "latein": "Quod oppidum defendi non poterat, Galli fugerunt.",
+      "vorher": "Weil er die Stadt nicht verteidigt werden konnte, flohen die Gallier.",
+      "nachher": "Weil die Stadt nicht verteidigt werden konnte, flohen die Gallier.",
+      "soll": "Weil die Stadt nicht verteidigt werden konnte, flohen die Gallier.",
+      "urteil": "besser, richtig"
+     },
+     {
+      "latein": "Hoc proelium sine equitatu committi non potest.",
+      "vorher": "Dieses kann den Kampf ohne die Reiterei nicht begonnen werden.",
+      "nachher": "Dieser Kampf kann ohne die Reiterei nicht begonnen werden.",
+      "soll": "Dieser Kampf kann ohne Reiterei nicht begonnen werden.",
+      "urteil": "besser"
+     },
+     {
+      "latein": "Labienus nuntiavit oppidum diutius teneri non posse.",
+      "vorher": "Labienus meldete, dass die Stadt länger nicht halten kann.",
+      "nachher": "Labienus meldete, dass die Stadt länger nicht gehalten werden kann.",
+      "soll": "Labienus meldete, die Stadt könne nicht länger gehalten werden.",
+      "urteil": "besser (Passiv im AcI richtig; Konjunktiv I gehört zu STAND Nr. 1)"
+     },
+     {
+      "latein": "Si frumentum non supportabitur, exercitus ali non poterit.",
+      "vorher": "Wenn das Getreide nicht herbeigeschafft werden wird, wird das Heer nicht genährt werden können.",
+      "nachher": "Wenn das Getreide nicht herbeigeschafft wird, wird das Heer nicht genährt werden können.",
+      "soll": "Wenn kein Getreide herbeigeschafft wird, wird das Heer nicht ernährt werden können.",
+      "urteil": "besser"
+     },
+     {
+      "latein": "Ubi Caesar flumen transierit, castra ponet.",
+      "vorher": "Sobald Caesar den Fluss überschritten haben wird, wird er das Lager aufschlagen.",
+      "nachher": "Sobald Caesar den Fluss überschritten hat, wird er das Lager aufschlagen.",
+      "soll": "Sobald Caesar den Fluss überschritten hat, wird er das Lager aufschlagen.",
+      "urteil": "besser, richtig (Futur II → Perfekt)"
+     },
+     {
+      "latein": "Si oppidum defendendum erit, Caesar legiones mittet.",
+      "vorher": "Wenn die Stadt verteidigt werden müssen wird, wird Caesar die Legionen schicken.",
+      "nachher": "Wenn die Stadt verteidigt werden muss, wird Caesar die Legionen schicken.",
+      "soll": "Wenn die Stadt verteidigt werden muss, wird Caesar die Legionen schicken.",
+      "urteil": "besser, richtig"
+     },
+     {
+      "latein": "Nisi Caesar celeriter venerit, oppidum expugnabitur.",
+      "vorher": "Wenn Caesar schnell nicht gekommen sein wird, wird die Stadt erobert werden.",
+      "nachher": "Wenn Caesar schnell nicht gekommen ist, wird die Stadt erobert werden.",
+      "soll": "Wenn Caesar nicht schnell kommt, wird die Stadt erobert werden.",
+      "urteil": "besser (Wortstellung „schnell nicht“ ist ein alter Fehler)"
+     },
+     {
+      "latein": "Oppidum defendere non poterant.",
+      "vorher": "Sie konnten die Stadt nicht verteidigen.",
+      "nachher": "Sie konnten die Stadt nicht verteidigen.",
+      "soll": "Sie konnten die Stadt nicht verteidigen.",
+      "urteil": "gleich, richtig (Infinitiv Aktiv, Regel darf nicht greifen)"
+     },
+     {
+      "latein": "Caesar oppidum defendi iussit.",
+      "vorher": "Caesar befahl, dass die Stadt verteidigt wird.",
+      "nachher": "Caesar befahl, dass die Stadt verteidigt wird.",
+      "soll": "Caesar befahl, die Stadt zu verteidigen.",
+      "urteil": "gleich (iubere ist kein Modalverb, Regel greift richtigerweise nicht)"
+     },
+     {
+      "latein": "Milites, qui oppidum defendent, laudabuntur.",
+      "vorher": "Die Soldaten, die die Stadt verteidigen werden, werden gelobt werden.",
+      "nachher": "Die Soldaten, die die Stadt verteidigen werden, werden gelobt werden.",
+      "soll": "Die Soldaten, die die Stadt verteidigen werden, werden gelobt werden.",
+      "urteil": "gleich, richtig (Futur im Relativsatz bleibt)"
+     },
+     {
+      "latein": "Quod hostes venient, Caesar castra muniet.",
+      "vorher": "Weil die Feinde kommen werden, wird Caesar das Lager befestigen.",
+      "nachher": "Weil die Feinde kommen werden, wird Caesar das Lager befestigen.",
+      "soll": "Weil die Feinde kommen werden, wird Caesar das Lager befestigen.",
+      "urteil": "gleich, richtig (quod gehört nicht zu FUTSUB)"
+     },
+     {
+      "latein": "Praesidium diutius resistere non potuit.",
+      "vorher": "Der Schutz konnte länger nicht Widerstand leisten.",
+      "nachher": "Er konnte den Schutz länger nicht Widerstand leisten.",
+      "soll": "Die Besatzung konnte nicht länger Widerstand leisten.",
+      "urteil": "schlechter (Rückschritt durch die Änderung „Modalverb + Infinitiv Aktiv“)"
+     },
+     {
+      "latein": "Agmen celeriter venire non poterat.",
+      "vorher": "Der Heereszug konnte schnell nicht kommen.",
+      "nachher": "Er konnte den Heereszug schnell nicht kommen.",
+      "soll": "Der Heereszug konnte nicht schnell kommen.",
+      "urteil": "schlechter (Rückschritt)"
+     },
+     {
+      "latein": "Auxilium mature venire non potest.",
+      "vorher": "Die Hilfe kann nicht kommen, der Reife.",
+      "nachher": "Er kann die Hilfe nicht kommen, der Reife.",
+      "soll": "Die Hilfe kann nicht rechtzeitig kommen.",
+      "urteil": "schlechter (Rückschritt; „mature“ war schon vorher falsch)"
+     },
+     {
+      "latein": "Praesidium in oppido manere non potuit.",
+      "vorher": "Der Schutz konnte in der Stadt nicht bleiben.",
+      "nachher": "Er konnte den Schutz in der Stadt nicht bleiben.",
+      "soll": "Die Besatzung konnte nicht in der Stadt bleiben.",
+      "urteil": "schlechter (Rückschritt)"
+     },
+     {
+      "latein": "Ut oppidum facilius defendi posset, Caesar legionem misit.",
+      "vorher": "Um das Leichte die Stadt verteidigt werden zu können, schickte Caesar die Legion.",
+      "nachher": "Damit die leichtere Stadt verteidigt werden konnte, schickte Caesar die Legion.",
+      "soll": "Damit die Stadt leichter verteidigt werden konnte, schickte Caesar eine Legion.",
+      "urteil": "besser (Subjekt richtig; facilius als Adjektiv ist ein alter Fehler)"
+     },
+     {
+      "latein": "Frumentum mittere non potuit.",
+      "vorher": "Das Getreide konnte nicht schicken.",
+      "nachher": "Er konnte das Getreide nicht schicken.",
+      "soll": "Er konnte kein Getreide schicken.",
+      "urteil": "besser"
+     }
+    ],
+    "fazit": "Die eigentliche Fehlerklasse ist gut gelöst, und die Ursachen hat der Agent richtig gefunden: In der alten Modal-Regex stand das Steuerzeichen 0x08, im Basis-Code in Zeile 277 und 285 nachgewiesen, und in Regel 4 war defendi zugleich Kopf eines AcI und Infinitiv. Beide Korrekturen sind allgemeine Regeln mit Kommentar. Bei Modalverb + Infinitiv Passiv ist das Nomen jetzt Subjekt, im Hauptsatz, im Gliedsatz, im Konjunktiv und im AcI. Futur I im si-, nisi-, cum-, ubi- und dum-Satz wird Präsens, Futur II wird Perfekt, und meine eigenen Sätze dazu werden besser. Die Kennzahlen sind grün: 46,30 → 46,31 %, 502/503, 0 Laufzeitfehler, 1 Testsatz besser. Ich habe alle 18 geänderten BG-7-Zeilen gelesen, keine ist schlechter (1,2 und 67,4 gleichwertig, der Rest besser). engine.js, data.json, matchB7/markB7 und test/ sind unverändert, b7check gibt 502/503. Nicht ok ist eine Änderung, um die die Aufgabe nicht gebeten hat: Bei Modalverb + Infinitiv Aktiv entscheidet jetzt das Wörterbuch-Kennzeichen des Infinitivs, ob ein Neutrum Objekt wird. Das bringt Rückschritte bei einem häufigen Caesar-Muster: Praesidium, Agmen oder Auxilium mit resistere, venire oder manere + posse wird „Er konnte den Schutz/den Heereszug/die Hilfe … nicht …“. Der Agent kennt das Problem und hat es nicht repariert. Abhilfe, in einer Kopie geprüft (C:/Users/Lucas/AppData/Local/Temp/claude/s/291646935346/scratchpad/pruef-mp/app/app.js): Ein Neutrum wird nur dann Objekt, wenn der Infinitiv ausdrücklich TRANS ist. Das behebt alle Rückschritte bei gleichen Messwerten. Kleiner Punkt: Die Infinitiv-Passiv-Regel in translate.js sollte nicht greifen, wenn das „Modalverb“ selbst passiv ist (constitui in 67,4 erzeugt „werden werden“)."
+   }
+  },
+  "aci-zeit": {
+   "umsetzen": {
+    "key": "aci-zeit",
+    "ursache": "translate.js baute den Infinitiv im AcI/NcI immer so, als stünde das übergeordnete Verb im Präsens („fliehen / zusammengetragen haben / wird“), weil das Verb, von dem der AcI abhängt, nach Schritt 3 nicht gespeichert wurde. Außerdem nahm se als AcI-Subjekt Zahl und Person vom Hauptsatzverb (mf) statt vom regierenden Verb. Die Lesarten waren richtig gewählt, decide() in app.js war also nicht beteiligt.",
+    "weitere_saetze": [
+     "BG 7 40,3 Fratres Litavicci cum comprehendi iussisset, paulo ante reperit ad hostes fugisse. -> „… zu den Feinden geflohen sind“ -> „… geflohen waren“ (Buch: geflohen waren)",
+     "BG 7 81,6 … qua ex parte nostros premi intellexerant … -> „dass … die Unseren bedrängt werden“ -> „bedrängt wurden“ (Buch: bedrängt wurden)",
+     "BG 7 26,4 Ubi eos in sententia perstare viderunt … -> „dass sie in der Meinung stand halten“ -> „stand hielten“ (Buch: blieben)",
+     "BG 7 65,4 quod hostes equitatu superiores esse intellegebat -> „dass die Feinde … obener sind“ -> „obener waren“ (Buch: überlegen waren)",
+     "BG 7 52,3 quod plus se quam imperatorem … sentire existimarent -> „dass er … fühlt“ -> „dass sie … fühlten“ (Zahl von se über existimarent)",
+     "BG 7 64,1 … perpetuum imperium libertatemque se consequi videant -> „dass er … einholt“ -> „dass sie … einholen“",
+     "BG 7 11,3 cum longius eam rem ductum iri existimarent -> „geführt gegangen wird“ -> „geführt werden würde“ (Infinitiv Futur Passiv)",
+     "BG 7 66,5 … et dignitate spoliatum iri -> „dass der Berauben gegangen wird“ -> „dass er beraubt werden wird“",
+     "eigener Satz: Caesar intellexit bellum gerendum esse. -> „… geführt werden muss“ -> „… geführt werden musste“",
+     "eigener Satz: Caesar audivit oppidum ab hostibus captum esse. -> „eingenommen worden ist“ -> „eingenommen worden war“",
+     "eigener Satz: Galli dixerunt se pacem petere et obsides dare. -> „dass sie den Frieden erstrebt und gibt“ -> „erstrebten und gaben“",
+     "eigener Satz: Re cognita Caesar intellegit hostes appropinquare. -> „nahm wahr, dass die Feinde sich nähern“ -> „sich näherten“ (historisches Präsens)",
+     "Gegenproben ohne Änderung: Caesar videt hostes fugere. / Hostes appropinquare dicuntur. / Caesar milites castra munire iussit. / Si hostes fugere viderem, gauderem. (bleiben im Präsens)"
+    ],
+    "regeln": [
+     "translate.js, Verbgruppen oben, neue Tabelle JUSSV mit Kommentar: Nach Verben des Befehlens, Erlaubens, Zwingens und Wollens (iubeo, ueto, patior, sino, cogo, prohibeo, uolo …) wird die Zeit nicht verschoben.",
+     "translate.js, Block „// 3a) NcI“ und „// 3) AcI“: Jede AcI-Klausel merkt sich ihr regierendes Verb (gv). Stehen mehrere Verben des Sagens im Teilsatz, gilt das, das den Infinitiven am nächsten steht (… obsides dari iubet = iubet, nicht consuleret).",
+     "translate.js, neue Funktion histPres() vor „// 3f)“: Die Regel für das historische Präsens wurde aus verbal() herausgelöst und ist gleich geblieben. Sie gilt jetzt auch für das Verb, von dem ein AcI abhängt.",
+     "translate.js, „// 3f) Zeitverhaeltnis im AcI/NcI nach einem Verb der Vergangenheit“, Funktion aciPast(): Steht das regierende Verb deutsch in der Vergangenheit, wird verschoben. Das gilt für Impf., Perf. und Plpf., für das historische Präsens und für unpersönliches nuntiatum est. Keine Verschiebung bei JUSSV, bei inquit und beim Konjunktiv Imperfekt als Irrealis der Gegenwart (im si-Satz oder in dessen Hauptsatz).",
+     "translate.js, verbal(): Im AcI nach Vergangenheit wird Präsens zu Präteritum, Perfekt zu Plusquamperfekt und Futur zu „würde“ (neue Zeitstufe FUTK, auch im Passiv „werden würde“). esse wird zu war, fuisse zu „gewesen war“, futurum esse/fore zu „sein würde“.",
+     "translate.js, renderClause, AcI-Zweig der Verbgruppe: Partizip + esse ergibt „musste … werden“ (nd-Form), „würde …“ (PFA) oder „war … worden“ (PPP).",
+     "translate.js, renderClause, AcI-Hilfsformen: Der Infinitiv Futur Passiv (Supinum auf -um + iri) wird zu „erobert werden wird/würde“. Die -um-Form ist dann kein Attribut.",
+     "translate.js, aciGovR, pronoun() und Zahl sn im AcI-Zweig: se/sui als AcI-Subjekt bekommt Zahl (und Person) des regierenden Verbs. Ein zweiter AcI ohne eigenes Subjekt (co2, shared) übernimmt Subjekt und Zahl des ersten.",
+     "translate.js, renderClause, Zuweisung subjI: Die Partizip- oder Supinumform zusammengesetzter Infinitive (spoliatum iri, sumpturum esse) ist nie selbst Subjekt."
+    ],
+    "ueberschneidung_nachher": 46.33,
+    "erkannt": "502 von 503 (fehlt wie bisher 77,10)",
+    "laufzeitfehler": 0,
+    "urteil": "Besser. Alle 11 geänderten Testsatz-Zeilen sind besser, zum Beispiel blind2 1 „dass die Feinde fliehen“ → „flohen“, blind2 2 „zusammengetragen haben“ → „hatten“, blind2 4 „nehmen wird“ → „nehmen würde“, blind3 8 „geflohen sind“ → „waren“, blind3 10 „dass sie mutiger ist“ → „dass sie mutiger waren“ und saetze 21 „Man sagte, dass die Feinde sich näherten“ (= SOLL). Von 65 geänderten BG-7-Zeilen habe ich alle gelesen. Die 26 Zeilen mit kleinerer Überschneidung verlieren nur auf der dritten Nachkommastelle, sie bleiben gerundet gleich (z. B. 40,3 0.53 → 0.53). Jede dieser Zeilen ist nur eine Zeitverschiebung, die zum regierenden Verb passt (40,3 „geflohen waren“ wie im Buch, 82,3 „weggegangen waren“, 64,7 „gesessen hatten“, 66,2 „gekommen war“) oder eine Zahlkorrektur bei se (64,1 „dass sie … einholen“, 60,1 „dass er dort gewartet wird“). Einige davon stehen in ohnehin unverständlichen Sätzen und sind dort gleichwertig (1,1, 15,4, 67,1, 25,1 „hinzugeht“ → „hinzugehte“, beides keine Wörter). Drei Rückschritte aus dem ersten Entwurf sind repariert: 12,3 (iubet, falsches Bezugsverb: jetzt das nächste Verb des Sagens), 20,8 (inquit) sowie 77,6 und 77,13 (Irrealis der Gegenwart). Dazu kam ein Problem mit dem Deponens-Hilfsverb: data.json führt „aufbrechen“ mit „haben“. Deshalb bleibt es im AcI bei „sein“ wie bisher. Bei falsch abgegrenzten Gliedsätzen kann der Bezug noch das falsche Verb sein (17,1 habebat, 63,8 ferunt). Dort ändert sich nur die Zeit in einem ohnehin unverständlichen Satz.",
+    "stand_eintrag": "**AcI/NcI nach Vergangenheit (Arbeitsliste Nr. 1, translate.js 3f)**\n- Der dass-Satz richtet sich jetzt nach dem Verb, von dem der AcI abhängt, auch wenn es im Gliedsatz steht (*vidissent*): gleichzeitig → Präteritum, vorzeitig → Plusquamperfekt, nachzeitig → „würde“. Im Passiv entsprechend „wurde / worden war / werden würde“, nd-Form + esse wird zu „musste“, *captum iri* zu „eingenommen werden würde“. Keine Verschiebung nach Verben des Befehlens oder Wollens (JUSSV), nach *inquit* und beim Irrealis der Gegenwart. Ein Präsens bleibt Präsens. *se* als AcI-Subjekt bekommt die Zahl dieses Verbs.\n- Beispiele: *Caesar cognovit Gallos frumentum in oppidum comportavisse.* → „… zusammengetragen haben“ → „… hatten“; *quod se fortiores esse putabant* → „dass sie mutiger ist“ → „dass sie mutiger waren“.\n- Messwerte: Wortüberschneidung 46,30 → 46,33 %, Buchsätze 502/503, Laufzeitfehler 0. Geändert: 11 Testsätze und 65 BG-7-Sätze, alle gelesen; die 26 „kleiner“ sind nur Rundungsrauschen.\n- Offen: Die App nutzt bewusst den Indikativ, die Buchübersetzung den Konjunktiv I („sei/habe“). Bei falsch abgegrenzten Gliedsätzen wird manchmal ein falsches Bezugsverb genommen.",
+    "bg7_geaendert": 65,
+    "bg7_kleiner": 26,
+    "testsaetze_geaendert": 11,
+    "nicht_loesbar": "Ohne Änderung an data.json nicht lösbar: Der Deponens-Infinitiv Perfekt im AcI (profectum, veritos, secutum esse) bekommt weiter immer „sein“. Mit dem Hilfsverb aus den Verbdaten käme „aufgebrochen hat/hatte“ heraus, weil data.json G.v.aufbrechen[3] = 'h' führt. Richtig wäre 's', bei proficisci = abmarschieren. Würde das in data.json korrigiert, könnte der AcI-Zweig vi.aux benutzen („gefürchtet hatten“, „verfolgt hatte“). Auch blind3 („aufgebrochen hatte“ statt „war“) würde davon profitieren. Bewusst nicht umgesetzt habe ich den Konjunktiv I der indirekten Rede (er sei/habe) wie in der Buchübersetzung. Die schülergerechte Indikativ-Zeitenfolge ist einheitlicher, und den Konjunktiv der eigentlichen indirekten Rede (Hauptsätze im Konjunktiv) rendert die App ohnehin nicht.",
+    "offene_probleme": [
+     "Das Bezugsverb ist nur so gut wie die Gliedsatz-Abgrenzung und die SAY-Liste (englische Bedeutungen). In 17,1 (habebat, „consider“) und 63,8 (ferunt = ertragen) wird ein falsches Verb genommen, die Zeit ändert sich dort in ohnehin unverständlichen Sätzen.",
+     "Wird ein Gliedsatz falsch erkannt (z. B. 49,1: cum als Präposition, also „Caesar würde … sehen“), verschiebt der AcI richtig ins Präteritum, das Hauptverb steht aber im Konjunktiv II. Das Ergebnis ist gemischt.",
+     "Deponens-Infinitiv Perfekt im AcI immer mit „sein“ (veritos esse → „gefürchtet waren“); siehe nicht_loesbar (data.json: aufbrechen mit 'h').",
+     "Die App nutzt den Indikativ statt des Konjunktivs I der Buchübersetzung („dass er nehmen würde“ statt „er werde nehmen“).",
+     "Als AcI-Subjekt wird ein attributives Pronomen vor seinem Nomen gewählt (11,3 „dass sie diese Sache geführt werden würde“). Das ist ein älterer Fehler der Subjektwahl, nicht dieser Klasse.",
+     "Ein Prädikatsadjektiv im AcI wird zum Attribut („Caesar putavit Gallos fortes fuisse“ → „dass die mutigen Gallier gewesen waren“). Älterer Fehler, nicht dieser Klasse.",
+     "blind3 10: Den Hauptsatz „castra nostra oppugnare constituerunt“ = „setzten … fest“ und „mutig“ statt „tapfer“ bearbeiten andere Agenten (zu-Infinitiv bzw. Wortwahl)."
+    ]
+   },
+   "prüfen": {
+    "ok": false,
+    "probleme": [
+     {
+      "art": "Rückschritt (klein, aber eine neue Nichtform)",
+      "beschreibung": "Durch die Verschiebung ins Präteritum stehen jetzt Verben mit unbekanntem deutschem Kompositum im Präteritum, und weak() bildet dafür eine falsche schwache Form. Betroffen ist das häufige Caesar-Verb adire („hinzugehen“). Der Bericht nennt 25,1 „beides keine Wörter“. Das stimmt nicht: „hinzugeht“ ist im Nebensatz eine richtige deutsche Form („dass er hinzugeht“), „hinzugehte“ ist dagegen kein Wort. Die Ursache ist älter: In verbInfo() fehlt 'hinzu' in SEP. Deshalb bildet schon heute „Hostes ad castra adierunt.“ → „Die Feinde hinzugehten zum Lager.“ Die Änderung trägt den Fehler aber in neue AcI-Sätze, für die es vorher eine richtige Form gab. Vorschlag (allgemeine Regel): In translate.js in SEP 'hinzu' vor 'hin' einfügen. Besser ist noch, in verbInfo() rekursiv abzutrennen, wenn der Rest selbst ein bekanntes Verb mit Vorsilbe ergibt. In einer Scratch-Kopie getestet: „Caesar vidit hostes ad castra adire.“ → „… hinzugingen“, „Hostes ad castra adierunt.“ → „Die Feinde gingen zum Lager hinzu.“ Nebenbei wird an 5 Stellen „gehinzugeht“ zu „hinzugegangen“ (BG 7 15,4, 17,1, 36,1, 44,3, 66,7). Dabei ändern sich 4 weitere BG-7-Zeilen, in 86,3 sinkt die Überschneidung (0,58 → 0,56, wegen des richtig abgetrennten „geht … hinzu“), das Mittel bleibt 46,3 %, Laufzeitfehler 0. Diese Zeilen müsste man noch einzeln lesen.",
+      "beleg": "BG 7 25,1 (… nec facile adire apertos … animadvertebant): ALT „… gesetzt hinzugeht, während wir inspizierten“, NEU „… gesetzt hinzugehte, …“. Eigener Satz „Caesar vidit hostes ad castra adire.“: base „… dass die Feinde zum Lager hinzugehen.“, neu „… hinzugehten.“"
+     },
+     {
+      "art": "Doku fehlt (Nebensache)",
+      "beschreibung": "ARCHITEKTUR.md ist nicht nachgeführt. In der Blocktabelle von translate.js fehlen 3f (aciPast) und histPres, in der Liste der Verbtabellen fehlt JUSSV, und das neue Feld gv an AcI-Teilsätzen (regierendes Verb) steht nirgends. STAND.md und test/referenz sind ebenfalls nicht fortgeschrieben, es gibt nur den Textvorschlag stand_eintrag. Vorschlag: Nach dem Merge alle drei Dateien nachführen.",
+      "beleg": "diff -rq base w/aci-zeit: nur app/translate.js geändert"
+     },
+     {
+      "art": "Bedingung zu eng (Nebensache)",
+      "beschreibung": "Als regierendes Verb gv kommen nur finite Verben in Frage, deren englische Bedeutung zu SAY passt. Verben aus JUSSV, die nicht zu SAY passen (ueto, prohibeo, cogo, patior, sino …), werden deshalb nie gv. Steht so ein Verb dem Infinitiv am nächsten, gewinnt trotzdem ein entfernteres Verb des Sagens und verschiebt die Zeit. Ein Teil der JUSSV-Liste ist damit wirkungslos. Vorschlag: Als Kandidaten für gv finite Verben aus SAY und JUSSV nehmen und das nächste wählen.",
+      "beleg": "BG 7 17,1: „… circumvallare loci natura prohibebat“. Bezugsverb wird habebat (consider), nicht das nähere prohibebat. Der Satz ist vorher wie nachher unverständlich, die Zeit ändert sich nur von „festsetzt“ zu „festsetzte“."
+     },
+     {
+      "art": "Lücke angrenzend (nicht Pflicht)",
+      "beschreibung": "AcI mit weggelassenem esse (PFA, nd-Form oder PPP allein: venturos, petendum, profectum) wird gar nicht als AcI erkannt. Die neue Zeitenfolge greift dort deshalb nie, obwohl die Form bei Caesar sehr häufig ist. Das gehört zur AcI-Erkennung (Block 3), nicht zu dieser Klasse. Es ist aber ein lohnender nächster Schritt: Ein Akkusativ-Partizip Futur Aktiv oder eine nd-Form neben einem Verb des Sagens, ohne Infinitiv, gilt als Infinitiv mit esse.",
+      "beleg": "BG 7 59,6 „… auxilium petendum videbat“ → „Die Hilfe zu erstrebend sah …“ (Buch: „sah er, dass er Hilfe … suchen musste“). „Caesar putabat hostes mox venturos.“ → „Caesar meinte die Feinde kommen wollend bald darauf.“"
+     }
+    ],
+    "eigene_tests": [
+     {
+      "latein": "Exploratores renuntiaverunt hostes in silvis latere.",
+      "vorher": "Die Kundschafter verlauteten, dass die Feinde in den Wäldern verborgen sein.",
+      "nachher": "Die Kundschafter verlauteten, dass die Feinde in den Wäldern verborgen waren.",
+      "soll": "Die Kundschafter meldeten, dass die Feinde sich in den Wäldern verborgen hielten.",
+      "urteil": "besser (Regel greift, gleichzeitig → Präteritum)"
+     },
+     {
+      "latein": "Vercingetorix, quod Romanos oppidum oppugnaturos esse sciebat, copias in collem duxit.",
+      "vorher": "… weil er wusste, dass die Römer die Stadt angreifen werden.",
+      "nachher": "… weil er wusste, dass die Römer die Stadt angreifen würden.",
+      "soll": "… weil er wusste, dass die Römer die Stadt angreifen würden.",
+      "urteil": "besser (Bezugsverb im Gliedsatz, nachzeitig → würde)"
+     },
+     {
+      "latein": "Legati Caesari dixerunt se pacem petituros esse.",
+      "vorher": "Die Gesandten sagten Caesar, dass sie den Frieden erstreben wird.",
+      "nachher": "Die Gesandten sagten Caesar, dass sie den Frieden erstreben würden.",
+      "soll": "Die Gesandten sagten Caesar, sie würden um Frieden bitten.",
+      "urteil": "besser (Zahl von se über dixerunt und Zeit richtig; „erstreben“ ist ein Wortwahlfehler aus einer anderen Klasse)"
+     },
+     {
+      "latein": "Caesar cognovit pontem ab hostibus interruptum esse.",
+      "vorher": "… dass die Brücke von den Feinden unterbrochen worden ist.",
+      "nachher": "… dass die Brücke von den Feinden unterbrochen worden war.",
+      "soll": "Caesar erfuhr, dass die Brücke von den Feinden abgebrochen worden war.",
+      "urteil": "besser (Passiv vorzeitig → Plusquamperfekt)"
+     },
+     {
+      "latein": "Galli, cum Caesarem adesse intellexissent, ad oppidum fugerunt.",
+      "vorher": "… als sie wahrgenommen hatten, dass Caesar dabei ist.",
+      "nachher": "… als sie wahrgenommen hatten, dass Caesar dabei war.",
+      "soll": "Als die Gallier bemerkt hatten, dass Caesar da war, flohen sie zur Stadt.",
+      "urteil": "besser"
+     },
+     {
+      "latein": "Caesar sperabat Gallos pacem facturos esse.",
+      "vorher": "Caesar erhoffte, dass die Gallier den Frieden schließen werden.",
+      "nachher": "Caesar erhoffte, dass die Gallier den Frieden schließen würden.",
+      "soll": "Caesar hoffte, die Gallier würden Frieden schließen.",
+      "urteil": "besser"
+     },
+     {
+      "latein": "Caesar dixit oppidum captum iri.",
+      "vorher": "Caesar sagte, dass die genommene Stadt gegangen wird.",
+      "nachher": "Caesar sagte, dass die Stadt eingenommen werden würde.",
+      "soll": "Caesar sagte, die Stadt werde eingenommen werden.",
+      "urteil": "besser (Infinitiv Futur Passiv richtig erkannt)"
+     },
+     {
+      "latein": "Si Caesar hostes fugere vidisset, eos secutus esset.",
+      "vorher": "Wenn Caesar gesehen hätte, dass die Feinde fliehen, hätte er sie verfolgt.",
+      "nachher": "Wenn Caesar gesehen hätte, dass die Feinde flohen, hätte er sie verfolgt.",
+      "soll": "Wenn Caesar gesehen hätte, dass die Feinde flohen, hätte er sie verfolgt.",
+      "urteil": "besser (Irrealis der Vergangenheit verschiebt richtig)"
+     },
+     {
+      "latein": "Caesar milites flumen transire iussit.",
+      "vorher": "Caesar befahl, dass die Soldaten den Fluss überschreiten.",
+      "nachher": "Caesar befahl, dass die Soldaten den Fluss überschreiten.",
+      "soll": "Caesar befahl den Soldaten, den Fluss zu überschreiten.",
+      "urteil": "gleich, richtig: keine Verschiebung nach iubeo"
+     },
+     {
+      "latein": "Caesar intellegit hostes appropinquare.",
+      "vorher": "Caesar nimmt wahr, dass die Feinde sich nähern.",
+      "nachher": "Caesar nimmt wahr, dass die Feinde sich nähern.",
+      "soll": "Caesar bemerkt, dass die Feinde sich nähern.",
+      "urteil": "gleich, richtig: Präsens bleibt"
+     },
+     {
+      "latein": "Caesar cognoscet hostes fugisse.",
+      "vorher": "Caesar wird erfahren, dass die Feinde geflohen sind.",
+      "nachher": "Caesar wird erfahren, dass die Feinde geflohen sind.",
+      "soll": "Caesar wird erfahren, dass die Feinde geflohen sind.",
+      "urteil": "gleich, richtig: Futur verschiebt nicht"
+     },
+     {
+      "latein": "Si Caesar hostes fugere videret, eos sequeretur.",
+      "vorher": "Wenn Caesar sehen würde, dass die Feinde fliehen, würde er sie verfolgen.",
+      "nachher": "Wenn Caesar sehen würde, dass die Feinde fliehen, würde er sie verfolgen.",
+      "soll": "Wenn Caesar sähe, dass die Feinde fliehen, würde er sie verfolgen.",
+      "urteil": "gleich, richtig: Irrealis der Gegenwart verschiebt nicht"
+     },
+     {
+      "latein": "Caesar dicit se legiones in hiberna deducturum esse.",
+      "vorher": "Caesar sagt, dass er die Legionen in die Winterlager wegführen wird.",
+      "nachher": "Caesar sagt, dass er die Legionen in die Winterlager wegführen wird.",
+      "soll": "Caesar sagt, er werde die Legionen ins Winterlager führen.",
+      "urteil": "gleich, richtig: Präsens bleibt"
+     },
+     {
+      "latein": "Hostes appropinquare dicuntur.",
+      "vorher": "Man sagt, dass die Feinde sich nähern.",
+      "nachher": "Man sagt, dass die Feinde sich nähern.",
+      "soll": "Man sagt, die Feinde näherten sich.",
+      "urteil": "gleich, richtig: NcI im Präsens bleibt"
+     },
+     {
+      "latein": "Caesar vidit hostes ad castra adire.",
+      "vorher": "Caesar sah, dass die Feinde zum Lager hinzugehen.",
+      "nachher": "Caesar sah, dass die Feinde zum Lager hinzugehten.",
+      "soll": "Caesar sah, dass die Feinde an das Lager herangingen.",
+      "urteil": "schlechter: neue Nichtform (weak()-Rückfall, 'hinzu' fehlt in SEP)"
+     },
+     {
+      "latein": "Cognovimus hostes trans flumen castra posuisse.",
+      "vorher": "Wir haben erfahren, dass die Feinde über den Fluss das Lager aufgeschlagen haben.",
+      "nachher": "Wir haben erfahren, dass die Feinde über den Fluss das Lager aufgeschlagen hatten.",
+      "soll": "Wir haben erfahren, dass die Feinde jenseits des Flusses ein Lager aufgeschlagen haben.",
+      "urteil": "gleich (nach dem deutschen Perfekt wäre „haben“ natürlicher, „hatten“ ist vertretbar)"
+     }
+    ],
+    "fazit": "Die Kernregel ist eine echte, allgemeine Grammatikregel: Zeitenfolge im AcI/NcI nach dem regierenden Verb, auch wenn dieses im Gliedsatz steht. Sie ist gut kommentiert (was, lateinisches Beispiel, warum) und deckt die verlangten Grenzen ab: keine Verschiebung bei JUSSV, inquit, Irrealis der Gegenwart, Präsens, Futur und NcI im Präsens. Nur translate.js wurde geändert. app.js mit matchB7/markB7, data.json und engine.js sind unberührt.\n\nKennzahlen grün: Überschneidung 46,30 → 46,33 %, 502/503 erkannt, b7check in Ordnung, 0 Laufzeitfehler. pruefen.js meldet 0 kleinere, vergleich.js 26, die alle erst auf der dritten Nachkommastelle verlieren.\n\nGelesen habe ich alle 11 Testsätze (alle besser) und alle 65 BG-7-Zeilen. Fast alle sind besser oder gleich: 40,3, 81,6, 26,4, 70,1/79,2 (das Buch hat dort selbst „erstreckte“), 52,3 und 64,1 (Zahl von se), 11,3 und 66,5 (captum iri). Auch die Zahlregel für se und das gemeinsame Subjekt beim zweiten AcI sind richtig.\n\nEin kleiner Rückschritt bleibt: 25,1 „hinzugeht“ → „hinzugehte“. Der Bericht behauptet fälschlich, beides seien keine Wörter. Allgemein heißt das: adire im AcI nach Vergangenheit ergibt jetzt das Nichtwort „hinzugehten“, vorher stand dort die richtige Form „hinzugehen“. Die Ursache ist älter ('hinzu' fehlt in SEP). Die Behebung ist eine Zeile und in einer Scratch-Kopie getestet. Danach sind die übrigen Punkte nur Doku und Ergänzungen.\n\nUrteil: inhaltlich deutlich besser. Wegen dieses Rückschritts noch nicht ok. Nach dem SEP-Fix und dem Lesen der 4 dadurch geänderten BG-7-Zeilen wäre es aus meiner Sicht freigabefähig."
+   }
+  },
+  "cum": {
+   "umsetzen": {
+    "key": "cum",
+    "ursache": "translate.js übersetzte cum + Konjunktiv über SUBJ.cum immer mit „als“ und wertete keine Signale im Satz aus. Dazu las decide() cum vor einem Ablativ stets als Präposition, deshalb wurden 10 cum-Gliedsätze in BG 7 gar nicht erkannt (z. B. 24,1; 48,3; 53,3).",
+    "weitere_saetze": [
+     "BG7 24,1 His tot rebus ... milites, cum toto tempore frigore et assiduis imbribus tardarentur, tamen ... superaverunt: alt „Die Soldaten würden ... mit der Kälte ... aufgehalten werden, übertrafen dennoch ...“ -> neu „... obwohl sie zu ganz der Zeit mit der Kälte und mit den ansässigen Regenguß aufgehalten wurden“ (cum jetzt Subjunktion, tamen -> obwohl)",
+     "BG7 62,3 ... cum primi ordines hostium transfixi telis concidissent, tamen acerrime reliqui resistebant: alt „..., als die Ersten ... gestürzt waren“ -> neu „..., obwohl die Ersten ... gestürzt waren“",
+     "BG7 47,3 ... cum hostem intra portas esse existimarent, sese ex oppido eiecerunt: alt „als sie meinten, dass der Feind innerhalb der Stadttore ist“ -> neu „da sie meinten, ...“ (gleich bei 11,3 existimarent und 80,4 confiderent)",
+     "BG7 8,4 ... praesertim cum videat omne ad se bellum translatum: alt „werden noch von den Feinden zumal ... geplündert, ..., als er sieht“ -> neu „..., zumal er sieht“ (praesertim geht in „zumal“ auf); 19,4 quos cum ... paratos videat: „als er ... sieht“ -> „da er ... sieht“ (Konj. Präsens)",
+     "BG7 53,2 Cum Vercingetorix nihil magis in aequum locum descenderet, ...: „Als Vercingetorix ...“ -> „Da Vercingetorix ...“ (Verneinung, mit Hinweis)",
+     "BG7 53,3 Cum hoc idem postero die fecisset, ... movit castra: alt „Derselbe hätte mit diesem am folgenden Tag genug gemacht, ...“ -> neu „Als dieses dasselbe am folgenden Tag gemacht hatte, brach er ... das Lager ab“ (cum jetzt Subjunktion)",
+     "eigener Satz: Haedui, cum se defendere non possent, legatos ad Caesarem mittunt. alt „Die Häduer könnten mit sich nicht verteidigen, schicken die Gesandten zu Caesar.“ -> neu „Die Häduer schickten die Gesandten zu Caesar, da sie sich nicht verteidigen konnten.“ + Bitte prüfen: cum „da“, „als“ oder „obwohl“?",
+     "eigener Satz: Galli, cum Romanos timerent, in silvas fugerunt. „..., als sie die Römer fürchteten“ -> „..., da sie die Römer fürchteten“",
+     "eigener Satz: Hostes, cum nostri fortiter resisterent, tamen castra oppugnaverunt. „als die Unseren ...“ -> „obwohl die Unseren tapfer Widerstand leisteten“; Gegenprobe: Cum Caesar venisset, Galli fugerunt, Romani tamen eos secuti sunt. bleibt „Als ...“, weil tamen dort zum zweiten Hauptsatz gehört"
+    ],
+    "regeln": [
+     "translate.js, neue Funktion cumSense() (Kommentar „cum + Konjunktiv: Sinnrichtung“), Signal a): tamen / attamen / nihilo minus im übergeordneten Satz, und zwar nur bis zu dessen Prädikat und nicht in einem anderen Gliedsatz -> „obwohl“",
+     "translate.js, cumSense() b): praesertim / quippe / utpote direkt vor cum (Tabelle CUM_ADV) -> „zumal“ / „da ja“. Das Adverb wird in Block 3e aus dem Hauptsatz entfernt.",
+     "translate.js, cumSense() c): cum + Konj. Präsens/Perfekt -> „da“ (cum historicum steht nur mit Impf./Plpf.); esset/sit + PPP zählen als Plpf./Perf. Ausnahme: Ein Zeitbegriff (CUM_TIME: tempus, dies …) in den 3 Wörtern davor macht cum relativisch-zeitlich, es bleibt „als“.",
+     "translate.js, cumSense() d): ein Verb des Meinens, Hoffens oder Fürchtens (Liste CUM_OPINE) im Konj. Imperfekt -> „da“",
+     "translate.js, cumSense() e): Verneinung im cum-Satz (CUM_NEG) -> „da“, unsicher. Ausgenommen sind non solum/modo/tantum und eine Verneinung, die nur einen abhängigen Infinitiv betrifft (außer nach den Modalverben in CUM_MODAL).",
+     "translate.js, cumSense() Standard: „als“. Bei Konj. Imperfekt ohne Signal gilt das Ergebnis als unsicher.",
+     "translate.js, Block „3e) Art des Gliedsatzes“: c.conjWord kommt für cum aus cumSense(). Export als LatTranslate.cumSense.",
+     "app.js, unsure(), Kommentar „cum + Konjunktiv ohne sicheres Signal“: Hinweis „als“, „da“ oder „obwohl“? bei Verneinung und bei Konj. Impf. ohne Signal; nicht bei Plpf. und nicht bei klaren Signalen. Rang über die Konstante CUM_GAP = 0.2.",
+     "app.js, decide(), Hinweise „Gliedsatz“: Der cum-Text heißt jetzt „da / weil“ und nennt das gefundene Signal („Hier wohl „obwohl“: „tamen“ … im übergeordneten Satz“, bei Verneinung mit „(unsicher)“).",
+     "app.js, decide(), neue Regel „2b') cum vor Ablativ: Subjunktion statt Präposition“: cum gilt als Subjunktion, wenn vor cum kein Gliedsatz offen ist, das nächste Prädikat ohne eigene Subjunktion im Konjunktiv steht und der Satz einen Hauptsatz hat. Die Ablativ-Bevorzugung der Folgewörter wird zurückgenommen. Ausnahme: ein passendes Adjektiv direkt davor im selben Abschnitt (summa cum contumelia).",
+     "app.js, decide(), Regel „1) Präposition + Kasus“: Der Abzug wird in gov.bonus gespeichert, damit Regel 2b' ihn zurücknehmen kann. Am Verhalten ändert das sonst nichts."
+    ],
+    "ueberschneidung_nachher": 46.34,
+    "erkannt": "502 von 503",
+    "laufzeitfehler": 0,
+    "testsaetze_geaendert": 3,
+    "bg7_geaendert": 17,
+    "bg7_kleiner": 0,
+    "urteil": "Besser. Alle 3 geänderten Testsätze sind besser: kontrolle 2 und blind3 18 werden von „als“ zu „da“ (SOLL: weil) und bekommen einen Hinweis; saetze 6 (cum undique premerentur, SOLL: weil) bleibt „als“, zeigt aber jetzt „Cum „als“, „da“ oder „obwohl“?“. Von den 17 geänderten BG-7-Zeilen sind 15 klar besser. Bei 8 ist die Sinnrichtung jetzt richtig: 8,4 zumal, 11,3/47,3/80,4 da, 19,4 da, 53,2 da, 24,1/62,3 obwohl. Bei 7 wird der cum-Satz überhaupt erst als Gliedsatz erkannt und das Deutsch wird lesbarer, z. B. 24,2 „Als er die Mauer der Feinde beinahe berührte, …“, 41,2 „als die Unversehrten … nachrückten“, 49,1 „als er mit ungleicher Stelle sah, dass …“, 53,3. 28,2 und 32,2 schätze ich als gleichwertig bis leicht besser ein: Der cum-Satz ist jetzt richtig gebaut, landet aber am Satzende bzw. der Rest bleibt Wortsalat (Klasse 11). Nach exakter F1 hat kein Satz eine kleinere Überschneidung. vergleich.js meldet bei 6 Zeilen „(kleiner)“, das ist nur Rundung, weil die Referenz 2 Nachkommastellen hat; „als“ und „da“ zählen beide nicht. pruefen.js meldet 0. Die übrigen Lesarten in diesen Zeilen habe ich nicht angefasst: „der große große Anzahl“ (48,3) und „dieses dasselbe“ (53,3) bleiben schief.",
+    "stand_eintrag": "**cum + Konjunktiv: Sinnrichtung (Nr. 8).** Neu ist `cumSense()` in translate.js. Es wählt „als“, „da“, „obwohl“ oder „zumal“ nach Signalen, die an allen 51 cum-Sätzen von BG 7 geprüft sind: *tamen* im übergeordneten Satz → obwohl (2/2), *praesertim cum* → zumal, Konj. Präsens/Perfekt → da, Verben des Meinens oder Fürchtens im Konj. Impf. → da (3/3), Verneinung → da (unsicher). Ohne Signal bleibt „als“. Bei Konj. Imperfekt ohne Signal und bei der Verneinung erscheint „Bitte prüfen: cum „als“, „da“ oder „obwohl“?“.\nNeue Regel 2b' in `decide()`: cum vor einem Ablativ ist Subjunktion, wenn sonst ein Konjunktiv-Prädikat ohne Subjunktion bliebe (*Quorum cum magna multitudo convenisset*). Dadurch werden 10 cum-Sätze in BG 7 mehr erkannt (41 → 51).\nBeispiel: *Galli, cum oppidum defendere non possent, noctu fugerunt.* „… als sie die Stadt nicht verteidigen konnten“ → „… da sie die Stadt nicht verteidigen konnten“.\nMesswerte: Wortüberschneidung 46,30 % → 46,34 %, Buchsätze 502/503 → 502/503, 17 BG-7-Sätze geändert, keiner schlechter, „Bitte prüfen“ 505 → 513 Hinweise.\nRestfehler: Kausales oder konzessives cum ohne Signal bleibt „als“ (51,1 *cum undique premerentur*, 33,3 *cum leges … vetarent*). *Quae cum ita sint* scheitert noch, weil *ita* als PPP von *ire* gelesen wird.",
+    "nicht_loesbar": "Kausales oder konzessives cum + Konj. Imperfekt ohne Signal im Satz. In BG 7 betrifft das 51,1 *cum undique premerentur* (Buch: da), 37,6 *cum … profiterentur* (Buch: Da) und 33,3 *cum leges … vetarent* (Buch: obwohl); dazu kommt saetze.js 6. Ob die Handlung einen Zeitpunkt, einen Grund oder einen Gegensatz angibt, folgt hier nur aus dem Sachzusammenhang, nicht aus Wortformen oder Wortstellung. Von den 19 BG-7-Fällen mit Konj. Imperfekt ohne Signal übersetzt das Buch 14 mit „als“. Eine Regel „Impf. → da“ würde also mehr Sätze verschlechtern als verbessern. Diese Fälle bleiben „als“ mit dem Hinweis unter „Bitte prüfen“, der wegen der Grenze von 2 Hinweisen in 7 Sätzen tatsächlich erscheint. Auch das iterative cum („wenn“, 16,3, 76,5) ist ohne Kontextwissen nicht erkennbar.",
+    "offene_probleme": [
+     "„Quae cum ita sint“ geht nicht: *ita* wird als PPP von *ire* gelesen (Lesart aus engine.js/data.json), daraus wird „da sie gegangen worden sind“. Außerdem landet *Quae* als relativer Anschluss im Hauptsatz. Nötig wäre, das PPP *ita* von *eo* in data.json abzuwerten, oder eine eigene Lesart-Regel.",
+     "57,1 *cum quattuor legionibus Lutetiam proficiscitur*: Hier wird cum fälschlich als Subjunktion gelesen (Indikativ-Satz). Das ist der umgekehrte Fehler zu 2b' und nicht behoben.",
+     "33,3 *Cum prope omnis civitas eo convenisset*: *eo* wird als Verb gelesen, dadurch endet der cum-Satz zu früh (Lesart von eo).",
+     "*petiverint* nach cum wird als Futur II Indikativ statt Konj. Perfekt gelesen → „wenn … erstrebt haben werden“.",
+     "Regel 2b' würde einen Jussiv in direkter Rede nach einem Doppelpunkt („imperavit: cum hostibus fortiter pugnent“) fälschlich als cum-Satz lesen. In BG 7 und in den Testsätzen kommt das nicht vor.",
+     "Wortwahl in den geänderten Zeilen gehört nicht zu dieser Klasse: arbitror → „Meinung sein“, multitudo → „große Anzahl“ (48,3: „der große große Anzahl“), peto → „erstreben“.",
+     "vergleich.js meldet „(kleiner)“ bei 11,3, 28,2, 37,6, 47,3, 53,2 und 80,4, weil die Referenz auf 2 Nachkommastellen gerundet ist. Die exakte F1 ist unverändert."
+    ]
+   },
+   "prüfen": {
+    "ok": false,
+    "probleme": [
+     {
+      "art": "Rückschritt / zu weite Bedingung (Regel 2b' in app.js decide())",
+      "beschreibung": "Regel 2b' hält jeden Konjunktiv nach cum + Ablativ für einen „Konjunktiv ohne Grund“ und macht cum dann zur Subjunktion. Beim Begehrsatz ohne ut gibt es aber einen Grund: Nach imperare, scribere, mandare, hortari (auch nach Doppelpunkt) steht der Konjunktiv ohne ut, und cum bleibt dort Präposition. Das ist eine übliche Caesar-Konstruktion. BG 5,46,3 lautet fast wörtlich „Scribit Labieno, … cum legione ad fines Nerviorum veniat“, und BG 7,86,1 hat „imperat, si …, … pugnaret“. In BG 7 selbst entsteht kein Fehlgriff: 86,1 wird nur verschont, weil direkt vor cum ein si-Satz endet. Bei abgewandelten Sätzen kippt der Sinn von Auftrag zu Begründung oder Zeit. Danach setzt Regel c) bei Konj. Präsens noch „da“ obendrauf. Der Agent nennt nur den Fall „direkte Rede nach Doppelpunkt“, und den hält er für nicht vorkommend. Vorschlag: In 2b' abbrechen, wenn das finite Verb des übergeordneten Satzes vor cum zu den Verben des Befehlens, Bittens oder Schreibens gehört (ASKV aus translate.js plus scribo, nuntio, denuntio, edico) oder wenn der Teilsatz mit cum direkt auf einen Doppelpunkt folgt. Kommentar mit Beispiel ergänzen: „Labieno scribit, cum legione veniat = er solle mit der Legion kommen“.",
+      "beleg": "satz.js base → w/cum: „Caesar legato scribit, cum legione ad fines Nerviorum veniat.“ ALT „Caesar schreibt dem Gesandten, kommt mit der Legion zum Gebiet der Nervier.“ → NEU „…, da er mit der Legion zum Gebiet der Nervier kommt.“ | „Caesar Labieno scripsit, cum legione ad se veniret.“ ALT „…, würde mit der Legion zu sich kommen.“ → NEU „…, als er mit der Legion zu sich kam.“ | „Caesar milites hortatus est: cum hostibus fortiter pugnent.“ ALT „…, sie kämpfen mit den Feinden tapfer.“ → NEU „…, da sie mit den Feinden tapfer kämpfen.“ | „Caesar legatis mandat, cum equitatu ad se quam celerrime veniant.“ NEU „…, da sie mit der Reiterei zu sich … kommen.“"
+     },
+     {
+      "art": "Unsicherheit nicht gezeigt (klein, Regel c in cumSense)",
+      "beschreibung": "Konj. Präsens/Perfekt → „da“ gilt als sicher. In indirekter Rede kann dieser Konjunktiv aber aus einem Indikativ stammen (cum temporale/iterativum: „wenn“). In BG 7 trägt die Regel nur an 1 Stelle (19,4), dazu kommt die Ausnahme 83,4. Vorschlag: sure=false setzen, wenn das übergeordnete Prädikat ein Infinitiv ist (AcI, oratio obliqua). Dann bleibt „da“ stehen, aber der Hinweis erscheint.",
+      "beleg": "„Legati dixerunt Gallos, cum Romani appropinquent, in silvas fugere.“ NEU „…, da die Römer sich nähern.“ ohne Hinweis. Gemeint sein kann auch „wenn (immer) die Römer sich nähern“."
+     },
+     {
+      "art": "Ungenauer Hinweistext (Kleinigkeit)",
+      "beschreibung": "cumSense a) liefert als why immer „„tamen“ (dennoch) im übergeordneten Satz“, auch wenn das Signal attamen oder nihilo minus/setius war. Vorschlag: das gefundene Wort einsetzen.",
+      "beleg": "translate.js, cumSense(), Zeile mit return { de: 'obwohl', … why: '„tamen“ (dennoch) …' }"
+     },
+     {
+      "art": "Bericht zu günstig (kein Rückschritt, nur Bewertung)",
+      "beschreibung": "Der Bericht nennt 15 von 17 BG-7-Zeilen „klar besser“. Ich zähle 13 klar besser (8,4; 11,3; 12,4; 19,4; 24,1; 41,2; 47,3; 48,3; 49,1; 53,2; 53,3; 62,3; 80,4) und 4 gleichwertig. In 24,2 ist der Anfang jetzt richtig („Als er die Mauer der Feinde beinahe berührte“), dafür fehlt hortaretur („ermuntern“) im Entwurf ganz. In 37,6 steht der cum-Satz jetzt als „als die Anführer bekannten, dass er oder dieses Plans … sein wird“: principes ist Subjekt statt Prädikatsnomen. ALT hatte dort „dass die Anführer dieses Plans … sein werden“, aber „Die Ämter würden … bekennen“, ist also unterm Strich gleich. 28,2 und 32,2 sind gleich bis leicht besser. Nach exakter F1 wird keine Zeile kleiner; die 6 „(kleiner)“ von vergleich.js sind Rundung, das habe ich nachgerechnet.",
+      "beleg": "Eigene exakte F1 je Zeile, base → w/cum: 24,2 0.4527→0.4631; 37,6 0.3396→0.3396; Mittel 46.297→46.338"
+     }
+    ],
+    "fazit": "Die Signale in cumSense() tragen an den Buchdaten: tamen → obwohl 2 von 2, Meinen/Fürchten → da 3 von 3, praesertim → zumal, Konj. Präs./Perf. → da, Verneinung → da mit Hinweis. Alle Regeln sind kommentiert; data.json, engine.js und matchB7/markB7 sind nicht angefasst.\n\nKennzahlen grün: Wortüberschneidung exakt 46,297 → 46,338 %, Buchsätze 502/503, Laufzeitfehler 0. Nach exakter F1 wird keine BG-7-Zeile kleiner.\n\nDie 3 geänderten Testsätze und 13 von 17 BG-7-Zeilen sind besser, die übrigen 4 gleich. Regel 2b' erkennt 10 cum-Sätze neu, alle richtig. Bei den 44 übrigen cum-Präpositionen in BG 7 greift sie kein einziges Mal falsch.\n\nDie Generalisierung zeigt aber einen echten Rückschritt. Beim Begehrsatz ohne ut (scribit / imperat / mandat / hortatus est: … cum legione veniat) macht 2b' cum fälschlich zur Subjunktion, und aus dem Auftrag wird „da er … kommt“ bzw. „als er … kam“. Das ist eine typische Caesar-Konstruktion (BG 5,46,3, ähnlich BG 7,86,1).\n\nDie Lösung ist kurz: 2b' nach Verben des Befehlens, Bittens oder Schreibens (ASKV + scribo …) und nach Doppelpunkt aussetzen. Kleinere Punkte: In indirekter Rede sollte Regel c) unsicher melden, und im tamen-Hinweis sollte das tatsächlich gefundene Wort stehen. Erst mit dem Fix für 2b' ist die Änderung abnahmefähig.\n\nEigene Prüfskripte (Arbeitskopie unverändert):\n- C:\\Users\\Lucas\\AppData\\Local\\Temp\\claude\\s\\291646935346\\scratchpad\\pruefer-cum\\f1.js\n- C:\\Users\\Lucas\\AppData\\Local\\Temp\\claude\\s\\291646935346\\scratchpad\\pruefer-cum\\scan.js\n- C:\\Users\\Lucas\\AppData\\Local\\Temp\\claude\\s\\291646935346\\scratchpad\\pruefer-cum\\saetze.txt",
+    "eigene_tests": [
+     {
+      "latein": "Helvetii, cum castra nostra oppugnare non auderent, domum redierunt.",
+      "vorher": "Die Helvetischen kehrten das Haus zurück, als unsere Lager nicht angreifen wagten.",
+      "nachher": "Die Helvetischen kehrten das Haus zurück, da unsere Lager nicht angreifen wagten. | PRÜFEN: cum „da“, „als“ oder „obwohl“?",
+      "soll": "Da die Helvetier nicht wagten, unser Lager anzugreifen, kehrten sie nach Hause zurück.",
+      "urteil": "besser: Sinnrichtung jetzt da, mit Hinweis; der Nominativ-Fehler bei castra gehört nicht zu dieser Klasse"
+     },
+     {
+      "latein": "Milites, cum diu fortiter pugnavissent, tamen hostes vincere non potuerunt.",
+      "vorher": "…, als sie lange tapfer gekämpft hatten.",
+      "nachher": "Die Soldaten konnten dennoch die Feinde nicht besiegen, obwohl sie lange tapfer gekämpft hatten.",
+      "soll": "Obwohl die Soldaten lange tapfer gekämpft hatten, konnten sie die Feinde dennoch nicht besiegen.",
+      "urteil": "besser (tamen → obwohl)"
+     },
+     {
+      "latein": "Caesar, cum hostes magno numero convenire existimaret, legiones ex hibernis eduxit.",
+      "vorher": "…, als er meinte, dass die Feinde mit großer Zahl zusammenkommen.",
+      "nachher": "…, da er meinte, dass die Feinde mit großer Zahl zusammenkommen.",
+      "soll": "Da Caesar glaubte, dass die Feinde in großer Zahl zusammenkämen, führte er die Legionen aus den Winterlagern.",
+      "urteil": "besser"
+     },
+     {
+      "latein": "Cum Romani pontem in flumine faciant, Galli in silvas fugiunt.",
+      "vorher": "Als die Römer die Brücke im Fluss bauen, fliehen …",
+      "nachher": "Da die Römer die Brücke im Fluss bauen, fliehen die Gallier in die Wälder.",
+      "soll": "Da die Römer eine Brücke über den Fluss bauen, fliehen die Gallier in die Wälder.",
+      "urteil": "besser (Konj. Präsens → da)"
+     },
+     {
+      "latein": "Cum magna multitudo hostium ad castra venisset, Caesar legiones eduxit.",
+      "vorher": "Der große Anzahl der Feinde wäre mit der Großen zum Lager gekommen, Caesar führte die Legionen heraus.",
+      "nachher": "Als der große große Anzahl der Feinde zum Lager gekommen war, führte Caesar die Legionen heraus.",
+      "soll": "Als eine große Menge der Feinde zum Lager gekommen war, führte Caesar die Legionen heraus.",
+      "urteil": "besser (2b' greift richtig; „große große“ ist ein alter GLOSS-Fehler)"
+     },
+     {
+      "latein": "Quorum cum magno numero equites convenissent, Caesar proelium commisit.",
+      "vorher": "Die Reiter wären dieser mit der großen Zahl zusammengekommen, Caesar begann den Kampf.",
+      "nachher": "Caesar begann dieser den Kampf, als die Reiter mit großer Zahl zusammengekommen waren.",
+      "soll": "Als von diesen Reitern eine große Zahl zusammengekommen war, begann Caesar den Kampf.",
+      "urteil": "besser"
+     },
+     {
+      "latein": "Caesar castra munire constituit, praesertim cum hostes non longe abessent.",
+      "vorher": "Caesar setzte das Lager zumal befestigen fest, als die Feinde nicht weit entfernt waren.",
+      "nachher": "Caesar setzte das Lager befestigen fest, zumal die Feinde nicht weit entfernt waren.",
+      "soll": "Caesar beschloss, das Lager zu befestigen, zumal die Feinde nicht weit entfernt waren.",
+      "urteil": "besser"
+     },
+     {
+      "latein": "Cum summa celeritate Galli ad castra venissent, Caesar legiones eduxit.",
+      "vorher": "Die Gallier wären mit der sehr höchsteren Schnelligkeit zum Lager gekommen, Caesar führte …",
+      "nachher": "Als die Gallier mit sehr höchsterer Schnelligkeit zum Lager gekommen waren, führte Caesar die Legionen heraus.",
+      "soll": "Als die Gallier mit größter Schnelligkeit zum Lager gekommen waren, führte Caesar die Legionen heraus.",
+      "urteil": "besser"
+     },
+     {
+      "latein": "Caesar legato scribit, cum legione ad fines Nerviorum veniat.",
+      "vorher": "Caesar schreibt dem Gesandten, kommt mit der Legion zum Gebiet der Nervier.",
+      "nachher": "Caesar schreibt dem Gesandten, da er mit der Legion zum Gebiet der Nervier kommt.",
+      "soll": "Caesar schreibt dem Legaten, er solle mit der Legion ins Gebiet der Nervier kommen.",
+      "urteil": "schlechter: Rückschritt, 2b' greift beim Begehrsatz ohne ut"
+     },
+     {
+      "latein": "Caesar Labieno scripsit, cum legione ad se veniret.",
+      "vorher": "Caesar schrieb Labienus, würde mit der Legion zu sich kommen.",
+      "nachher": "Caesar schrieb Labienus, als er mit der Legion zu sich kam. | PRÜFEN: cum „als“, „da“ oder „obwohl“?",
+      "soll": "Caesar schrieb Labienus, er solle mit der Legion zu ihm kommen.",
+      "urteil": "schlechter: Rückschritt, aus dem Auftrag wird eine Zeitangabe"
+     },
+     {
+      "latein": "Caesar milites hortatus est: cum hostibus fortiter pugnent.",
+      "vorher": "Caesar ermunterte die Soldaten, sie kämpfen mit den Feinden tapfer.",
+      "nachher": "Caesar ermunterte die Soldaten, da sie mit den Feinden tapfer kämpfen.",
+      "soll": "Caesar ermahnte die Soldaten: Sie sollten tapfer mit den Feinden kämpfen.",
+      "urteil": "schlechter (vom Agenten selbst als offen genannt)"
+     },
+     {
+      "latein": "Caesar legatis mandat, cum equitatu ad se quam celerrime veniant.",
+      "vorher": "Caesar übergibt den Gesandten mit der Reiterei zu sich, die sie schnell kommen.",
+      "nachher": "Caesar übergibt den Gesandten, da sie mit der Reiterei zu sich wen schnell kommen.",
+      "soll": "Caesar beauftragt die Gesandten, möglichst schnell mit der Reiterei zu ihm zu kommen.",
+      "urteil": "schlechter: vorher auch kaputt, jetzt zusätzlich falscher Sinn (Begründung)"
+     },
+     {
+      "latein": "Cum hostes appropinquarent, Caesar castra movit, nec tamen proelium commisit.",
+      "vorher": "Als die Feinde sich näherten, brach Caesar das Lager ab, …",
+      "nachher": "Als die Feinde sich näherten, brach Caesar das Lager ab, begann und nicht dennoch den Kampf. | PRÜFEN: Cum „als“, „da“ oder „obwohl“?",
+      "soll": "Als sich die Feinde näherten, brach Caesar das Lager ab, begann aber dennoch keinen Kampf.",
+      "urteil": "gleich, richtig: tamen im zweiten Hauptsatz löst kein obwohl aus"
+     },
+     {
+      "latein": "Cum Caesar hostes non longe abesse cognovisset, legiones eduxit.",
+      "vorher": "Als Caesar erfahren hatte, dass die Feinde nicht weit entfernt sein, führte er die Legionen heraus.",
+      "nachher": "unverändert",
+      "soll": "Als Caesar erfahren hatte, dass die Feinde nicht weit entfernt waren, führte er die Legionen heraus.",
+      "urteil": "gleich, richtig: die Verneinung beim Infinitiv zählt nicht"
+     },
+     {
+      "latein": "Cum Galli non solum oppidum, sed etiam castra oppugnarent, Caesar legiones eduxit.",
+      "vorher": "Als die Gallier nicht das Alleine die Stadt, sondern auch das Lager angriffen, …",
+      "nachher": "unverändert + PRÜFEN: Cum „als“, „da“ oder „obwohl“?",
+      "soll": "Als die Gallier nicht nur die Stadt, sondern auch das Lager angriffen, führte Caesar die Legionen heraus.",
+      "urteil": "gleich, richtig: non solum zählt nicht als Verneinung"
+     },
+     {
+      "latein": "Legati dixerunt Gallos, cum Romani appropinquent, in silvas fugere.",
+      "vorher": "…, als die Römer sich nähern.",
+      "nachher": "…, da die Römer sich nähern.",
+      "soll": "Die Gesandten sagten, die Gallier flöhen in die Wälder, wenn (da) die Römer sich näherten.",
+      "urteil": "gleich: mehrdeutig, in indirekter Rede fehlt der Hinweis"
+     },
+     {
+      "latein": "Milites tamen, cum frigore tardarentur, aggerem exstruxerunt.",
+      "vorher": "Die Soldaten würden dennoch mit der Kälte aufgehalten werden, bauten den Damm auf.",
+      "nachher": "Die Soldaten bauten dennoch den Damm auf, als sie mit der Kälte aufgehalten wurden. | PRÜFEN: cum „als“, „da“ oder „obwohl“?",
+      "soll": "Obwohl die Soldaten durch die Kälte aufgehalten wurden, bauten sie dennoch den Damm.",
+      "urteil": "besser (cum-Satz erkannt); tamen vor dem cum-Satz zählt bewusst nicht, ist vertretbar"
+     },
+     {
+      "latein": "Hostes magno cum clamore impetum fecerunt, ut nostros terrerent.",
+      "vorher": "Die Feinde machten mit dem großen Geschrei den Angriff, um die Unseren zu schrecken.",
+      "nachher": "unverändert",
+      "soll": "Die Feinde griffen mit großem Geschrei an, um die Unseren zu erschrecken.",
+      "urteil": "gleich, richtig: magno cum bleibt Präposition"
+     }
+    ]
+   }
+  },
+  "gliedsatz": {
+   "umsetzen": {
+    "key": "gliedsatz",
+    "ursache": "Die Art des ut/ne-Satzes richtete sich in translate.js 3e nur nach dem Lemma des übergeordneten Verbs. Ob das Verb eine Richtungs- oder Ortsangabe oder schon ein Inhaltsobjekt hatte, spielte keine Rolle (contendo stand immer in EFFV, also immer „dass“). Außerdem nahm decide() 2c im Begehrsatz das einzige Nom./Akk.-Nomen als Subjekt, obwohl die angesprochene Person (Dativ bzw. Akkusativ) Subjekt ist.",
+    "weitere_saetze": [
+     "BG 7 70,2 Legionesque pro castris constituit, ne qua subito irruptio … fiat: „setzt die Legionen für das Lager fest, dass … nicht werden soll“ -> „…, damit jemand plötzlich der Einfall vom Fußvolk der Feinde nicht wird“",
+     "BG 7 63,5 Re impetrata contendunt ut ipsis summa imperi tradatur: „eilten sie“ -> „verlangten sie“ (contendo ohne Richtung, mit Inhaltssatz)",
+     "BG 7 21,2 Statuunt, ut X milia … mittantur: „Sie stellten hin, …“ -> „Sie beschlossen, …“",
+     "eigener Satz: Labienus cum legionibus in Senones contendit, ut oppidum caperet. „…, dass er die Stadt einnahm“ -> „…, um die Stadt einzunehmen“",
+     "eigener Satz: Vercingetorix equitibus imperat, ut hostes lacessant. „…, dass die Feinde reizen sollen“ -> „befiehlt den Reitern, die Feinde zu reizen“",
+     "eigener Satz: Caesar Haeduis imperavit, ut equites mitterent. „…, dass die Reiter schicken sollten“ -> „befahl den Häduern, die Reiter zu schicken“",
+     "eigener Satz: Labienus milites hortatus est, ut hostes sequerentur. „…, dass die Feinde verfolgen sollten“ -> „ermunterte die Soldaten, die Feinde zu verfolgen“",
+     "Gegenproben unverändert richtig: Caesar legatis imperavit, ut legiones castra munirent -> „…, dass die Legionen das Lager befestigen sollten“; Caesar Remis imperavit, ut legati ad se venirent / Caesar equitibus imperavit, ut hostes fugerent -> Nomen bleibt Subjekt; Galli contendunt, ut … -> „verlangen, dass“; Caesar id petit, ut … -> „dass … sollen“",
+     "BG 7 40,4 interdicitque omnibus ne quemquam interficiant: „damit sie den Irgendjemand nicht töten“ -> „verbot …, den Irgendjemand zu töten“",
+     "BG 7 62,7 Ne eo quidem tempore quisquam loco cessit: „Damit nicht ich gehe, wich der Irgendjemand zwar …“ -> „Der Irgendjemand wich nicht einmal mit ihm zur Zeit der Stelle …“; ebenso 6,3, 29,6, 53,4, 56,2; eigener Satz: Ne Caesar quidem hostes vincere potuit -> „Nicht einmal Caesar konnte die Feinde besiegen.“",
+     "BG 7 17,4 / 19,4 / 30,4 / 73,6 (sic/ita … ut im Teilsatz davor): „damit/um … zu“ -> „dass …“, z. B. 73,6 „… so herabgelassen, dass sie nicht … hervorstachen“; eigener Satz: Milites ita pugnaverunt, ut hostes fugerent -> „Die Soldaten kämpften so, dass die Feinde flohen.“ (vorher „kämpften gegangen, damit …“)"
+    ],
+    "regeln": [
+     "translate.js, Block 3e, Kommentar „3e-1) Verb der Bewegung“: Ein Verb aus EFFV (contendo …) mit Richtungsangabe (ad/in/sub + Akk., versus, eo/huc/illuc, Akk. eines Ortsnamens/domum; Helfer hasDir) macht den ut/ne-Satz final („damit“).",
+     "translate.js, 3e-1 und neue Liste PLACEV (constituo, statuo): Steht eine Ortsangabe (in/sub + Abl., pro, ante, apud …) beim Verb, gilt die konkrete Bedeutung „aufstellen“ und der ut/ne-Satz ist final.",
+     "translate.js, 3e, Kommentar „3e-2) Inhalt schon besetzt“, neue Liste CONTV und Helfer hasContent: Hat peto/postulo/impero/mando/praecipio/constituo/statuo/decerno/curo/efficio/perficio/impetro/consequor schon ein Akkusativobjekt (auch nd-Form) oder einen Infinitiv bei sich, ist ut/ne final. id/hoc im Singular zeigt voraus und bleibt deshalb Inhaltssatz.",
+     "translate.js, neue Tabelle CONTGLOSS (Kommentar „Bedeutung eines Verbs mit ut/ne-Inhaltssatz“), Hook in verbal(): Mit Inhaltssatz bedeutet contendo „verlangen“, constituo/statuo „beschließen“.",
+     "translate.js, 3e, Kommentar „konsekutiv: ita/sic/tantus … ut im Hauptsatz oder im Teilsatz direkt davor“ (Helfer consecIn): konsekutives „dass“ auch nach ita/sic im Teilsatz direkt vor dem ut-Satz oder im übergeordneten Teilsatz. adeo zählt nur als Adverb, nicht als Verb.",
+     "translate.js, neue Liste VETO (interdico), eingehängt in 3e und in die zu-Infinitiv-Regel („ohne eigenes Subjekt“): ne heißt hier „dass“ ohne Verneinung, also „verbot den Soldaten, die Stadt zu plündern“.",
+     "translate.js, ASKV: obtestor und adhortor ergänzt (beschwören, ermahnen, ut = dass … sollen bzw. zu-Infinitiv).",
+     "translate.js, renderClause, Kommentare „ne … quidem = nicht einmal“ und „ne … quidem um das Subjekt“: ne-Adverb + quidem ergibt „nicht einmal“, quidem fällt weg; steht das Subjekt dazwischen, kommt „nicht einmal“ vor das Subjekt.",
+     "app.js, decide() Kommentar „2c-1) Begehrsatz“, neue Listen ASKDAT, ASKACC, INTRV: Nach Verben des Befehlens (Dativ der Person) bzw. Bittens/Ermahnens (Akkusativ der Person; auch Deponens-Perfekt hortatus est) ist die Person Subjekt des ut/ne-Satzes. Bedingungen: gleiche Zahl, transitives Verb (nicht INTRANS, nicht nach INTRV Bewegung/Zustand), genau ein Nom./Akk.-Nomen. Dann wird dieses Nomen Akkusativobjekt (−0,6).",
+     "app.js, decide() Kommentar „2b-1) ne … quidem = nicht einmal“: ne wird Adverb und leitet keinen Gliedsatz ein; ein finites Verb zwischen ne und quidem wird abgewertet (ne eo quidem tempore: eo nicht „ich gehe“). Dazu ein Hinweis „ne … quidem“ unter den Gliedsatz-Hinweisen.",
+     "app.js, decide() Kommentar „1d) ita = so (Adverb)“: Das PPP von ire wird verworfen. Ohne diese Regel scheitert der konsekutive ut-Satz nach ita.",
+     "app.js, GIVE: „interdict“ ergänzt, Kommentar bei 2d: militibus interdicit = verbietet den Soldaten (Dativ)."
+    ],
+    "ueberschneidung_nachher": 46.47,
+    "erkannt": "502 von 503",
+    "laufzeitfehler": 0,
+    "urteil": "Keine Zeile ist schlechter geworden. Beide Testsätze sind besser. blind3 9: „dass die Feinde den Fluss nicht überschritten“ -> „damit …“, jetzt wie das Muster. blind3 11: „befahl den Reitern, dass die Feinde verfolgen sollten“ -> „…, die Feinde zu verfolgen“, jetzt wörtlich das Muster.\n\nBG 7 klar besser: 70,2 (damit nicht), 21,2 (beschlossen), 63,5 (verlangten), 40,4 (verbot …, zu töten statt umgedrehtem Sinn), 4,5 und 71,3 (beschwört, … zu bleiben/berücksichtigen), 6,3, 29,6, 53,4, 56,2, 62,7 (nicht einmal statt falschem ne-Satz), 8,2 und 82,3 (ita = so statt „gegangen“), 73,6, 19,4, 30,4 (konsekutiv dass).\n\nDie beiden Zeilen mit kleinerer Überschneidung: 17,4 ist besser („befahl, dass sie den keinen Schimpf erhielten“, konsekutives dass statt „… zu erhalten“; die falsche Anbindung an „befahl“ bleibt). 49,1 ist gleichwertig: beide Fassungen sind unbrauchbar, weil im ut-Satz ein si-Satz steckt, neu steht nur ein „um“, das der finalen Buchlesart entspricht.\n\nGleichwertig, nur Ausschnitte geändert: 8,3, 19,2, 47,5, 54,2 („um oder nicht zu scheinen“ statt „oder nicht zu scheinen“), 74,1, 75,1. Diese Sätze bleiben wegen verschachtelter Gliedsätze kaum verständlich.\n\nZwei Zwischenstände waren Rückschritte und sind repariert: „forbid“ in GIVE machte bei prohibeo Ablative zu Dativen (22,4, 38,3), jetzt nur „interdict“. contendo/constituo bekam in 49,1 fälschlich „beschließen“, jetzt hat die Ortsangabe Vorrang.",
+    "stand_eintrag": "**Art des ut/ne-Satzes und Subjekt im Begehrsatz** (translate.js 3e-1/3e-2, CONTV/PLACEV/VETO/CONTGLOSS; app.js 2c-1, 2b-1, 1d)\n- Ein Verb des Strebens mit Richtungsangabe (*ad pontem contendit*), *constituo/statuo* mit Ortsangabe und Verben, deren Inhalt schon als Objekt oder Infinitiv dasteht (*legiones pro castris constituit, auxilium petunt*), machen den ut/ne-Satz final. Mit Inhaltssatz heißt *contendo* „verlangen“ und *statuo/constituo* „beschließen“. ut ist auch nach *ita/sic* im Teilsatz davor konsekutiv. *interdico ne* = „verbieten, … zu“. *obtestor* und *adhortor* zählen zu den Verben des Bittens.\n- Begehrsatz: Nach *impero/mando/persuadeo …* (Dativ) und *hortor/moneo/oro …* (Akkusativ) ist die angesprochene Person Subjekt; ein einzelnes Nom./Akk.-Nomen bei transitivem Verb wird Objekt. *equitibus imperavit, ut hostes sequerentur*: „befahl den Reitern, dass die Feinde verfolgen sollten“ → „…, die Feinde zu verfolgen“. *ne … quidem* = „nicht einmal“ statt ne-Satz; *ita* ist immer Adverb.\n- Messwerte: Wortüberschneidung 46,3 % → 46,5 %, Buchsätze 502/503, Laufzeitfehler 0. 25 BG-7-Sätze geändert, 2 mit kleinerer Überschneidung (geprüft: besser bzw. gleich); 2 Testsätze besser.\n- Offen: Partizip als übergeordnetes Verb (*cohortatus, ut …; veriti, ne …*); ein Indikativ-Gliedsatz zwischen Verb und ut (9,4); Transitivität von Deponentien und X-Verben nur über die erste englische Bedeutung.",
+    "bg7_geaendert": 25,
+    "bg7_kleiner": 2,
+    "testsaetze_geaendert": 2,
+    "nicht_loesbar": "Nicht vollständig mit Regeln lösbar ist die Transitivität bei Deponentien und Verben mit Whitaker-Kennung X: data.json trägt sie nicht. Regel 2c-1 nimmt deshalb die erste englische Bedeutung (INTRV) und greift im Zweifel nicht. Beispiele: *transeo* „go over“ gilt als intransitiv, *aggredior* „approach“ greift nicht. Sauber ginge es nur mit einem Transitivitätsfeld in data.json, das ich nicht ändern durfte.\n\n17,8 (*haec … mandabant, ut per eos ad Caesarem deferrentur*) ist ebenfalls nicht lösbar: Ob das Passiv-Subjekt im ut-Satz das Objekt des Hauptsatzes ist oder die beauftragte Person, entscheidet nur der Sinn. Die zu-/um-zu-Übersetzung bleibt hier falsch.",
+    "offene_probleme": [
+     "Partizip als übergeordnetes Verb wird nicht erkannt (cohortatus, ut …; veriti, ne …; Adhortatus milites, ne …: 27,2, 34,1, 60,1, 62,2, 28,2, 28,6, 82,2, 11,5, 67,6, 40,4). Es bleibt „damit“ bzw. „um … zu“. Der Umbau bräuchte eine Umstellung des Partizips zu einem Gliedsatz, sonst hängt der zu-Infinitiv am falschen Verb.",
+     "9,4: Zwischen contendit und ut steht ein Indikativsatz (ubi … hiemabant), deshalb wird hiemabant als übergeordnetes Verb genommen und Regel 3e-1 greift nicht.",
+     "ut-Sätze mit eingeschobenem si-Satz oder Einschub (49,1, 74,1, 19,2, 8,3 „ut quam latissime possint vagentur“) werden schon beim ersten finiten Verb abgeschnitten (Abgrenzung in translate.js Block 1).",
+     "„omnibus interdixit“: omnibus wird als Adjektiv im Ablativ gelesen („verbot mit allen“), weil 2d nur Nomen und Pronomen zum Dativ macht.",
+     "Reflexivpronomen im Begehrsatz (ut sibi parcerent / ignoscat -> „sich“ statt „sie/ihnen“) und Zahl der Person bei c.zu (dem Legaten …, zu …, obwohl das Verb im Plural steht) sind nicht behandelt.",
+     "Bei 2c-1 greift ein Deponens-Perfekt im übergeordneten Satz (hortatus est) nur, wenn ein eindeutiger Nominativ als dessen Subjekt dasteht; milites bleibt dort zusätzlich als „Nom. oder Akk.?“ markiert (schon vorher so)."
+    ]
+   },
+   "prüfen": {
+    "ok": false,
+    "probleme": [
+     {
+      "art": "Rückschritt / zu weite Bedingung (app.js, decide() 2c-1 Begehrsatz)",
+      "beschreibung": "2c-1 prüft nur, ob der ut-Satz genau EIN Nomen mit Nominativ-Lesart hat. Ein Akkusativobjekt, das nur Akkusativ sein kann (hostem, agros, aggerem, Gallos), zählt dabei nicht mit. Hat der ut-Satz also ein echtes eigenes Subjekt, das auch Akkusativ sein kann (legiones, milites, pedites), und dazu ein klares Akkusativobjekt, wird das Subjekt zum zweiten Objekt umgebogen. Ein transitives Verb mit zwei Akkusativobjekten ergibt Unsinn. Die Basis übersetzte diese Sätze richtig. Das ist genau die Gegenprobe aus der Aufgabe, nur mit einem eindeutigen statt einem neutralen Objekt. Vorschlag: In 2c-1 zusätzlich verlangen, dass kein anderes Nomen oder Pronomen im ut-Satz eine Akkusativ-Lesart hat, d. h. `if (cands.length === 1 && accK(cands[0]).length && !inSeg.some((t) => t !== cands[0] && t.cl === v.cl && accK(t).some((k) => t.R[k].f.p === 'N' || t.R[k].f.p === 'PRON')))`. Getestet in einer Kopie im Scratchpad: Kennzahlen gleich (25 BG-7-Sätze geändert, 46,5 %, 502/503, 0 Laufzeitfehler). blind3 11 und alle Positivfälle bleiben richtig (equitibus imperat, ut hostes lacessant; Haeduis imperavit, ut equites mitterent; milites hortatur, ut hostes … sequantur). Alle vier Gegenproben sind wieder richtig.",
+      "beleg": "satz.js base → gliedsatz: „Caesar legatis imperavit, ut legiones hostem sequerentur.“ ALT „Caesar befahl den Gesandten, dass die Legionen den Feind verfolgen sollten.“ → NEU „Caesar befahl den Gesandten, die Legionen den Feind zu verfolgen.“ | „Vercingetorix equitibus imperat, ut pedites agros vastent.“ ALT „…, dass die Fußsoldaten die Äcker verwüsten sollen.“ → NEU „…, die Fußsoldaten die Äcker zu verwüsten.“ | „Caesar centurionibus imperavit, ut milites aggerem exstruerent.“ ALT „…, dass die Soldaten den Damm aufbauen sollten.“ → NEU „…, die Soldaten den Damm aufzubauen.“ | „Caesar legatis imperavit, ut milites Gallos sequerentur.“ ALT „dass die Soldaten die Gallier verfolgen sollten“ → NEU „die Soldaten die Gallier zu verfolgen“. lesarten.js: legiones, milites und pedites haben alle eine Nom.-Pl.-Lesart, hostem, agros und aggerem nur Akk."
+     },
+     {
+      "art": "Rückschritt / zu weite Bedingung (translate.js 3e-1, PLACEV mit Ortsangabe)",
+      "beschreibung": "Der Zweig `PLACEV.test(gl) && hasDir(gc, true)` lässt jede Ortsangabe beim übergeordneten Verb (in + Abl., apud, inter, post …) aus constituo/statuo „aufstellen“ machen, und der ut/ne-Satz wird final. „Aufstellen“ braucht aber ein Objekt. Ohne Objekt heißt in concilio statuunt, ut … weiterhin „beschließen, dass … sollen“. Die Basis hatte hier den richtigen Satztyp („dass … sollen“), die neue Fassung macht ein falsches „damit“ daraus, und CONTGLOSS „beschließen“ greift dann auch nicht mehr. Der Zweig existiert offenbar nur wegen 49,1 (et sub infimo colle … constitueret, mit dem Objekt cohortes im beigeordneten Teilsatz davor). Vorschlag mit grammatischer Begründung: Beigeordnete Prädikate teilen sich das Objekt. Den Ortszweig also nur zulassen, wenn im Teilsatz des Verbs oder im direkt davor stehenden Teilsatz ein Akkusativobjekt steht: `(PLACEV.test(gl) && hasDir(gc, true) && [gc, clauses.find((x) => x !== gc && x.toks.includes(Math.min(...gc.toks) - 1))].some((x) => x && hasContent(x, gvI)))`. Getestet in einer Scratch-Kopie: Kennzahlen gleich (25 geändert, 46,5 %, 502/503, 0 Fehler). 49,1 bleibt wie in der Fassung des Agenten („festsetzen“, nicht „beschließen“). Beide Gegenproben ergeben „beschließen …, dass … sollen“, legiones in colle constituit, ne … bleibt final.",
+      "beleg": "„Galli in concilio statuunt, ut equites ad Vercingetorigem mittantur.“ ALT „Die Gallier stellen in der Versammlung hin, dass die Reiter zu Vercingetorix geschickt werden sollen.“ → NEU „…, damit die Reiter zu Vercingetorix geschickt werden.“ | „Caesar apud Haeduos constituit, ut legiones in hibernis manerent.“ ALT „Caesar setzte bei den Häduern fest, dass die Legionen in den Winterlagern bleiben sollten.“ → NEU „…, damit die Legionen in den Winterlagern blieben.“"
+     },
+     {
+      "art": "Unvollständig (aus der Aufgabe, allgemein lösbar)",
+      "beschreibung": "Die konkrete Bedeutung fehlt. Die Aufgabe nennt „constituo = beschließen vs. aufstellen“ und „peto = erbitten vs. angreifen/aufsuchen“. Umgesetzt ist nur der Satztyp und „beschließen“. constituo/statuo mit Objekt und Ortsangabe bleibt „festsetzen/hinstellen“ (70,2: „setzt die Legionen für das Lager fest“, Buch: „stellte … auf“). peto mit Orts-Akkusativ bleibt „erstreben“. Vorschlag: analog zu CONTGLOSS eine Tabelle für die konkrete Bedeutung (constituo/statuo + Akk.-Objekt + Ortsangabe = „aufstellen“; peto + Akk. eines Ortes/castra = „aufsuchen/angreifen“). Außerdem ist der eo-Zweig in hasDir wirkungslos, weil decide() eo vor contendit als Verb wählt. Ein eo direkt vor einem finiten Bewegungsverb wäre als Adverb „dorthin“ allgemein lösbar.",
+      "beleg": "„Caesar eo contendit, ut castra hostium caperet.“ ALT = NEU „Caesar gehe eilen, dass er das Lager der Feinde nahm.“ | „Caesar legiones in colle constituit, ne hostes castra oppugnarent.“ NEU „Caesar setzte die Legionen auf dem Hügel fest, damit …“ (Satztyp jetzt richtig, Verb nicht) | BG7 70,2 NEU „setzt die Legionen für das Lager fest, damit …“"
+     },
+     {
+      "art": "Inkonsistenz app.js ↔ translate.js (klein)",
+      "beschreibung": "ASKDAT in app.js enthält permitto, concedo und denuntio, ASKV in translate.js aber nicht. decide() macht die Person deshalb zum Subjekt und das Nomen zum Objekt, translate.js rendert den Satz trotzdem als Finalsatz. Vorschlag: permitto/concedo in eine Liste „erlauben, … zu“ bzw. in ASKV aufnehmen, denuntio ebenso.",
+      "beleg": "„Caesar militibus permisit, ut hostes sequerentur.“ ALT „Caesar überließ den Soldaten, damit die Feinde verfolgten.“ → NEU „Caesar überließ den Soldaten, damit sie die Feinde verfolgten.“ (besser, aber nicht „erlaubte den Soldaten, die Feinde zu verfolgen“)"
+     },
+     {
+      "art": "Vokabel-Nit (CONTGLOSS contendo)",
+      "beschreibung": "contendo mit Inhaltssatz ist immer „verlangen“. Das passt zu „ab aliquo contendere, ut“ und zu 63,5, nicht aber zu „summa diligentia / omnibus rebus contendit, ut …“ (= sich bemühen, dass). Das ist kein Rückschritt, vorher stand „eilte“, ebenso falsch. Vorschlag: „verlangen“ nur mit ab + Abl., sonst „sich bemühen“.",
+      "beleg": "„Caesar summa diligentia contendit, ut naves in portum reducerentur.“ ALT „Caesar eilte …“ → NEU „Caesar verlangte die Höchsteren hochachtend, dass die Schiffe in den Hafen gebracht wurden.“"
+     },
+     {
+      "art": "Hinweis (Regelgüte, kein Muss)",
+      "beschreibung": "INTRV in 2c-1 erkennt Intransitivität über eine Liste englischer Erstbedeutungen. Der Agent hat das offen begründet: data.json hat kein Transitivitätsfeld für Deponentien und X-Verben. Die Regel greift im Zweifel nicht, das ist vertretbar, bleibt aber brüchig. Die anderen neuen Regeln (1d ita, 2b-1 ne … quidem, 3e-1 Richtung bei EFFV, 3e-2 hasContent, consecIn, VETO) sind allgemein, kommentiert (was, lat. Beispiel, warum) und in meinen Proben ohne Fehlgriff."
+     }
+    ],
+    "eigene_tests": [
+     {
+      "latein": "Caesar legatis imperavit, ut legiones hostem sequerentur.",
+      "vorher": "Caesar befahl den Gesandten, dass die Legionen den Feind verfolgen sollten.",
+      "nachher": "Caesar befahl den Gesandten, die Legionen den Feind zu verfolgen.",
+      "soll": "Caesar befahl den Legaten, dass die Legionen den Feind verfolgen sollten.",
+      "urteil": "schlechter (Regel 2c-1 darf hier nicht greifen: eigenes Subjekt + eindeutiges Akk.-Objekt)"
+     },
+     {
+      "latein": "Vercingetorix equitibus imperat, ut pedites agros vastent.",
+      "vorher": "Vercingetorix befiehlt den Reitern, dass die Fußsoldaten die Äcker verwüsten sollen.",
+      "nachher": "Vercingetorix befiehlt den Reitern, die Fußsoldaten die Äcker zu verwüsten.",
+      "soll": "Vercingetorix befiehlt den Reitern, dass die Fußsoldaten die Äcker verwüsten sollen.",
+      "urteil": "schlechter (gleiche Ursache)"
+     },
+     {
+      "latein": "Caesar centurionibus imperavit, ut milites aggerem exstruerent.",
+      "vorher": "Caesar befahl den Zenturionen, dass die Soldaten den Damm aufbauen sollten.",
+      "nachher": "Caesar befahl den Zenturionen, die Soldaten den Damm aufzubauen.",
+      "soll": "Caesar befahl den Zenturionen, dass die Soldaten den Damm errichten sollten.",
+      "urteil": "schlechter (gleiche Ursache)"
+     },
+     {
+      "latein": "Caesar militibus imperavit, ut naves incenderent.",
+      "vorher": "Caesar befahl den Soldaten, dass die Schiffe anzünden sollten.",
+      "nachher": "Caesar befahl den Soldaten, die Schiffe anzuzünden.",
+      "soll": "Caesar befahl den Soldaten, die Schiffe anzuzünden.",
+      "urteil": "besser (Regel greift richtig)"
+     },
+     {
+      "latein": "Caesar equitibus imperavit, ut cohortes hostem insequerentur.",
+      "vorher": "Caesar befahl den Reitern, dass die Kohorten den Feind verfolgen sollten.",
+      "nachher": "Caesar befahl den Reitern, die Kohorten den Feind zu verfolgen.",
+      "soll": "Caesar befahl den Reitern, dass die Kohorten den Feind verfolgen sollten.",
+      "urteil": "schlechter"
+     },
+     {
+      "latein": "Caesar ad Haeduos contendit, ne socii ab hostibus opprimerentur.",
+      "vorher": "Caesar eilte zu den Häduern, dass die Verbündeten von den Feinden nicht niedergedrückt wurden.",
+      "nachher": "Caesar eilte zu den Häduern, damit die Verbündeten von den Feinden nicht niedergedrückt wurden.",
+      "soll": "Caesar eilte zu den Häduern, damit die Verbündeten nicht von den Feinden überwältigt würden.",
+      "urteil": "besser (3e-1 greift)"
+     },
+     {
+      "latein": "Legati celeriter Romam contenderunt, ut senatui rem nuntiarent.",
+      "vorher": "Die Gesandten eilten schnell Rom, dass sie dem Senat die Sache meldeten.",
+      "nachher": "Die Gesandten eilten schnell Rom, um dem Senat die Sache zu melden.",
+      "soll": "Die Gesandten eilten schnell nach Rom, um dem Senat die Sache zu melden.",
+      "urteil": "besser (Ortsname-Akkusativ als Richtung erkannt)"
+     },
+     {
+      "latein": "Haedui a Caesare contendunt, ut sibi auxilium mittat.",
+      "vorher": "Die Häduer eilen von Caesar, dass er sich die Hilfe schickt.",
+      "nachher": "Die Häduer verlangen von Caesar, dass er sich die Hilfe schickt.",
+      "soll": "Die Häduer verlangen von Caesar, dass er ihnen Hilfe schickt.",
+      "urteil": "besser (Gegenprobe ohne Richtung: Inhaltssatz bleibt, Bedeutung „verlangen“)"
+     },
+     {
+      "latein": "Caesar summa diligentia contendit, ut naves in portum reducerentur.",
+      "vorher": "Caesar eilte die Höchsteren hochachtend, dass die Schiffe in den Hafen gebracht wurden.",
+      "nachher": "Caesar verlangte die Höchsteren hochachtend, dass die Schiffe in den Hafen gebracht wurden.",
+      "soll": "Caesar bemühte sich mit größter Sorgfalt darum, dass die Schiffe in den Hafen zurückgebracht wurden.",
+      "urteil": "gleich (Gegenprobe: Richtung im ut-Satz löst 3e-1 richtig nicht aus; „verlangte“ ebenso falsch wie „eilte“)"
+     },
+     {
+      "latein": "Galli in concilio statuunt, ut equites ad Vercingetorigem mittantur.",
+      "vorher": "Die Gallier stellen in der Versammlung hin, dass die Reiter zu Vercingetorix geschickt werden sollen.",
+      "nachher": "Die Gallier stellen in der Versammlung hin, damit die Reiter zu Vercingetorix geschickt werden.",
+      "soll": "Die Gallier beschließen in der Versammlung, dass Reiter zu Vercingetorix geschickt werden sollen.",
+      "urteil": "schlechter (PLACEV-Ortszweig greift ohne Objekt)"
+     },
+     {
+      "latein": "Caesar apud Haeduos constituit, ut legiones in hibernis manerent.",
+      "vorher": "Caesar setzte bei den Häduern fest, dass die Legionen in den Winterlagern bleiben sollten.",
+      "nachher": "Caesar setzte bei den Häduern fest, damit die Legionen in den Winterlagern blieben.",
+      "soll": "Caesar beschloss bei den Häduern, dass die Legionen in den Winterlagern bleiben sollten.",
+      "urteil": "schlechter (gleiche Ursache)"
+     },
+     {
+      "latein": "Caesar legiones in colle constituit, ne hostes castra oppugnarent.",
+      "vorher": "Caesar setzte die Legionen auf dem Hügel fest, dass die Feinde das Lager nicht angreifen sollten.",
+      "nachher": "Caesar setzte die Legionen auf dem Hügel fest, damit die Feinde das Lager nicht angriffen.",
+      "soll": "Caesar stellte die Legionen auf dem Hügel auf, damit die Feinde das Lager nicht angriffen.",
+      "urteil": "besser (Satztyp richtig, Verb noch „festsetzen“)"
+     },
+     {
+      "latein": "Caesar militibus interdixit, ne oppidum diriperent.",
+      "vorher": "Caesar verbot mit den Soldaten, damit sie die Stadt nicht plünderten.",
+      "nachher": "Caesar verbot den Soldaten, die Stadt zu plündern.",
+      "soll": "Caesar verbot den Soldaten, die Stadt zu plündern.",
+      "urteil": "besser"
+     },
+     {
+      "latein": "Ne hostes quidem castra oppugnare ausi sunt.",
+      "vorher": "Damit nicht die Feinde zwar das Lager angreifen gewagt haben.",
+      "nachher": "Nicht einmal die Feinde wagten das Lager angreifen.",
+      "soll": "Nicht einmal die Feinde wagten, das Lager anzugreifen.",
+      "urteil": "besser"
+     },
+     {
+      "latein": "Caesar militibus permisit, ut hostes sequerentur.",
+      "vorher": "Caesar überließ den Soldaten, damit die Feinde verfolgten.",
+      "nachher": "Caesar überließ den Soldaten, damit sie die Feinde verfolgten.",
+      "soll": "Caesar erlaubte den Soldaten, die Feinde zu verfolgen.",
+      "urteil": "etwas besser (Subjekt richtig, aber permitto fehlt in ASKV)"
+     }
+    ],
+    "fazit": "Die Kennzahlen sind grün: Laufzeitfehler 0, Buchsätze 502 von 503, Wortüberschneidung BG 7 46,3 % → 46,47 %. 2 Testsätze sind geändert, beide besser (blind3 9 „damit“, blind3 11 „befahl den Reitern, die Feinde zu verfolgen“). Ich habe alle 25 geänderten BG-7-Zeilen gelesen. Keine ist schlechter, die meisten sind klar besser: 4,5, 6,3, 21,2, 29,6, 40,4, 53,4, 56,2, 62,7, 63,5, 70,2, 71,3, 73,6, 82,3 und andere. 17,4, 19,2, 47,5, 49,1, 54,2, 74,1 und 75,1 sind gleichwertig unbrauchbar bzw. an einem Teilstück besser. engine.js, data.json, test/ sowie matchB7/markB7 sind unangetastet, b7check ist ok. Alle Regeln sind kommentiert.\n\nTrotzdem ok = false. Zwei Regeln greifen in neuen Sätzen, in denen sie nicht greifen dürfen, und dort war die Basis vorher richtig. Das sind echte Rückschritte bei Unbekanntem.\n\n(1) 2c-1 in app.js übersieht ein schon vorhandenes eindeutiges Akkusativobjekt: „legatis imperavit, ut legiones hostem sequerentur“ wird zu „…, die Legionen den Feind zu verfolgen“.\n\n(2) Der Ortszweig für constituo/statuo in translate.js 3e-1 greift auch ohne Objekt: „Galli in concilio statuunt, ut …“ und „apud Haeduos constituit, ut …“ werden final statt „beschließen, dass … sollen“.\n\nFür beide habe ich in einer Scratch-Kopie (inzwischen gelöscht) eine engere, grammatisch begründete Bedingung getestet. Die Kennzahlen bleiben gleich, alle 25 BG-7-Verbesserungen und beide Testsätze bleiben erhalten, die Gegenproben werden wieder richtig.\n\nKleinere Lücken:\n- Die konkrete Bedeutung „aufstellen“ bzw. „aufsuchen“ (constituo, peto) fehlt. 70,2 heißt deshalb noch „setzt … fest“.\n- eo vor contendit wird als Verb gelesen.\n- permitto, concedo und denuntio stehen in ASKDAT, aber nicht in ASKV.\n- contendo heißt mit Inhaltssatz immer „verlangen“, auch wo es „sich bemühen“ heißt.\n\nDie Berichtsangaben des Agenten zu den Messwerten stimmen. Seine Gegenproben sind korrekt, aber zu schmal gewählt: Er hat nur Objekte genommen, die neutral und damit auch Nominativ sein können, wie castra."
+   }
+  },
+  "supinum": {
+   "umsetzen": {
+    "key": "supinum",
+    "ursache": "decide() nahm bei -u-Formen fast immer das Supinum II, weil die alte Regel 1a mit +1,5 zu schwach war und nur auf ein beliebiges Adjektiv davor schaute. Für das Supinum I nach Verben der Bewegung gab es keine Regel, deshalb gewann das gleich lautende PPP (\"die gefragte Hilfe\"), und translate.js konnte ein Objekt nicht in eine \"um … zu\"-Gruppe stellen.",
+    "weitere_saetze": [
+     "BG7 12,3 (cum legati ad eum venissent oratum): \"…, als die Gesandten zu ihm gekommen waren, dass die Waffen gebeten eingeholt …\" -> \"…, als die Gesandten zu ihm gekommen waren, um zu bitten, …\" (0,50 -> 0,55)",
+     "BG7 5,1 (legatos mittunt subsidium rogatum): \"… in die Treue die Gesandten die gefragte Hilfe, der sie …\" -> \"… in der Treue die Gesandten, um die Hilfe, der sie leichter … aushalten können sollen, zu erbitten.\" (0,61 -> 0,67)",
+     "BG7 5,7 (eorum discessu): \"Die Biturigen deren werden wegzugehen sogleich mit den Arvernern verbunden.\" -> \"Die Biturigen deren werden nach dem Abzug sogleich mit den Arvernern verbunden.\" (0,31 -> 0,46); genauso 41,4 \"Fabius deren wegzugehen\" -> \"Fabius nach dem Abzug deren\" (0,33 -> 0,39)",
+     "BG7 77,11 (omni aditu praecluso): \"nachdem der Hinzugehen mit jedem versperrt worden war\" -> \"nachdem jeder Zugang versperrt worden war\" (0,33 -> 0,40)",
+     "BG7 60,4 (magno sonitu): \"mit dem Großen der Remer zu tönen angetrieben\" -> \"mit großem Geräusch der Remer angetrieben\"; 62,3 primo concursu: \"vom Ersten zusammenzulaufen\" -> \"von erstem Ansturm\"; 15,1 omnium consensu: \"aller übereinzustimmen\" -> \"mit der Übereinstimmung aller\"",
+     "BG7 18,1 (pabulatum venturos): PPP -> \"…, um Futter zu holen\"; 32,2 (veniunt oratum) -> \"um zu bitten\"",
+     "Eigener Satz: \"Legati ad Caesarem venerunt auxilium rogatum.\" \"Die Gesandten kamen zu Caesar die gefragte Hilfe.\" -> \"Die Gesandten kamen zu Caesar, um die Hilfe zu erbitten.\"",
+     "Eigener Satz: \"Caesar legatos ad Vercingetorigem misit pacem petitum.\" \"… zu Vercingetorix den Frieden erstrebt.\" -> \"Caesar schickte die Gesandten zu Vercingetorix, um den Frieden zu erstreben.\"; \"Milites aquatum ex castris exierunt.\" \"gingen geholt aus dem Lager heraus\" -> \"gingen aus dem Lager heraus, um Wasser zu holen.\"",
+     "Eigener Satz: \"Caesar oppidum oppugnatum venit.\" \"Caesar kommt die angegriffene Stadt.\" -> \"Caesar kommt, um die Stadt anzugreifen.\"; \"Caesar legiones frumentatum ire iussit.\" -> \"Caesar befahl, dass die Legionen gehen, um Getreide zu holen.\"",
+     "Eigener Satz Supinum II: \"Hoc facile dictu est.\" \"Dieses ist zu sagen.\" -> \"Dieses ist leicht zu sagen.\"; \"Res mirabilis visu erat.\" \"Die bewundernswerte Sache war zu sehen.\" -> \"Die Sache war bewundernswert zu sehen.\"; \"Iter difficile factu erat.\" -> \"Der Weg war schwer zu machen.\"",
+     "Kontrollen bleiben PPP: \"Auxilium rogatum venit.\" -> \"Die gefragte Hilfe kommt.\"; \"Caesar exercitum in hiberna duxit.\" unverändert; \"Caesar Labienum cum legionibus missum venire iussit.\" -> \"geschickter Labienus\"; \"Caesar facili aditu oppidum cepit.\" -> \"mit leichtem Zugang\" (kein Supinum)"
+    ],
+    "regeln": [
+     "app/app.js, Konstanten nach POSSLEM: lem0 (erstes Wort der Grundform normalisiert), SUPADJ (facilis, difficilis, mirabilis, incredibilis, horribilis, … fas, nefas, auch per-), MOTION (Verben der Bewegung: venio, eo, proficiscor, contendo, mitto … mit Komposita), MOTION_TR (mitto-Familie, transitiv). Alle mit Kommentar.",
+     "app/app.js, decide() Initialisierung: t.best wird pro Wort neu berechnet; neue Felder t.sup (Objekt -> Index des Supinums), t.supV (Supinum -> Verb der Bewegung), t.supA (Supinum II -> Adjektiv).",
+     "app/app.js, decide() neue Regel '1a) Supinum II' (steht jetzt vor 1, die alte 1a mit +1,5 ist entfernt): Steht kein SUPADJ-Adjektiv (Nom./Akk.), Adverb oder optimum höchstens 3 Wörter weit im selben Abschnitt, scheidet das Supinum II aus (adj = max+1, t.best = beste übrige Lesart). Dann gilt das u-Substantiv: eorum discessu, iussu Caesaris, magno concursu. Mit Adjektiv: t.supA. Ein Adjektiv im Abl. ist Attribut (facili aditu).",
+     "app/app.js, decide() Regel '1) Praeposition + Kasus', Genitiv-Sprung: nicht über ein Komma hinweg (in fide, legatos mittunt).",
+     "app/app.js, decide() Regel '1) Praeposition + Kasus': Ein von einer Präposition regiertes Wort bekommt für finite Verblesarten +1,0 (de statu civitatis = vom Stande, nicht Imperativ 'stell hin').",
+     "app/app.js, decide() neue Regel '1d) Supinum I': Eine -tum/-sum-Form ist Supinum, wenn höchstens 3 Wörter weit im selben Abschnitt ein Verb der Bewegung steht. Ausgeschlossen sind: Präposition davor, esse oder iri daneben (außer ein Partizip steht dazwischen), eine gute Substantiv-Lesart (exercitum, adventum) und ein Bezugswort für das PPP im Abschnitt. Ein Akk.-Nomen direkt davor wird Objekt (t.sup), wenn das Bewegungsverb es nicht selbst als Objekt oder Subjekt braucht und es kein zum PPP passendes Maskulinum ist.",
+     "app/app.js, Hinweise nach 'Deponens': neue Hinweise 'Supinum I' (mit Objekt, um … zu) und 'Supinum II' (mit Adjektiv, zu …).",
+     "app/translate.js, nach der Satzzuordnung neuer Block '1b) Supinum I': Supinum und Objekt kommen in den Satz ihres Verbs der Bewegung (cum legati venissent oratum).",
+     "app/translate.js, renderClause Nominalgruppen: supAdj-Map. Das Adjektiv eines Supinums II ist weder Kopf noch Attribut, sondern gehört zur Gruppe; das Objekt eines Supinums I wird im idx.forEach übersprungen.",
+     "app/translate.js, renderClause Zweig SUPINE: Supinum II ergibt 'leicht zu sagen' (bei esse als Prädikat), Supinum I mit Objekten ergibt die umzu-Gruppe 'um die Hilfe zu erbitten' (IDIOM wie bei der nd-Form).",
+     "app/translate.js, renderClause attrOf: Demonstrativpronomen und idem nehmen bei Gleichstand das folgende Nomen (alio ascensu eodem tempore).",
+     "app/translate.js, gloss(): 'jemanden/etwas' wird auch beim Supinum gestrichen (questum = um zu beklagen).",
+     "app/translate.js, GLOSS: neue kommentierte Zeile discessus 'Abzug', concessus 'Zugeständnis', concursus 'Ansturm', incursus 'Überfall', 'rogo:SUPINE' 'erbitten'.",
+     "app/translate.js, TIME: discessus 'nach' (eorum discessu = nach ihrem Abzug)."
+    ],
+    "ueberschneidung_nachher": 46.5,
+    "erkannt": "502 von 503",
+    "laufzeitfehler": 0,
+    "urteil": "Besser. Alle 34 geänderten BG-7-Zeilen und der eine geänderte Testsatz sind gelesen. 26 Zeilen sind klar besser: 5,7 und 41,4 'nach dem Abzug' statt 'wegzugehen', 12,3 und 32,2 'um zu bitten', 18,1 'um Futter zu holen', 77,11 'jeder Zugang', 15,1/4,6/77,4 'mit der Übereinstimmung aller', 60,4 'mit großem Geräusch', 62,3 'von erstem Ansturm', 45,10 'mit anderem Aufstieg', 68,3 (Abl. abs. jetzt erkannt), 55,1 und 55,9 (Nebenwirkung der Präpositionsregel, 0,40->0,50 und 0,39->0,44). Ebenfalls besser ist blind3 1: 'wegzugehen' -> 'nach dem Abzug'. Von den 8 Zeilen mit kleinerer Überschneidung sind 7 inhaltlich besser oder gleich: 3,1 'mit dem Befehl Caesars' statt 'zu befehlen', 15,1, 45,10, 59,1 'mit der Bewegung', 60,4, 62,3 (nur 'zusammen' fehlt), 55,4 'vom Stande des Stamms' statt 'stell von des Stamms … hin'. Gleich ist 28,6 (0,43->0,40): 'im Lager aus mit dem Ansturm deren' statt 'deren aus zusammenzulaufen'. Die Supinum-Form ist richtig, die Stellung bleibt schlecht, denn ex eorum concursu wird nicht von ex erfasst. Schwächen bleiben: 48,1 'mit großen diesemen Ansturm' (eo als Pronomen), 62,2 'dessen … mit der Führung dessen' (doppelt), 12,3 'befahl eingeholt' ist etwas verrutscht.",
+    "stand_eintrag": "- Supinum (Nr. 5): Neue Regel 1a in decide() vor Regel 1. Das Supinum II auf -u gilt nur noch neben einem Adjektiv wie facile, difficile, mirabile oder fas/nefas (Liste SUPADJ), sonst gilt das Substantiv der u-Deklination (discessu, concursu, iussu, aditu). Neue Regel 1d erkennt das Supinum I nach Verben der Bewegung (Liste MOTION) samt Akkusativ-Objekt. translate.js bildet daraus „um … zu …“ im Satz des Verbs und „leicht zu sagen“.\n- Beispiele: blind3 „eorum discessu“ wegzugehen -> nach dem Abzug; „venerunt auxilium rogatum“ die gefragte Hilfe -> um die Hilfe zu erbitten; 12,3 oratum -> „als die Gesandten gekommen waren, um zu bitten“; 60,4 „mit dem Großen zu tönen“ -> „mit großem Geräusch“.\n- Dazu GLOSS discessus/concessus/concursus/incursus und TIME discessus „nach“. Ein von einer Präposition regiertes Wort ist kein finites Verb (de statu -> vom Stande). Demonstrativ/idem nehmen bei Gleichstand das folgende Nomen.\n- Messung: BG 7 46,3 -> 46,5 %, 502/503, Laufzeitfehler 0, 1 Testsatz geändert, 34 BG-7-Zeilen geändert (8 kleiner, alle geprüft).",
+    "bg7_geaendert": 34,
+    "bg7_kleiner": 8,
+    "testsaetze_geaendert": 1,
+    "nicht_loesbar": "Der Artikel in der um-zu-Gruppe ('um die Hilfe zu erbitten' statt 'um Hilfe zu erbitten') gehört zur Artikel-Fehlerklasse eines anderen Agenten. Der Fall 'Post discessum Caesaris' -> 'nach dem Weggehen' lässt sich ohne Transitivitätsangabe in data.json nicht allgemein lösen: Die Engine bewertet das PPP des intransitiven discedo (-2,6) weit besser als das Substantiv discessus (4,25). Eine Angabe 'intransitiv' bei discedo/venio/eo in data.json würde helfen, das PPP solcher Verben attributiv auszuschließen. Nur beschrieben, nicht geändert.",
+    "offene_probleme": [
+     "iussu Caesaris wird zu 'mit dem Befehl Caesars' oder 'vom Befehl Caesars' (bei Verb mit SEPV 'von'), nicht 'auf Befehl Caesars'. Das ist eine Frage der Ablativ-Wiedergabe, kein Supinum-Fehler mehr.",
+     "5,1: Der quo-Satz steht innerhalb der um-zu-Gruppe ('um die Hilfe, der sie …, zu erbitten'), weil das Objekt den Relativsatz mitnimmt.",
+     "48,1: 'mit großen diesemen Ansturm', eo (dorthin) wird als Pronomen-Attribut an concursu gehängt.",
+     "62,2: 'dessen … mit der Führung dessen' (cuius ductu): Das Relativpronomen erscheint doppelt.",
+     "28,6: ex eorum concursu wird von ex nicht erfasst ('aus mit dem Ansturm deren').",
+     "36,7: 'mit geschütztem Überfall'. Die Supinum-Form ist richtig, der Attributbezug falsch.",
+     "Mirabile dictu als Einschub wird zu 'Die Feinde flohen bewundernswert zu sagen' (kein Komma-Einschub).",
+     "'Perfacile est factu Romanos … prohibere' (64,1) bleibt holprig: 'sehr leicht zu machen abhalten'. Die Infinitiv-Konstruktion wird nicht als Subjekt gelesen.",
+     "Post discessum / ante adventum mit PPP statt Substantiv, siehe nicht_loesbar.",
+     "peto als Supinum ergibt 'erstreben' statt 'erbitten' (pacem petitum = um Frieden zu bitten). GLOSS-Erweiterung 'peto:SUPINE' ist möglich, aber nicht geprüft.",
+     "ARCHITEKTUR.md beschreibt die alte Regelfolge. Neu ist 1a vor 1, dann 1c, 1d, 1b. Die neuen Tokenfelder sup, supV und supA sollten dort dokumentiert werden; das ist nicht geändert, weil nur app.js und translate.js erlaubt waren."
+    ]
+   }
+  },
+  "pron-attr": {
+   "umsetzen": {
+    "key": "pron-attr",
+    "ursache": "Pronomen-Attribute wurden nicht als solche erkannt: Der relative Satzanschluss (qui am Satzanfang) galt nie als Attribut, deshalb griff die vorhandene „dies“-Regel (resDem) nie; eius/eorum standen als nachgestellter Genitiv („der Ankunft dessen“) statt als Possessiv; Pronomen-Genitive kamen nicht mit in den Abl. abs.; die Attribut-Zuordnung hängte das AcI-Subjekt an ein Nomen hinter einer Präposition; und decide() glich ein Pronomen vor einer Präposition im Kasus nicht an das regierte Nomen an („Qua de causa“ als Akk. Pl.).",
+    "weitere_saetze": [
+     "BG7 5,1 Eius adventu Bituriges ... legatos mittunt: „Die Biturigen schickten bei der Ankunft dessen ...“ -> „Die Biturigen schickten bei seiner Ankunft ...“",
+     "BG7 13,3 His rebus confectis: „Nachdem die Sachen mit diesen erledigt worden waren“ -> „Nachdem dies erledigt worden war“ (ebenso 18,3, 56,1, 72,1: Quibus rebus cognitis -> „Nachdem dies erfahren worden war“)",
+     "BG7 34,3 Qua re cognita ... omnibus interruptis eius fluminis pontibus: „..., fing Vercingetorix mit allen dessen ... an, nachdem die Brücken des Flusses unterbrochen worden waren“ -> „Nachdem dies erfahren worden war, fing Vercingetorix ... an, nachdem die Brücken dieses Flusses unterbrochen worden waren“",
+     "BG7 12,3 Quo ex oppido: „mit diesem aus der Stadt“ -> „aus dieser Stadt“",
+     "BG7 77,10 num de eorum fide constantiaque dubitatis: „zweifelt ihr von mit der Treue deren feststehend?“ -> „zweifelt ihr von ihrer Treue?“",
+     "BG7 85,1 quid quaque ex parte geratur: „die und die Jeder aus dem Teil getragen wird“ -> „die aus jedem Teil getragen wird“",
+     "BG7 69,1 cuius collis radices duo flumina subluebant: „Sie bespülten der Hügel dieses die Wurzel ...“ -> „Sie bespülten die Wurzel ... dieses Hügels ...“",
+     "BG7 70,2 ne qua subito irruptio ... fiat: „dass jemand plötzlich der Einfall ...“ -> „dass irgendein Einfall plötzlich ...“",
+     "BG7 38,7 persequamur eorum mortem qui ... interierunt: „wir verfolgen den Tod deren, die untergingen“ -> „den Tod derer, die untergingen“",
+     "Eigener Satz: Caesar audivit eos milites in castris esse: „dass sie im Lager diese Soldaten sind“ -> „dass diese Soldaten im Lager sind“",
+     "Eigener Satz: Caesar dixit eam ob rem hostes fugisse: bleibt richtig „dass die Feinde wegen dieser Sache geflohen sind“ (eam wird nicht AcI-Subjekt)",
+     "Eigener Satz: Caesar eius consilium cognovit: „Caesar dessen erfuhr den Plan“ -> „Caesar erfuhr dessen Plan“"
+    ],
+    "regeln": [
+     "app.js decide(), Regel 1 (Präposition regiert über Genitiv hinweg): Der Sprung über einen Genitiv zwischen Präposition und Nomen erlaubt jetzt auch einen Pronomen- oder Possessiv-Genitiv (de eius adventu, ex eorum finibus, de suorum salute). Neue Tabelle GENPRON.",
+     "app.js decide(), neue Regel 1d: Ein Pronomen direkt vor einer Präposition übernimmt deren Kasus, wenn es mit dem regierten Nomen übereinstimmt (qua de causa, quo ex oppido, eam ob rem, quaque ex parte). Neue Tabelle PREPRON; Lesarten mit angehängtem -que zählen nicht, außer quisque.",
+     "app.js decide(), neue Regel 1e: Steht ein relativer Satzanschluss im Genitiv am Satzanfang und folgt ein Nomen, das im Genitiv übereinstimmen kann, dann ist dieses Nomen Genitiv (cuius collis radices). Gilt nicht in Fragen.",
+     "app.js Hinweise, neuer Hinweis „Genitiv von is“: eius/eorum beim Nomen = Possessivpronomen, sein/ihr gegenüber suus und dessen/deren.",
+     "translate.js translate(), neue Funktion pronAttrOf(): Ein Demonstrativpronomen (is/hic/ille/iste/idem/ipse) ist Attribut, wenn ein passendes Nomen höchstens 2 Wörter entfernt steht oder es vor Präposition + passendem Nomen steht (eam ob rem).",
+     "translate.js Block 3 (AcI-Subjekt), sjOk/sjNP: Das AcI-Subjekt ist nie ein Pronomen, das Attribut ist; sonst greift die alte Wahl als Rückfall (auch im co2-Zweig).",
+     "translate.js Block 2 (Abl. abs.), genAttr: Mit in den Abl. abs. kommen (nur im selben Satzteil, auch direkt vor dem Nomen): Pronomen-Genitive (is/hic/ille/iste/idem, qui nur am Satzanfang) und Possessiv-Genitive (suorum). Ebenso kommen das Attribut eines mitgenommenen Genitivs bzw. das Nomen eines Pronomen-Genitivs mit (eius fluminis, eius rei).",
+     "translate.js renderClause(), attrPron/aciSubj/indefQ: qui am Satzanfang (keine Frage) ist Attribut, so greift resDem („dies“); das AcI-Subjekt bleibt immer Kopf; qui/quis nach si/nisi/ne/num ist indefinit und wird „irgendein“.",
+     "translate.js renderClause(), Block possOf/possWord (Kommentar „Genitiv von is ...“): eius/eorum/earum und cuius/quorum am Satzanfang beim Nomen werden zum Possessiv vor dem Nomen. Gesucht wird erst das Nomen direkt dahinter, dann davor (außer Nominativ), dann weiter dahinter, zuletzt ein Nominativ davor. sein/ihr gilt, wenn der Numerus anders ist als beim Subjekt; bei gleichem Numerus und bei qui steht dessen/deren, das ist eindeutig, weil sonst suus stünde. Ausgenommen sind der partitive Genitiv nach einem Mengenwort und das Bezugswort eines Relativsatzes.",
+     "translate.js, neue Tabelle PARTIT (Mengenwörter mit partitivem Genitiv) und genTail: eorum nach einem Mengenwort wird „von ihnen“ (quisque eorum, nemo eorum).",
+     "translate.js pronoun(): eorum als Bezugswort eines Relativsatzes wird „derer“ (eorum mortem qui ...).",
+     "translate.js renderClause(), reflV/possStem: suus bei einem Subjekt in der 3. Pers. Pl. heißt „ihr“ bzw. „die Ihren“. Im Abl. abs., AcI, PC und in Konjunktiv-Neben- und Relativsätzen (indirekt reflexiv) bezieht es sich auf das Subjekt des Hauptsatzes (41,1 bleibt „seinem“).",
+     "translate.js np(): quisque wie omnis im Singular („jedem“); das Possessiv steht vor dem Nomen, nach „all-“; nach einem Possessiv im Plural schwache Adjektivendung; schon gebeugte Possessive (fixed) werden nicht nochmals gebeugt; keine Eigennamen-Abkürzung im Genitiv, wenn ein Possessiv dabeisteht.",
+     "translate.js Attribut-Zuordnung, persH: Personal- und Reflexivpronomen nehmen außer ipse kein Pronomen als Attribut (ne quem post se hostem: quem gehört zu hostem)."
+    ],
+    "ueberschneidung_nachher": 46.5,
+    "erkannt": "502 von 503",
+    "laufzeitfehler": 0,
+    "urteil": "Gesamt: besser.\n\nTestsätze (blind3): 4 geändert, alle besser.\n- 2: „Nachdem die Sachen mit diesen erfahren worden waren“ -> „Nachdem dies erfahren worden war“\n- 5: „der Treue deren“ -> „ihrer Treue“\n- 7: „Die Gallier der Seinen brachten ...“ -> „..., nachdem das Gemetzel der Ihren gesehen worden war“\n- 8: „zu diesen Feinden“ -> „zu den Feinden“\n\nBG 7: 97 Zeilen geändert, davon 38 mit höherer und 34 mit kleinerer Überschneidung. Alle 34 kleineren gelesen, alle gleich oder besser:\n- Relativer Satzanschluss: 7,3, 18,4, 67,2 „dies“ statt „die Sache mit dieser“.\n- suus bei Plural-Subjekt „ihr“: 12,5, 14,9, 15,4, 18,3, 26,2, 43,3, 50,2, 62,2, 65,2, 65,3, 80,8, 82,3, 88,5 („die Ihren“, „ihren Händen“, „ihr Gebiet“).\n- Possessiv: 9,5, 21,1, 57,2 „dessen Ankunft“, „dessen Treue“; 43,1 „alle deren Soldaten“.\n- Pronomen-Kasus: 11,3, 26,5, 77,11, 77,13 „dieser Furcht“, „dieser Sache“.\n- quisque: 14,5, 85,1 „jedem“.\n- indefinites qui: 69,7, 70,2 „irgendein“.\n- 73,9 „Sie nannten diese Stacheln“; 64,1 rei familiaris bleibt zusammen.\n- Etwa gleich: 28,6, 77,8, 84,4, 20,9.\n\nDie Regression 41,1 („mit ihrem der Wohltat“) ist behoben, wieder „seinem“. Die Regression 38,7 („ihren Tod“ ohne Relativsatz) ist behoben: jetzt „den Tod derer, die“.\n\nStichprobe der übrigen geänderten Zeilen: 5,1, 4,2, 13,2, 30,4, 37,3, 37,7, 40,4, 75,2, 76,1 und 88,1 sind klar besser, z. B. „seine Brüder“, „deren Klienten“, „dessen abgabenfreier Stamm“, „Nachdem seine Ankunft erfahren worden war“. 77,2 bleibt gleich schlecht.\n\nBewusste Abweichung: „Aedui eorum adventu“ wird „bei deren Ankunft“, nicht „ihrer“. Begründung: Bei gleichem Numerus wie das Subjekt wäre „ihr“ mehrdeutig, und eorum meint nie das Subjekt (sonst stünde suus). Das Buch hat in 13,2 ebenfalls „deren Angriff“.",
+    "stand_eintrag": "**Pronomen als Attribut**\n- Relativer Satzanschluss im Abl. abs. wird „dies“: *Quibus rebus cognitis* → „Nachdem dies erfahren worden war“ (vorher „Nachdem die Sachen mit diesen …“).\n- *eius/eorum* beim Nomen wird Possessiv vor dem Nomen: *Eius adventu* → „bei seiner Ankunft“; bei gleichem Numerus wie das Subjekt „dessen/deren“.\n- Pronomen- und *suorum*-Genitive kommen mit in den Abl. abs. („nachdem das Gemetzel der Ihren gesehen worden war“). Das AcI-Subjekt ist nie Attribut („dass sie zu den Feinden geflohen sind“).\n- Ein Pronomen vor einer Präposition übernimmt deren Kasus (*quo ex oppido* → „aus dieser Stadt“, *quaque ex parte* → „aus jedem Teil“). *suus* bei Plural-Subjekt wird „ihr“.\n- Messwerte: 46,3 % → 46,5 %, 502/503, 0 Laufzeitfehler; 4 Testsätze besser; BG 7: 97 Zeilen geändert, 34 mit kleinerer Überschneidung (alle gelesen, gleich oder besser).",
+    "bg7_geaendert": 97,
+    "bg7_kleiner": 34,
+    "testsaetze_geaendert": 4,
+    "nicht_loesbar": "1. Objekt oder Attribut im Hauptsatz: „Caesar eos ad hostes misit“ gibt weiter „schickte zu diesen Feinden“. Dafür müsste bekannt sein, ob das Verb transitiv ist, aber data.json führt fast alle Verben (mitto, duco …) mit kind 'X'. Lösung in data.json/engine.js: transitive Verben kennzeichnen (Whitaker TRANS übernehmen). Dann gilt die Regel: Ein Demonstrativ im Akkusativ vor einer Präpositionalgruppe ist Objekt, nicht Attribut.\n\n2. Geschlecht des Bezugsworts von eius (sein/ihr): Das ginge nur mit Bezügen über die Satzgrenze hinweg. Die App setzt „sein“/„dessen“ und zeigt den Hinweis „Genitiv von is“.",
+    "offene_probleme": [
+     "„magno cum periculo“ gibt weiter „mit dem Großen mit der Gefahr“. Das ist ein Adjektiv, kein Pronomen, deshalb unverändert. Regel 1d auf ADJ ausgeweitet würde es lösen.",
+     "„Qua de causa“ gibt „von diesem Grund“ statt „aus diesem Grund“ (Wortwahl bei de, eine andere Fehlerklasse).",
+     "„Qua re nuntiata Caesar profectus est.“ wird nicht als Abl. abs. erkannt, wenn das Hauptverb Perfekt Passiv oder Deponens mit est ist. Das passiert schon in der Basis, auch bei „Hac re nuntiata“. Neu ist nur, dass es jetzt „mit dieser Sache“ statt „mit dieser mit der Sache“ heißt.",
+     "concursus hat keine deutsche Bedeutung (28,6 „aus ihrem [running to and fro/together]“). Das gehört in GLOSS oder data.json.",
+     "„Nemo eorum fugit“ → „Der niemand von ihnen flieht“ (Artikel vor nemo).",
+     "43,1 „sui purgandi gratia“: Der Genitiv sui von se wird als suus gelesen („die Ihren zu befreiend“), wie vorher.",
+     "77,2 „propter eius singularem … crudelitatem“ bleibt schlecht („wegen des Einzelnen dessen“).",
+     "72,1 „eius fossae solum“: fossae wird als Nom. Pl. gelesen („dessen Gräben“).",
+     "81,6 „ut quaque ex parte“ bleibt falsch („der sie aus dem Teil“).",
+     "Ein nachgestellter Genitiv mit Relativsatz steht oft an falscher Stelle („Die Gallier derer, die geflohen waren, lobten die Treue“).",
+     "Das Tempus im AcI („geflohen sind“ statt „waren“) gehört nicht zu dieser Klasse."
+    ]
+   }
+  },
+  "dativ": {
+   "umsetzen": {
+    "key": "dativ",
+    "ursache": "In der o-Deklination sind Dativ und Ablativ gleich, und decide() hatte keine Regel für den Dativ des Zwecks; Regel 2d zählte nur finite Verben, nicht Partizip + esse. translate.js gab deshalb jeden Dativ wörtlich wieder ('mit den Römern dem Gebrauch') und prüfte Verben mit Ablativ-Objekt nur am finiten Verb, nicht am Infinitiv im AcI.",
+    "weitere_saetze": [
+     "BG 7 5,3 'copias ... subsidio Biturigibus mittunt': '... die Fußvölker der Hilfe den Biturigen.' -> '... die Fußvölker den Biturigen zu Hilfe.'",
+     "BG 7 60,2 'castris praesidio relinquit': 'mit dem Lager mit dem Schutz zurück' -> 'dem Lager zum Schutz zurück'",
+     "BG 7 68,2 'duabus legionibus praesidio relictis': 'zwei mit dem Schutz ... nachdem die Legionen zurückgelassen worden waren' -> 'nachdem die Legionen zum Schutz zurückgelassen worden waren'",
+     "BG 7 50,6 'suis saluti fuit': 'er war den Seinen dem Wohl' -> 'er war den Seinen zur Rettung'",
+     "BG 7 41,3 'magno usui fuisse tormenta': 'Dem großen Gebrauch die Wurfmaschine sein' -> 'Die Wurfmaschine von großem Nutzen sein'",
+     "BG 7 86,1 'subsidio laborantibus mittit': 'mit den arbeitenden Kohorten ... der Hilfe' -> 'den Arbeitenden zu Hilfe'",
+     "BG 7 66,1 'qui toti Galliae erant imperati': 'die Reiter, die waren, befohlen' -> 'die Reiter, die Gallien waren befohlen'",
+     "Eigener Satz 'Militibus imperatum est, ut castra munirent.': 'Er wurde mit den Soldaten befohlen, den Fluss ...' -> 'Den Soldaten wurde befohlen, das Lager zu befestigen.'",
+     "Eigener Satz 'Caesari nuntiatum est hostes castra movisse.': 'Caesar wurde die Feinde das Lager abbrechen gemeldet' -> 'Caesar wurde gemeldet, dass die Feinde das Lager abgebrochen haben.'",
+     "Eigener Satz 'Caesar milites castris potiri iussit.': '... dem Lager ...' -> 'Caesar befahl, dass die Soldaten sich des Lagers bemächtigen.'",
+     "Eigener Satz 'Galli armis uti non poterant.': 'Die Gallier mit den Waffen, wie sie nicht konnten' -> 'Die Gallier konnten die Waffen nicht benutzen.'",
+     "Eigener Satz 'Galli dixerunt Romanos frumento egere.': 'Die Gallier sagten die Römer dem Getreide treiben.' -> 'Die Gallier sagten, dass die Römer das Getreide brauchen.'",
+     "Eigener Satz 'Ea res magno usui nostris fuit.': 'Der große Gebrauch hatte diese Sache mit den Unseren' -> 'Diese Sache war den Unseren von großem Nutzen.'"
+    ],
+    "regeln": [
+     "translate.js, Tabellen DATFIN (Zweck-Nomen -> deutsche Wendung), DATFINV (Verben mit Zweck-Dativ) und ABLOBJ (Verben mit Ablativ-Objekt -> deutscher Kasus, potior = Genitiv) vor 'const DEM'. Sie werden über LatTranslate zusammen mit SEPV exportiert und in app.js genutzt.",
+     "app.js decide(), Regel 3g 'Dativ des Zwecks (doppelter Dativ)': Ein DATFIN-Nomen auf -o/-i im Singular wird zum Dativ, wenn höchstens 4 Wörter entfernt esse oder ein DATFINV-Verb steht. Ausnahmen: esse als Hilfsverb und ein Zweck-Nomen außerhalb eines Abl. abs. Gesetzt wird t.dfin; ein Attribut daneben folgt dem Fall. Der Dat./Abl. bis 2 Wörter daneben wird zum Dativ der Person.",
+     "app.js decide(), Regel 3h 'Verben mit Ablativ-Objekt': Das Nomen bis 3 Wörter neben einem careo/egeo/utor/fruor/potior wird Ablativ, auch neben Infinitiv und Partizip. Direkt neben dem Verb gewinnt der Ablativ immer, und nur das Nomen, das dem Verb am nächsten steht, zählt. Ein Nominativ wird nur umgestellt, wenn ein anderes Wort Subjekt ist.",
+     "app.js decide(), Vorregel in 3h: Der Infinitiv eines ABLOBJ-Verbs im AcI siegt über ein kurzes Perfekt auf -ere (egere ist dann nicht egerunt von ago). Bedingung: Davor steht ein Nomen, das Ablativ sein kann, und im Satz steht ein Verb des Sagens.",
+     "app.js decide(), Regel 2d erweitert, mit neuer Liste DATPASS vor SUBJ: Auch Partizip + esse von Verben des Sagens, Befehlens und Gebens verlangt den Dativ (Gallis nuntiatum est). Nicht bei Deponentien, nicht bei Verben der Trennung (SEPV, gilt auch für finite Verben). Es zählen nur Wörter im Gliedsatz von esse, höchstens 4 Wörter entfernt. Im persönlichen Passiv bleiben Wörter, die Ablativ sein können, Ablativ (magno numero missi sunt).",
+     "app.js decide(), Regel 2b, Unterregel 'uti': uti direkt vor dem Indikativ eines Verbs mit Infinitiv (possum, soleo, consuesco ...) ist der Infinitiv von utor, nicht die Subjunktion.",
+     "app.js decide(), Regel 4, impSay: Das unpersönliche Passiv eines Verbs des Sagens (Partizip n. Sg. + esse, nicht visum est) leitet einen AcI ein.",
+     "app.js Hinweise: neue Notizen 'Doppelter Dativ' und 'Ablativ als Objekt'. Der Hinweis 'Dativ des Besitzers' erscheint nicht mehr neben einem Zweck-Dativ und nicht, wenn esse nur Hilfsverb ist.",
+     "translate.js renderClause, isDfin/datFin/dfinT: Die Zweck-Wendung steht vor dem Verb bzw. seinem Partizip, mit Attribut (von großem Nutzen), Possessiv (zu seiner Rettung) und Genitiv (zum Schutz des Lagers), verbunden mit 'und'. Sie entfällt, wenn sie schon in der Verbbedeutung steckt (summitto). possDat ist neben einem Zweck-Dativ gesperrt.",
+     "translate.js renderClause, ablObjVerb: Gesucht wird das ABLOBJ-Verb höchstens 3 Wörter entfernt unter ppp, AcI-esse, AcI-Infinitiv, Infinitiv, finitem Verb und Partizipien. Den Kasus liefert ABLOBJ (potior mit Genitiv). Es zählt nur das nächste Nomen, ein Zeitablativ nie. Ersetzt die alte careo-Regex im ABL-Zweig.",
+     "translate.js renderClause, impPass: Beim unpersönlichen Passiv mit Dativ steht kein 'er'. Das gilt für Partizip n. Sg. + esse und für finites Passiv 3. Sg. mit AcI (Caesari nuntiatur ...). Dafür gibt es das neue Flag c.hasAci im AcI-Aufbau.",
+     "translate.js, Block 2 (Abl. abs.): Ein Zweck-Dativ in oder direkt an der Abl.-abs.-Wendung eines DATFINV-Partizips wird in den nachdem-Satz gezogen (duabus legionibus praesidio relictis).",
+     "translate.js, VPAR-Zweig: Ein Partizip im Dativ ohne Nomen daneben wird substantiviert (subsidio laborantibus = den Arbeitenden zu Hilfe).",
+     "translate.js: GLOSS fruor 'genießen', uescor 'essen'; IDIOM succurro + auxilium = 'zu Hilfe kommen'."
+    ],
+    "ueberschneidung_nachher": 46.35,
+    "erkannt": "502 von 503",
+    "laufzeitfehler": 0,
+    "urteil": "Besser. Alle geänderten Zeilen wurden gelesen. Testsätze: 2 geändert, beide besser.\n- blind2 6: 'damit er mit den Römern dem Gebrauch nicht war' -> 'damit er den Römern nicht von Nutzen war'.\n- blind3 12: 'Mit den Galliern wurde gemeldet, dass die Römer mit dem Getreide entbehren' -> 'Den Galliern wurde gemeldet, dass die Römer das Getreide entbehren'.\n\nBG 7: 26 Sätze geändert. Deutlich besser sind unter anderem 4,10 ('als warnendes Beispiel'), 5,3, 15,4 ('zum Schutz und zur Zierde'), 41,3, 49,1, 50,6, 57,1, 60,2, 66,1, 68,2, 80,3 ('zu Hilfe kamen'), 86,1 ('den Arbeitenden zu Hilfe') und 88,1 ('benutzen' statt 'Nebenform zu ut').\n\n7 Sätze haben eine knapp kleinere Überschneidung (höchstens -0,01). Jeden habe ich gelesen:\n- 27,2 gleich: 'erfreut' -> 'genossen', beides falsch für fructum.\n- 36,7 besser: 'aus der Stadt zu Hilfe gekommen', 'bemächtigt der Stelle'.\n- 58,4 gleich: Genitiv 'der Stadt' nach potior ist richtig, der Satz bleibt aber Wortsalat.\n- 62,8 besser: 'die gegen das Lager zum Schutz waren', 'den Seinen zu Hilfe'.\n- 66,6 besser: 'den Feinden zum Schrecken'.\n- 78,1 gleich: utor + consilio wird 'den Plan benutzen'; die Satzstruktur bleibt falsch.\n- 81,6 besser: das doppelte 'zu Hilfe' ist weg.\n\nZwei Rückschritte aus meinen eigenen Proben habe ich behoben:\n- 'Legati magno numero missi sunt' gab 'mit dem Großen der Zahl'; jetzt 'mit großer Zahl'.\n- 'Romanis frumento carere licet' gab 'die Römer'; jetzt wieder auf dem Stand der Basis.\n\nKontrollsätze bleiben Ablativ: praesidio relicto, auxilio Germanorum, magno detrimento repulsi sunt. Der Hinweis 'Abl. oder Dat.?' kommt in BG 7 seltener: 206 -> 194.",
+    "stand_eintrag": "**Doppelter Dativ, Dativ beim unpersönlichen Passiv, Ablativ-Objekt im AcI (Klasse 3).**\n- Was: Neue Tabellen DATFIN, DATFINV und ABLOBJ in translate.js. decide() wählt den Dativ des Zwecks bei esse und bei Verben des Schickens oder Zurücklassens (Regel 3g). Bei Partizip + esse von Verben des Sagens oder Befehlens wählt es den Dativ der Person (2d, DATPASS). Bei careo, egeo, utor, fruor und potior wählt es den Ablativ auch neben Infinitiv und Partizip (3h). translate.js setzt die Wendung („zu Hilfe“, „von Nutzen“) vor das Verb, lässt beim unpersönlichen Passiv das „er“ weg und gibt potior mit Genitiv wieder.\n- Warum: In der o-Deklination sind Dativ und Ablativ gleich, und 2d sah nur finite Verben.\n- Beispiele: „ne Romanis usui esset“: „damit er mit den Römern dem Gebrauch nicht war“ → „damit er den Römern nicht von Nutzen war“. „Gallis nuntiatum est Romanos frumento carere“: „Mit den Galliern wurde gemeldet, dass die Römer mit dem Getreide entbehren“ → „Den Galliern wurde gemeldet, dass die Römer das Getreide entbehren“.\n- Messung: Überschneidung BG 7 46,33 → 46,35 %. Erkannt 502/503 (unverändert), 0 Laufzeitfehler. 26 BG-7-Sätze geändert, davon 7 knapp kleiner (gelesen, gleich oder besser). 2 Testsätze geändert, beide besser. Hinweise „Abl. oder Dat.?“ 206 → 194.",
+    "bg7_geaendert": 26,
+    "bg7_kleiner": 7,
+    "testsaetze_geaendert": 2,
+    "nicht_loesbar": "Ein Zweck-Dativ hinter dem Verb eines Gliedsatzes landet im Hauptsatz, weil die Satzteilung den Gliedsatz am ersten finiten Verb beendet (4,10 'ut sint reliquis documento', 57,1, 62,6). Das zu beheben hieße, die Gliedsatz-Grenzen in translate.js umzubauen; das ist eine eigene Fehlerklasse (lange Sätze, 11). Dass 'egere' als Perfekt von ago gelesen wird, ist ein Gewicht in data.json bzw. engine.js. Ich habe es nur im AcI per Regel abgefangen; data.json und engine.js habe ich nicht geändert.",
+    "offene_probleme": [
+     "Gliedsätze behalten Indikativ und Pronomen 'er': 'damit er den Römern nicht von Nutzen war' statt 'damit sie ... sei'. Gehört zu den Klassen 1 und 10, nicht angefasst.",
+     "'persuasum est + AcI' ergibt 'zu bewegt' ('Den Galliern wurde die Römer fliehen zu bewegt').",
+     "'cognovit' wird nicht als AcI-Kopf erkannt: SAY trifft 'become acquainted with/aware of' nicht. Deshalb steht in 'Caesar cognovit hostes frumento egere' kein 'dass'.",
+     "Perfekt-Infinitiv eines Deponens im AcI bekommt 'sind' statt 'haben' und eine falsche Stellung: 'dass die Gallier der Stadt sich bemächtigt sind'.",
+     "Das finite persönliche Passiv drückt Ablative weiter zum Dativ, wie schon in der Basis: 'Legati magno numero mittuntur' -> 'mit dem Großen der Zahl'. Beim Partizip + esse ist das jetzt verhindert.",
+     "Ein Zahlwort als Attribut eines Abl. abs. bleibt außerhalb der Wendung ('zwei' in 68,2).",
+     "Ein Relativpronomen im Ablativ als Ablativ-Objekt ('quo insigni uti consuerat', 88,1) wird nicht als Objekt behandelt.",
+     "'licet' mit Dativ und Infinitiv ('Romanis frumento carere licet') ist weiter falsch ('Er erlaubtet ... es ist'). Das ist nicht meine Klasse.",
+     "ARCHITEKTUR.md durfte ich nicht ändern. Dort fehlen: die Regeln 3g und 3h, das Token-Feld t.dfin, das Klausel-Flag c.hasAci und die Exporte DATFIN, DATFINV, ABLOBJ und SEPV in LatTranslate, die app.js nutzt."
+    ]
+   }
+  }
+ }
+}

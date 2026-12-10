@@ -1,0 +1,120 @@
+--- a/app/translate.js
++++ b/app/translate.js
+@@ -136,7 +136,8 @@
+     if (r.f && r.f.p === 'N' && r.f.n === 'P') { const m = src.match(/\(Pl\.\)\s*([^;]+)/); if (m) src = m[1]; }
+     let s = src.replace(/\s*\([^)]*\)\s*/g, ' ').split(/;\s*/)[0].split(', ')[0].replace(/\s*…\s*/g, ' ').replace(/[?!]/g, '').replace(/\s+/g, ' ').trim();
+     if (r.f && r.f.p === 'ADJ') s = s.replace(/^(der|die|das) /, '');
+-    if (r.f && /^V/.test(r.f.p)) s = s.replace(/\b(jemanden|jemandem|jemandes|jemand|etwas|jmdn?\.?|jmdm\.|etw\.)\s+/g, '').trim();
++    // Verb, Partizip und Supinum ohne "jemanden/etwas" (questum venerunt = um zu beklagen)
++    if (r.f && /^(V|SUPINE)/.test(r.f.p)) s = s.replace(/\b(jemanden|jemandem|jemandes|jemand|etwas|jmdn?\.?|jmdm\.|etw\.)\s+/g, '').trim();
+     return s.replace(/^(der|die|das|ein|eine) (?=[A-ZÄÖÜ])/, '');
+   }
+ 
+@@ -191,6 +192,17 @@
+       k++;
+     }
+     W.forEach((t, i) => clauses[clauseOf[i]].toks.push(i));
++    // 1b) Supinum I mit Objekt gehoert in den Satz seines Verbs der Bewegung (t.supV aus app.js, Regel 1d), auch wenn es hinter
++    //     dessen Verb steht: cum legati venissent oratum = "als die Gesandten kamen, um zu bitten" (nicht im Hauptsatz)
++    W.forEach((t, i) => {
++      const r = C(t);
++      if (!r || r.f.p !== 'SUPINE' || t.supV === undefined || clauseOf[t.supV] === clauseOf[i]) return;
++      const to = clauses[clauseOf[t.supV]];
++      [i, ...W.map((u, j) => j).filter((j) => W[j].sup === i)].forEach((j) => {
++        clauses[clauseOf[j]].toks = clauses[clauseOf[j]].toks.filter((x) => x !== j);
++        clauseOf[j] = to.id; to.toks.push(j);
++      });
++    });
+ 
+     // 2) Ablativus absolutus als eigener Gliedsatz
+     W.forEach((t, i) => {
+@@ -434,11 +446,13 @@
+       const attrOf = {};
+       // Pronomen neben passendem Nomen sind Attribute (Gallis ipsis, ea ratione), sonst eigenstaendig
+       const attrPron = (r) => ['ADJECT', 'DEMONS', 'X', 'INDEF'].includes(r.kind) || /^(ipse|is|hic|ille|iste|idem)$/.test(lemOf(r));
+-      const heads = idx.filter((i) => { const r = C(W[i]); return r && (r.f.p === 'N' || (r.f.p === 'PRON' && !attrPron(r)) || (r.f.p === 'PRON' && attrPron(r) && !hasNoun(i))); });
++      // Supinum II mit seinem Adjektiv (t.supA aus app.js, Regel 1a) ist eine Gruppe, kein Attribut: hoc facile dictu est = dies ist leicht zu sagen
++      const supAdj = new Map(idx.filter((i) => { const r = C(W[i]); return r && r.f.p === 'SUPINE' && r.f.cs === 'ABL' && idx.includes(W[i].supA); }).map((i) => [W[i].supA, i]));
++      const heads = idx.filter((i) => { const r = C(W[i]); return r && !supAdj.has(i) && (r.f.p === 'N' || (r.f.p === 'PRON' && !attrPron(r)) || (r.f.p === 'PRON' && attrPron(r) && !hasNoun(i))); });
+       function hasNoun(i) { const r = C(W[i]); return idx.some((j) => j !== i && Math.abs(j - i) <= 3 && C(W[j]) && C(W[j]).f.p === 'N' && r.f.cs && agree(C(W[j]).f, r.f)); }
+       idx.forEach((i) => {
+         const r = C(W[i]);
+-        if (!r || heads.includes(i) || i === ppp || i === aciSum || i === finI || i === infI || (c.type === 'aa' && i === c.part)) return;
++        if (!r || heads.includes(i) || supAdj.has(i) || i === ppp || i === aciSum || i === finI || i === infI || (c.type === 'aa' && i === c.part)) return;
+         if (!['ADJ', 'VPAR', 'PRON', 'NUM'].includes(r.f.p) || !r.f.cs) return;
+         // esse ohne anderes Praedikat: Komparativ/Adjektiv ist Praedikatsnomen (murus altior erat)
+         if (r.f.p === 'ADJ' && r.f.cmp === 'COMP' && isPredAdjRaw(i) && ppp === null) return;
+@@ -446,12 +460,15 @@
+         const q2 = /^(omnis|totus|cunctus|ipse|solus|unus|nullus)$/.test(lemOf(r));
+         const verbBetween = (h) => W.some((u, j) => j > Math.min(h, i) && j < Math.max(h, i) && (!idx.includes(j) || (C(u) && C(u).f.p === 'V')));
+         // von einer Praeposition regiertes Wort gehoert nur zu einem Nomen derselben Praeposition (ad deliberandum)
+-        heads.forEach((h) => { const hr = C(W[h]); if (W[i].gov && !(W[h].gov && W[h].gov.i === W[i].gov.i)) return; if (hr.f.cs && agree(hr.f, r.f) && Math.abs(h - i) < bd && Math.abs(h - i) <= 4 && (q2 || !verbBetween(h))) { best = h; bd = Math.abs(h - i); } });
++        // Demonstrativpronomen und idem stehen vor ihrem Nomen: Zwischen zwei gleich weit entfernten passenden Nomen gewinnt das
++        // folgende (alio ascensu eodem tempore = über einen anderen Aufstieg zur selben Zeit)
++        const preN = !!DEM[lemOf(r)] || lemOf(r) === 'idem';
++        heads.forEach((h) => { const hr = C(W[h]); if (W[i].gov && !(W[h].gov && W[h].gov.i === W[i].gov.i)) return; if (hr.f.cs && agree(hr.f, r.f) && (Math.abs(h - i) < bd || (preN && h > i && Math.abs(h - i) === bd)) && Math.abs(h - i) <= 4 && (q2 || !verbBetween(h))) { best = h; bd = Math.abs(h - i); } });
+         if (best !== null) { (attrOf[best] = attrOf[best] || []).push(i); used.add(i); }
+       });
+       idx.forEach((i) => {
+         const r = C(W[i]);
+-        if (r && (r.f.p === 'ADJ' || (r.f.p === 'PRON' && r.kind === 'ADJECT')) && r.f.cs && !used.has(i) && !heads.includes(i) && i !== ppp && i !== aciSum && !(c.type === 'aa' && i === c.part) && !isPredAdjRaw(i)) heads.push(i);
++        if (r && (r.f.p === 'ADJ' || (r.f.p === 'PRON' && r.kind === 'ADJECT')) && r.f.cs && !used.has(i) && !heads.includes(i) && !supAdj.has(i) && i !== ppp && i !== aciSum && !(c.type === 'aa' && i === c.part) && !isPredAdjRaw(i)) heads.push(i);
+       });
+       function isPredAdjRaw(i) { const r = C(W[i]); return r && r.f.p === 'ADJ' && (fin && fin.isSum || (c.type === 'aci' && C(W[c.inf]).isSum)) && (r.f.cs === 'NOM' || (c.type === 'aci' && r.f.cs === 'ACC')); }
+       heads.sort((a, b) => a - b);
+@@ -792,6 +809,8 @@
+         if (c.type === 'aa' && (i === c.part)) return;
+         if (t.gov && W[t.gov.i] && clauseOf[t.gov.i] === c.id && t.gov.i !== i) return;   // von Praeposition erfasst
+         if (!r) { mid.push(t.w); return; }
++        // Objekt eines Supinums I (auxilium rogatum) und Adjektiv eines Supinums II (facile dictu): stehen in dessen Gruppe
++        if ((t.sup !== undefined && idx.includes(t.sup) && C(W[t.sup]) && C(W[t.sup]).f.p === 'SUPINE') || supAdj.has(i)) return;
+         if ((c.type === 'sub' || c.type === 'rel') && i === c.start && (r.f.p === 'CONJ' || r.kind === 'REL')) return;
+         const p = r.f.p, lem = lemOf(r);
+         if (p === 'PREP') {
+@@ -846,8 +865,23 @@
+         }
+         if (p === 'CONJ') { mid.push(lem === 'sed' && (mid.includes('nicht') || neg) ? ', sondern' : gloss(r)); return; }
+         if (p === 'VPAR') { mid.push(partWord(r)); return; }
+-        // Supinum: II (facile dictu) = "zu sagen", I nach Verben der Bewegung (rogatum venit) = "um zu bitten"
+-        if (p === 'SUPINE') { if (r.f.cs === 'ACC') umzu.push('um ' + zuInf(gloss(r))); else mid.push(zuInf(gloss(r))); return; }
++        // Supinum: II (facile dictu) = "zu sagen", I nach Verben der Bewegung (oratum venit) = "um zu bitten";
++        // mit Objekt (t.sup, Regel 1d in app.js) als eine Gruppe: auxilium rogatum = "um Hilfe zu erbitten", Redewendungen wie bei der nd-Form
++        if (p === 'SUPINE') {
++          if (r.f.cs !== 'ACC') {
++            // mit Adjektiv als Gruppe, bei esse als Praedikat: res mirabilis visu erat = die Sache war bewundernswert zu sehen
++            const ar = supAdj.get(W[i].supA) === i ? C(W[W[i].supA]) : null;
++            const aw = !ar ? '' : ar.f.cmp === 'COMP' ? cmpForm(gloss(ar)) : ar.f.cmp === 'SUPER' ? 'sehr ' + gloss(ar) : gloss(ar);
++            const grp = (aw ? aw + ' ' : '') + zuInf(gloss(r));
++            if (ar && fin && fin.isSum && ppp === null) preds.push(grp); else mid.push(grp);
++            return;
++          }
++          const objs = idx.filter((j) => W[j].sup === i && heads.includes(j));
++          let v = gloss(r);
++          objs.forEach((j) => { const io = (IDIOM[lem] || {})[lemOf(C(W[j]))]; if (io) v = io.replace(/^!/, ''); });
++          umzu.push(['um', ...objs.map((j) => np(j, 3)), zuInf(v)].join(' '));
++          return;
++        }
+         if (p === 'ADJ' || p === 'NUM' || p === 'PRON') { const pr = pronoun(r, CI[r.f.cs] || 0, r.f.n === 'P' ? 'P' : 'S', lem, i); mid.push(pr !== null ? pr : gloss(r)); return; }
+         if (p === 'V' && r.f.m === 'INF') { vparts.end.push(vg(r)); return; }
+         if (p === 'V') { mid.push(gloss(r)); return; }
+@@ -893,7 +927,7 @@
+   }
+   const ORD = { unus: 'erste', duo: 'zweite', tres: 'dritte', quattuor: 'vierte', quinque: 'fünfte', sex: 'sechste', septem: 'siebte', octo: 'achte', nouem: 'neunte', decem: 'zehnte' };
+   const SGPL = new Set(['Gebiet', 'Gepäck', 'Haus', 'Charakter', 'Tross', 'Reichtum']);
+-  const TIME = { dies: 'an', nox: 'in', hora: 'in', annus: 'in', tempus: 'zu', lux: 'bei', aestas: 'in', hiems: 'in', uigilia: 'in', mensis: 'in', aduentus: 'bei', ortus: 'bei', occasus: 'bei', initium: 'zu', meridies: 'an' };
++  const TIME = { dies: 'an', nox: 'in', hora: 'in', annus: 'in', tempus: 'zu', lux: 'bei', aestas: 'in', hiems: 'in', uigilia: 'in', mensis: 'in', aduentus: 'bei', discessus: 'nach', ortus: 'bei', occasus: 'bei', initium: 'zu', meridies: 'an' };
+   const contract = (t) => t.replace(/^in dem /, 'im ').replace(/^in das /, 'ins ').replace(/^zu dem /, 'zum ').replace(/^zu der /, 'zur ').replace(/^von dem /, 'vom ').replace(/^bei dem /, 'beim ').replace(/^an dem /, 'am ').replace(/^und in dem /, 'und im ');
+   const SUBST = { romanus: 'Römer', graecus: 'Grieche', gallus: 'Gallier', germanus: 'Germane', amicus: 'Freund', inimicus: 'Feind', hostilis: 'Feind', mortalis: 'Mensch', propinquus: 'Verwandter', socius: 'Verbündeter', barbarus: 'Barbar', sapiens: 'Weiser', superus: 'Gott', posterus: 'Nachkomme', maior: 'Vorfahr', princeps: 'Anführer', hibernus: 'Winterlager' };
+   // Bedeutungen, die bei Caesar besser passen als die erste Woerterbuch-Bedeutung
+@@ -901,7 +935,10 @@
+     paco: 'befrieden', procedo: 'vorrücken', produco: 'vorführen', incendo: 'anzünden', premo: 'bedrängen', deicio: 'vertreiben',
+     mercator: 'Händler', dux: 'Anführer', fortiter: 'tapfer', caesar: 'Caesar', 'princeps:N': 'Anführer', necessitas: 'Notlage', doceo: 'darlegen', careo: 'entbehren', cibus: 'Nahrung', recupero: 'zurückgewinnen', sequor: 'verfolgen', utor: 'benutzen', egeo: 'brauchen',
+     subito: 'plötzlich', undique: 'von allen Seiten', postridie: 'am nächsten Tag', expugno: 'erobern', consilium: 'Plan',
+-    ciuitas: 'Stamm', numerus: 'Zahl', collis: 'Hügel', locus: 'Stelle'
++    ciuitas: 'Stamm', numerus: 'Zahl', collis: 'Hügel', locus: 'Stelle',
++    // Substantive der u-Deklination neben dem Supinum (discessu, concursu), die im Woerterbuch nur eine englische Bedeutung haben;
++    // das Supinum I von rogo heisst mit Objekt "erbitten" (auxilium rogatum = um Hilfe zu erbitten)
++    discessus: 'Abzug', concessus: 'Zugeständnis', concursus: 'Ansturm', incursus: 'Überfall', 'rogo:SUPINE': 'erbitten'
+   };
+   // Voelker und Namen, fuer die das Woerterbuch nur eine englische Angabe hat
+   const NAMES = {

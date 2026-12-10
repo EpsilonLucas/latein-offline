@@ -1,0 +1,62 @@
+--- a/app/app.js
++++ b/app/app.js
+@@ -147,6 +147,13 @@
+   const SUBJ = { ut: 1, uti: 1, ne: 1, cum: 1, si: 1, nisi: 1, quod: 1, quia: 1, quoniam: 1, quamquam: 1, quamvis: 1, postquam: 1, ubi: 1, dum: 1, antequam: 1, priusquam: 1, donec: 1, quin: 1, quominus: 1, etsi: 1, etiamsi: 1, tametsi: 1, num: 1, an: 1, utrum: 1, cur: 1, quomodo: 1, quando: 1, unde: 1, quo: 1 };
+ 
+   const POSSLEM = /^(suus|meus|tuus|noster|vester|uester)\b/;
++  // Modalverben, die einen Infinitiv regieren (posse, velle, debere ...). Verglichen wird das erste Wort der
++  // Grundform in Normalform ("possum, posse, potui" -> possum); LatEngine.norm() allein entfernt Leerzeichen und
++  // Kommas, ein Wortgrenzen-Test auf der ganzen Grundform greift deshalb nie.
++  const MODALV = /^(possum|uolo|nolo|malo|debeo|soleo|coepi|incipio|desino)$/;
++  const lem0 = (r) => LatEngine.norm(String(r.lemma || '').split(/[,\s]/)[0]);
++  // "transitiv" im Sinne von 2c: aktives Vollverb, das ein Akkusativ-Objekt haben kann
++  const transV = (r) => !/INTRANS|TO_BEING|IMPERS/.test(r.kind || '') && r.f.vo !== 'PASSIVE' && !r.f.dep && !r.isSum;
+   // strenger als agree: "m./f." (C) passt nicht zu einem Neutrum (castra ... munientes)
+   const agreeStrict = (a, b) => a.n === b.n && (!a.g || !b.g || a.g === 'X' || b.g === 'X' || a.g === b.g || (a.g === 'C' && b.g !== 'N') || (b.g === 'C' && a.g !== 'N'));
+ 
+@@ -273,16 +280,27 @@
+       const nomK = (t) => near(t, (q) => NOMINAL.has(q.f.p) && q.f.cs === 'NOM' && q.f.n === r.f.n, 2);
+       const accK = (t) => near(t, (q) => NOMINAL.has(q.f.p) && q.f.cs === 'ACC', 1.2);
+       if (r.isSum) { inSeg.forEach((t) => nomK(t).forEach((k) => { t.adj[k] -= 0.3; })); return; }   // esse: Praedikatsnomen
+-      // Modalverb + Infinitiv Passiv (oppidum defendi poterit): das Nomen ist Subjekt
+-      if (/^(possum|uolo|nolo|malo|debeo|soleo|coepi|incipio|desino)/.test(LatEngine.norm(r.lemma)) && inSeg.some((t) => near(t, (q) => q.f.p === 'V' && q.f.m === 'INF' && q.f.vo === 'PASSIVE' && !q.f.dep, 1).length)) {
+-        const sj = inSeg.find((t) => near(t, (q) => q.f.p === 'N' && q.f.cs === 'NOM' && q.f.n === r.f.n, 1.5).length);
++      // Modalverb + Infinitiv Passiv (oppidum defendi poterit): das Nomen ist Subjekt. Ein Infinitiv Passiv hat kein
++      // Akkusativ-Objekt, also ist "oppidum" Nominativ: "die Stadt wird nicht verteidigt werden koennen", nicht "er ... die Stadt".
++      // (Die Abfrage auf das Modalverb enthielt frueher ein unsichtbares Steuerzeichen statt \b und griff nie; jetzt MODALV/lem0.)
++      if (MODALV.test(lem0(r)) && inSeg.some((t) => near(t, (q) => q.f.p === 'V' && q.f.m === 'INF' && q.f.vo === 'PASSIVE' && !q.f.dep, 1).length)) {
++        // naechstes passendes Nomen, im selben Abschnitt zuerst (picem reliquasque res, ... vix ratio iniri posset: ratio, nicht res)
++        const sj = inSeg.filter((t) => near(t, (q) => q.f.p === 'N' && q.f.cs === 'NOM' && q.f.n === r.f.n, 1.5).length)
++          .sort((a, b) => (a.seg !== v.seg) - (b.seg !== v.seg) || Math.abs(a.i - v.i) - Math.abs(b.i - v.i))[0];
+         if (sj) { near(sj, (q) => q.f.p === 'N' && q.f.cs === 'NOM' && q.f.n === r.f.n, 1.5).forEach((k) => { sj.adj[k] -= 0.6; }); sj.isSubj = v.i; return; }
+       }
+       let subj = null;
+       if (!r.f.pe || r.f.pe === '3' || r.f.pe === '0') {
+         const cands = inSeg.filter((t) => nomK(t).some((k) => t.R[k].f.p !== 'ADJ' && t.R[k].f.p !== 'VPAR'));
+         subj = cands.find((t) => !accK(t).length) || cands[0] || null;   // eindeutiger Nominativ zuerst, sonst das erste Wort
+-        const trans = !/INTRANS|TO_BEING|IMPERS/.test(r.kind || '') && r.f.vo !== 'PASSIVE' && !r.f.dep && !r.isSum && !/^(possum|uolo|nolo|malo|debeo|soleo|coepi|incipio|desino)/.test(LatEngine.norm(r.lemma));
++        // Modalverb + Infinitiv Aktiv: ob ein Objekt moeglich ist, entscheidet der Infinitiv, nicht das Modalverb
++        // (oppidum capere non potest = er kann die Stadt nicht einnehmen; id facere non potuit = er konnte dies nicht tun).
++        // Ein Neutrum wird nur dann Objekt, wenn das Woerterbuch den Infinitiv ausdruecklich als transitiv fuehrt (kind TRANS:
++        // capio, facio, defendo). Viele intransitive Verben stehen dort nur mit kind X (uenio, maneo, resisto, pugno); bei ihnen
++        // bleibt das Neutrum Subjekt: praesidium diutius resistere non potuit = die Besatzung konnte nicht laenger Widerstand
++        // leisten, auxilium uenire non potest = die Hilfe kann nicht kommen. Preis: transitive Verben mit X (mitto, teneo)
++        // gewinnen nichts (frumentum mittere non potuit bleibt "das Getreide konnte nicht schicken").
++        const trans = MODALV.test(lem0(r)) ? inSeg.some((t) => near(t, (q) => q.f.p === 'V' && q.f.m === 'INF' && transV(q) && q.kind === 'TRANS', 1).length) : transV(r);
+         if (subj && trans && accK(subj).length && nomK(subj).every((k) => subj.R[k].f.g === 'N') && !inSeg.some((t) => t !== subj && accK(t).length)) subj = null;
+         if (subj) { nomK(subj).forEach((k) => { subj.adj[k] -= 0.3; }); subj.isSubj = v.i; }
+       }
+@@ -384,8 +402,12 @@
+       });
+     }
+     // 4) AcI nach Verben des Sagens und Wahrnehmens; NcI, wenn das Verb im Passiv steht und ein Nominativ passt
+-    const heads = W.filter((t) => near(t, (r) => isFinite(r) && SAY.test(r.en), 1).length);
+     const infs = W.filter((t) => near(t, (r) => r.f.p === 'V' && r.f.m === 'INF', 1.5).length);
++    // Der AcI braucht einen Infinitiv NEBEN dem Verb des Sagens: Ein Wort ist nur Kopf, wenn ein anderes Wort Infinitiv
++    // sein kann. Oppidum defendi non potest: defendi ist auch "ich habe verteidigt" (defendo: "write for defense"),
++    // hier aber selbst der Infinitiv Passiv. Sonst gaebe es einen AcI ohne zweites Verb, oppidum wuerde Akkusativ
++    // ("er kann die Stadt nicht verteidigt werden") und die Modalregel in 2c waere ueberstimmt.
++    const heads = W.filter((t) => near(t, (r) => isFinite(r) && SAY.test(r.en), 1).length && infs.some((u) => u !== t));
+     if (heads.length && infs.length) {
+       infs.forEach((t) => near(t, (r) => r.f.p === 'V' && r.f.m === 'INF', 1.5).forEach((k) => { t.adj[k] -= 0.4; }));
+       const iseg = new Set(infs.map((t) => t.seg + '|' + (t.cl || 0)));

@@ -1,0 +1,21 @@
+// Kontrollsaetze (10.12.2026). Waren anfangs blind, wurden danach aber zum Verbessern benutzt: gelten NICHT mehr als Blindtest.
+module.exports = [
+  ['Caesar, postquam de adventu hostium certior factus est, legiones ex hibernis eduxit.', 'Nachdem Caesar über die Ankunft der Feinde benachrichtigt worden war, führte er die Legionen aus dem Winterlager.'],
+  ['Galli, cum oppidum defendere non possent, noctu fugerunt.', 'Weil die Gallier die Stadt nicht verteidigen konnten, flohen sie in der Nacht.'],
+  ['Labienus milites hortatus est, ut fortiter pugnarent.', 'Labienus ermahnte die Soldaten, tapfer zu kämpfen.'],
+  ['Exploratores nuntiaverunt hostes trans flumen castra posuisse.', 'Die Kundschafter meldeten, dass die Feinde jenseits des Flusses ein Lager aufgeschlagen hätten.'],
+  ['Oppido capto Caesar frumentum militibus dedit.', 'Nach der Einnahme der Stadt gab Caesar den Soldaten Getreide.'],
+  ['Vercingetorix equites, qui ex omnibus civitatibus convenerant, dimisit.', 'Vercingetorix entließ die Reiter, die aus allen Stämmen zusammengekommen waren.'],
+  ['Legati ad Caesarem venerunt, ut auxilium peterent.', 'Gesandte kamen zu Caesar, um Hilfe zu erbitten.'],
+  ['Hostes tanta celeritate impetum fecerunt, ut nostri arma capere non possent.', 'Die Feinde griffen mit solcher Schnelligkeit an, dass die Unseren die Waffen nicht ergreifen konnten.'],
+  ['Caesar timebat, ne Galli se Vercingetorigi adiungerent.', 'Caesar fürchtete, dass die Gallier sich Vercingetorix anschließen würden.'],
+  ['Si Romani fortius pugnavissent, Galli victi essent.', 'Wenn die Römer tapferer gekämpft hätten, wären die Gallier besiegt worden.'],
+  ['Murus altior erat quam turris.', 'Die Mauer war höher als der Turm.'],
+  ['Milites ad pugnandum parati erant.', 'Die Soldaten waren zum Kämpfen bereit.'],
+  ['Caesari nuntiatum est Haeduos a Romanis defecisse.', 'Caesar wurde gemeldet, dass die Häduer von den Römern abgefallen seien.'],
+  ['Urbs a Gallis diu oppugnata tandem capta est.', 'Die von den Galliern lange belagerte Stadt wurde schließlich eingenommen.'],
+  ['Caesar copias in colle instruxit, quod hostes appropinquabant.', 'Caesar stellte die Truppen auf dem Hügel auf, weil sich die Feinde näherten.'],
+  ['Dux militibus imperavit, ut castra munirent.', 'Der Feldherr befahl den Soldaten, das Lager zu befestigen.'],
+  ['Gallos ab Aquitanis Garumna flumen dividit.', 'Der Fluss Garonne trennt die Gallier von den Aquitaniern.'],
+  ['Romani, qui oppidum obsidebant, frumento carebant.', 'Die Römer, die die Stadt belagerten, hatten kein Getreide.'],
+];

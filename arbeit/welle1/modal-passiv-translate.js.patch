@@ -1,0 +1,83 @@
+--- a/app/translate.js
++++ b/app/translate.js
+@@ -102,6 +102,9 @@
+   }
+   // Praesens/Praeteritum aller Personen
+   function presForm(vi, i) {
++    // sein ist auch im Plural unregelmaessig (adsunt = sie sind dabei, nicht "sein dabei"); wird gebraucht, seit
++    // das Futur im si-/dum-Satz Praesens wird (dum hostes aderunt = solange die Feinde dabei sind)
++    if (vi.inf === 'sein') return AUX.sein.p[i];
+     if (i < 3) return vi.p[i];
+     const [b, s] = splitSep(vi);
+     if (i === 4) { const st = b.replace(/(e)?n$/, ''); return st + (/[dt]$/.test(st) ? 'et' : 't') + (s ? ' ' + s : ''); }
+@@ -155,6 +158,9 @@
+     quin: () => 'dass', quominus: () => 'dass', num: () => 'ob', an: () => 'ob', utrum: () => 'ob', cur: () => 'warum', quando: () => 'wann', unde: () => 'woher', quomodo: () => 'wie', simulac: () => 'sobald', simul: () => 'sobald'
+   };
+   const SAY = /\b(say|says|tell|report|announce|declare|assert|think|believe|suppose|judge|consider|know|understand|learn|perceive|see|hear|feel|notice|hope|promise|swear|deny|show|write|answer|reply|remember|pretend|claim)\b/;
++  // Bedingungs- und Temporalsaetze, in denen das lateinische Futur auf Deutsch Praesens wird und das Futur II Perfekt:
++  // nisi auxilium mittetur = wenn keine Hilfe geschickt wird; si venerint = wenn sie gekommen sind; cum venerit = wenn er gekommen ist
++  const FUTSUB = /^(si|nisi|ni|cum|ubi|simulac|simul|dum|donec|postquam|antequam|priusquam)$/;
+ 
+   // ---------- Hauptfunktion ----------
+   function translate(s) {
+@@ -665,6 +671,9 @@
+           const cert = /^(facio|fio)$/.test(lemOf(pr)) && idx.find((i) => C(W[i]) && lemOf(C(W[i])) === 'certus' && C(W[i]).f.cmp === 'COMP');
+           if (cert !== undefined && cert !== false) { v.length = 0; Object.assign(vi, verbInfo('benachrichtigen')); used.add(cert); }
+           if (c.type === 'sub' && /^(postquam|ubi|simulac|simul|cum)$/.test(c.conj) && t === 'PRES' && fin.f.m !== 'SUB') t = 'IMPF';   // nachdem ... worden war
++          // Futur II Passiv / nd-Form + Futur im Bedingungs- oder Temporalsatz (FUTSUB): deutsch Perfekt bzw. Praesens
++          // (si oppidum captum erit = wenn die Stadt eingenommen worden ist; si defendendum erit = wenn ... verteidigt werden muss)
++          if (c.type === 'sub' && FUTSUB.test(c.conj || '') && t === 'FUT' && fin.f.m === 'IND') t = 'PRES';
+           // Konjunktiv II: im Hauptsatz und im irrealen si-Satz (expugnatum esset = waere erobert worden)
+           const k2 = fin.f.m === 'SUB' && (isM || c.mode === 'irr');
+           // Erzaehlung: Perfekt Passiv / Deponens in der 3. Person als Praeteritum (wurde vertrieben, griff an)
+@@ -696,7 +705,10 @@
+       // Verbform aus Lesart
+       function verbal(r, i6, fromInf) {
+         const g = gloss(r);
+-        if (r.isSum) { const T = r.f.t; const set = T === 'IMPF' || T === 'PERF' || T === 'PLUP' ? AUX.sein.t : AUX.sein.p; vparts.fin = (r.f.m === 'SUB' && (isM || c.mode === 'irr') ? AUX.sein.k : set)[i6]; if (T === 'FUT') { vparts.fin = AUX.werden.p[i6]; vparts.end = ['sein']; } return; }
++        // Futur im Bedingungs- oder Temporalsatz (FUTSUB) wird deutsch Praesens, Futur II Perfekt: nisi auxilium mittetur =
++        // wenn keine Hilfe geschickt wird (nicht "geschickt werden wird"); si venerint = wenn sie gekommen sind
++        const futSub = !fromInf && r.f.m === 'IND' && c.type === 'sub' && FUTSUB.test(c.conj || '');
++        if (r.isSum) { const T = r.f.t; const set = T === 'IMPF' || T === 'PERF' || T === 'PLUP' ? AUX.sein.t : AUX.sein.p; vparts.fin = (r.f.m === 'SUB' && (isM || c.mode === 'irr') ? AUX.sein.k : set)[i6]; if (T === 'FUT' && !futSub) { vparts.fin = AUX.werden.p[i6]; vparts.end = ['sein']; } return; }
+         let g2 = vg(r);
+         const vl = lemOf(r);
+         const seem = vl === 'uideo' && r.f.vo === 'PASSIVE';   // videri = scheinen
+@@ -709,6 +721,7 @@
+         const pass = r.f.vo === 'PASSIVE' && !r.f.dep && !seem;
+         let T = r.f.t;
+         if (fromInf) T = T === 'PERF' ? 'PERF' : T === 'FUT' ? 'FUT' : 'PRES';
++        if (futSub && T === 'FUT') T = 'PRES';
+         const sub = r.f.m === 'SUB';
+         // Konjunktiv im Hauptsatz: Irrealis nur bei si-Satz oder Vergangenheit; sonst (indirekte Rede, Aufforderung) Indikativ
+         const mode = sub && !fromInf ? (c.mode || (isM && (clauses[0].irr || /IMPF|PLUP|PERF/.test(T)) ? 'irr' : null)) : null;
+@@ -731,6 +744,7 @@
+           if (/^(haben|sein|können|müssen|wollen|dürfen|sollen)$/.test(vi.inf) && T === 'IMPF') { set(KONJ2[vi.inf]); return; }
+           set(AUX.werden.k); vparts.end = [...pre, vi.inf]; return;
+         }
++        if (futSub && T === 'FUTP' && !pass) { set(AUX[vi.aux].p); vparts.end = [...pre, vi.pp]; return; }   // si venerint = wenn sie gekommen sind
+         if (pass) {
+           if (T === 'PRES') set(AUX.werden.p); else if (T === 'IMPF') set(AUX.werden.t);
+           else if (T === 'FUT') { set(AUX.werden.p); vparts.end = [...pre, vi.pp, 'werden']; return; }
+@@ -849,7 +863,21 @@
+         // Supinum: II (facile dictu) = "zu sagen", I nach Verben der Bewegung (rogatum venit) = "um zu bitten"
+         if (p === 'SUPINE') { if (r.f.cs === 'ACC') umzu.push('um ' + zuInf(gloss(r))); else mid.push(zuInf(gloss(r))); return; }
+         if (p === 'ADJ' || p === 'NUM' || p === 'PRON') { const pr = pronoun(r, CI[r.f.cs] || 0, r.f.n === 'P' ? 'P' : 'S', lem, i); mid.push(pr !== null ? pr : gloss(r)); return; }
+-        if (p === 'V' && r.f.m === 'INF') { vparts.end.push(vg(r)); return; }
++        // Infinitiv, der von einem Modalverb abhaengt, z. B. im AcI (oppidum defendi non posse = dass die Stadt nicht
++        // verteidigt werden kann): Infinitiv Passiv = Partizip II + "werden", wie im Hauptsatz (defendi poterit).
++        // Regierendes Verb ist im AcI dessen Hauptinfinitiv (das Modalverb des AcI), sonst das finite Verb.
++        // - Nur wenn dieses ein Modalverb ist: ohne Modalverb sind zwei Infinitive gleichrangig (arma tradi, principes produci).
++        // - Nur wenn das Modalverb selbst aktiv (oder Deponens) ist: ein passives "constitui" (aufgestellt werden) ist kein
++        //   Modalverb, sonst entstuende "werden werden" (signa inferri aciemque constitui iubebat).
++        // - Grenze: Im AcI mit Modalverb wird auch ein beigeordneter Infinitiv Passiv so behandelt, obwohl er nicht vom
++        //   Modalverb abhaengt (1,2 retineri ... neque ... uenire posse: "zurueckgehalten werden kommen kann"); das Passiv
++        //   bleibt wenigstens erkennbar, vorher stand dort das Aktiv "zurueckhalten".
++        if (p === 'V' && r.f.m === 'INF') {
++          let g = vg(r).split(' ');
++          const gov = c.type === 'aci' ? C(W[c.inf]) : fin;
++          if (r.f.vo === 'PASSIVE' && !r.f.dep && !r.isSum && r.f.t === 'PRES' && gov && MODAL.test(lemOf(gov)) && (gov.f.vo !== 'PASSIVE' || gov.f.dep)) { const iv = verbInfo(g.pop()); g = [...g, iv.pp, 'werden']; }
++          vparts.end.push(g.join(' ')); return;
++        }
+         if (p === 'V') { mid.push(gloss(r)); return; }
+         mid.push(gloss(r));
+       });

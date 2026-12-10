@@ -1,0 +1,181 @@
+--- a/app/app.js
++++ b/app/app.js
+@@ -154,13 +154,16 @@
+   function analyzeText(text) {
+     // fehlendes Leerzeichen nach dem Satzende ("legit.Si") ergaenzen, sonst verschmelzen zwei Saetze
+     const parts = text.replace(/([a-zà-ÿ][.!?;])(?=[A-ZÀ-Ö])/g, '$1 ').replace(/\s+/g, ' ').trim().split(/(?<=[.!?;])\s+/).filter(Boolean);
++    let quotes = 0;   // Anfuehrungszeichen bisher: ungerade Zahl = wir sind mitten in woertlicher Rede (fuer Regel 0 in decide)
+     return parts.map((p) => {
+       const toks = [];
+       for (const m of p.matchAll(/([A-Za-zÀ-ÖØ-öø-ÿĀ-ſ]+)|([^\sA-Za-zÀ-ÖØ-öø-ÿĀ-ſ]+)/g)) {
+         if (m[1]) { const R = readingsOf(m[1]); toks.push({ w: m[1], R, best: R.length ? R[0].sc : 0, over: null }); }
+         else toks.push({ p: m[2] });
+       }
+-      const s = { toks };
++      const q = (p.match(/["“”„«»]/g) || []).length;
++      const s = { toks, speech: quotes % 2 === 1 || q > 0 };
++      quotes += q;
+       decide(s);
+       return s;
+     });
+@@ -174,6 +177,29 @@
+     const notes = [];
+     const prov = (t) => { let b = 0; t.adj.forEach((v, k) => { if (v < t.adj[b]) b = k; }); return t.R[b]; };
+ 
++    // 0) 1./2. Person nur in direkter Rede: Caesar erzaehlt in der 3. Person. Kann ein Wort auch anders gelesen werden
++    //    (Nomen, Adjektiv, Partizip, Adverb, 3. Person), ist es im Erzaehltext keine Verbform der 1./2. Person:
++    //    obsides imperavit = er verlangte Geiseln (nicht "du belagerst"), Eo cum venisset = als er dorthin gekommen war
++    //    (nicht "ich gehe"), reliqui = die uebrigen (nicht "ich liess zurueck"), mane = morgens (nicht "bleib!").
++    //    Anzeichen fuer direkte Rede: ? ! oder Anfuehrungszeichen, inquit/ait, ein Pronomen ego/tu/nos/vos oder
++    //    meus/tuus/vester, eine eindeutige Verbform der 1./2. Person oder ein Imperativ (videtis, possum, audite).
++    //    Das Autoren-Wir im Perfekt ("ut supra demonstravimus") zaehlt nicht als Rede.
++    {
++      const pe12 = (r) => isFinite(r) && (r.f.pe === '1' || r.f.pe === '2' || r.f.m === 'IMP');
++      const authorWe = (r) => r.f.pe === '1' && r.f.n === 'P' && r.f.t === 'PERF' && r.f.m === 'IND';
++      const marker = (r) => (r.f.p === 'PRON' && /^(ego|tu|nos|uos)$/.test(LatEngine.norm(r.lemma.split(/[,\s]/)[0]))) ||
++        (r.f.p === 'ADJ' && /^(meus|tuus|uester)$/.test(LatEngine.norm(r.lemma.split(/[,\s]/)[0]))) || (pe12(r) && !authorWe(r)) || r.f.cs === 'VOC';
++      const speech = s.speech || s.toks.some((t) => t.p && /[?!"“”„«»]/.test(t.p)) || W.some((t) => {
++        if (/^(inquit|inquiunt|ait|aiunt)$/.test(LatEngine.norm(t.w))) return true;
++        const nr = t.R.filter((r) => r.sc <= t.best + 4.5);   // eindeutig: keine andere Lesart in Reichweite (wie unten)
++        return nr.length && nr.every(marker) && nr.some((r) => !(r.f.cs === 'VOC'));
++      });
++      if (!speech) W.forEach((t) => {
++        const k12 = t.R.map((r, k) => k).filter((k) => pe12(t.R[k]));
++        if (k12.length && near(t, (r) => !pe12(r), 4.5).length) k12.forEach((k) => { t.adj[k] += 5; });
++      });
++    }
++
+     // 1) Praeposition + Kasus
+     W.forEach((t, i) => {
+       near(t, (r) => r.f.p === 'PREP', 3).forEach((k) => {
+@@ -184,6 +210,9 @@
+           // Apposition mit Eigenname (ex oppido Gergovia): Geschlecht darf abweichen
+           const m = near(W[j], (r) => NOMINAL.has(r.f.p) && r.f.cs === cs && (!prevF || prevF.some((f) => agree(f, r.f) || (r.f.p === 'N' && /^[A-Z]/.test(W[j].w) && f.n === r.f.n))), 3);
+           if (!m.length) {
++            // undeklinierte Zahl zwischen Praeposition und Nomen: cum quattuor legionibus, ad sex milia passuum
++            if (!found && j + 1 < W.length && near(W[j], (r) => r.f.p === 'NUM' && r.f.cs === 'X', 1.5).length &&
++              near(W[j + 1], (r) => NOMINAL.has(r.f.p) && r.f.cs === cs, 3).length) { W[j].gov = { i, cs }; skip++; continue; }
+             // Genitiv-Attribut zwischen Praeposition und Nomen: de Caesaris adventu, ex Haeduorum finibus
+             if (!found && !skip && j + 1 < W.length && near(W[j], (r) => r.f.p === 'N' && r.f.cs === 'GEN', 1.5).length &&
+               near(W[j + 1], (r) => NOMINAL.has(r.f.p) && r.f.cs === cs, 3).length) { skip = 1; continue; }
+@@ -194,6 +223,16 @@
+           W[j].gov = { i, cs }; found = true;
+         }
+         t.adj[k] += found ? -1.5 : 0.8;
++        // Attribut vor der Praeposition: magno cum periculo, summa cum celeritate, qua de causa, eam ob rem, hoc in loco.
++        // Ein Adjektiv/Pronomen/Zahlwort direkt davor, das in Fall, Zahl und Geschlecht zum Nomen direkt dahinter passt,
++        // gehoert zu diesem Nomen und wird von der Praeposition mitregiert (sonst "mit dem Grossen mit der Gefahr").
++        // Nur beim Ablativ und bei ob (eam ob rem): vor ad/in + Akk. ist das Pronomen meist selbst Objekt (eos ad hostes).
++        const a = W[i - 1], n0 = W[i + 1];
++        if (!found || !a || (a.gov && a.gov.i !== i) || a.seg !== t.seg || !n0 || !n0.gov || n0.gov.i !== i || (cs !== 'ABL' && LatEngine.norm(t.w) !== 'ob')) return;
++        const nf = near(n0, (r) => r.f.p === 'N' && r.f.cs === cs, 3).map((q) => n0.R[q].f);
++        const attrLike = (r) => ['ADJ', 'NUM'].includes(r.f.p) || (r.f.p === 'PRON' && (/ADJECT|DEMONS|INDEF|REL|^X$/.test(r.kind || '') || /^(is|hic|ille|iste|idem|ipse)\b/.test(r.lemma)));
++        const ak = near(a, (r) => attrLike(r) && r.f.cs === cs && nf.some((f) => agreeStrict(r.f, f)), 1.5);
++        if (ak.length) { ak.forEach((q) => { a.adj[q] -= 1.2; }); a.gov = { i, cs }; }
+       });
+     });
+     // 1a) Supinum II (-u) steht nur nach Adjektiven wie facile, mirabile (facile dictu); sonst eher Substantiv (adventu = Ankunft)
+@@ -274,7 +313,7 @@
+       const accK = (t) => near(t, (q) => NOMINAL.has(q.f.p) && q.f.cs === 'ACC', 1.2);
+       if (r.isSum) { inSeg.forEach((t) => nomK(t).forEach((k) => { t.adj[k] -= 0.3; })); return; }   // esse: Praedikatsnomen
+       // Modalverb + Infinitiv Passiv (oppidum defendi poterit): das Nomen ist Subjekt
+-      if (/^(possum|uolo|nolo|malo|debeo|soleo|coepi|incipio|desino)/.test(LatEngine.norm(r.lemma)) && inSeg.some((t) => near(t, (q) => q.f.p === 'V' && q.f.m === 'INF' && q.f.vo === 'PASSIVE' && !q.f.dep, 1).length)) {
++      if (/^(possum|uolo|nolo|malo|debeo|soleo|coepi|incipio|desino)b/.test(LatEngine.norm(r.lemma)) && inSeg.some((t) => near(t, (q) => q.f.p === 'V' && q.f.m === 'INF' && q.f.vo === 'PASSIVE' && !q.f.dep, 1).length)) {
+         const sj = inSeg.find((t) => near(t, (q) => q.f.p === 'N' && q.f.cs === 'NOM' && q.f.n === r.f.n, 1.5).length);
+         if (sj) { near(sj, (q) => q.f.p === 'N' && q.f.cs === 'NOM' && q.f.n === r.f.n, 1.5).forEach((k) => { sj.adj[k] -= 0.6; }); sj.isSubj = v.i; return; }
+       }
+@@ -282,7 +321,7 @@
+       if (!r.f.pe || r.f.pe === '3' || r.f.pe === '0') {
+         const cands = inSeg.filter((t) => nomK(t).some((k) => t.R[k].f.p !== 'ADJ' && t.R[k].f.p !== 'VPAR'));
+         subj = cands.find((t) => !accK(t).length) || cands[0] || null;   // eindeutiger Nominativ zuerst, sonst das erste Wort
+-        const trans = !/INTRANS|TO_BEING|IMPERS/.test(r.kind || '') && r.f.vo !== 'PASSIVE' && !r.f.dep && !r.isSum && !/^(possum|uolo|nolo|malo|debeo|soleo|coepi|incipio|desino)/.test(LatEngine.norm(r.lemma));
++        const trans = !/INTRANS|TO_BEING|IMPERS/.test(r.kind || '') && r.f.vo !== 'PASSIVE' && !r.f.dep && !r.isSum && !/^(possum|uolo|nolo|malo|debeo|soleo|coepi|incipio|desino)b/.test(LatEngine.norm(r.lemma));
+         if (subj && trans && accK(subj).length && nomK(subj).every((k) => subj.R[k].f.g === 'N') && !inSeg.some((t) => t !== subj && accK(t).length)) subj = null;
+         if (subj) { nomK(subj).forEach((k) => { subj.adj[k] -= 0.3; }); subj.isSubj = v.i; }
+       }
+@@ -319,6 +358,17 @@
+       const hasHead = W.some((u) => u !== t && u.seg === t.seg && Math.abs(u.i - t.i) <= 3 && (!u.gov || Math.abs(u.i - t.i) <= 1) && (() => { const q = prov(u); return q && (q.f.p === 'N' || q.f.p === 'PRON') && q.f.cs === a.f.cs && agree(q.f, a.f); })());
+       if (!hasHead) nk.forEach((k) => { t.adj[k] -= 0.8; });
+     });
++    // 2f) Pronomen im Ablativ ohne Bezugswort, das auch Adverb ist -> Adverb: Eo cum venisset = als er dorthin gekommen
++    //     war, eo praemiserat = hatte dorthin vorausgeschickt; aber eo die, eo loco, ab eo bleiben Pronomen.
++    //     Grund: allein stehendes eo ist bei Caesar fast immer Ortsadverb (dorthin) oder "umso" vor einem Komparativ.
++    W.forEach((t) => {
++      const a = prov(t);
++      if (!a || a.f.p !== 'PRON' || a.f.cs !== 'ABL' || /REL|INTERR/.test(a.kind || '') || t.gov) return;
++      const ak = near(t, (q) => q.f.p === 'ADV', 3.5);
++      if (!ak.length) return;
++      const hasHead = W.some((u) => u !== t && u.seg === t.seg && Math.abs(u.i - t.i) <= 2 && near(u, (q) => q.f.p === 'N' && q.f.cs === 'ABL' && agree(q.f, a.f), 1.5).length);
++      if (!hasHead) { const mn = Math.min(...t.adj); ak.forEach((k) => { t.adj[k] = Math.min(t.adj[k], mn - 0.2); }); }
++    });
+     // 3) Ablativus absolutus (nicht, wenn das Partizip mit esse eine Passivform bildet)
+     const sumSeg = new Set(W.filter((t) => { const r = prov(t); return r && r.isSum && (isFinite(r) || r.f.m === 'INF'); }).map((t) => t.seg));
+     W.forEach((t, i) => {
+@@ -374,7 +424,15 @@
+     // 3e) causa/gratia nach Genitiv: Ablativ ("wegen", "um ... willen", mit nd-Form "um ... zu")
+     W.forEach((t, i) => {
+       const ak = near(t, (r) => r.f.p === 'N' && r.f.cs === 'ABL' && /^(causa|gratia)\b/.test(r.lemma), 2.5);
+-      if (ak.length && W.slice(Math.max(0, i - 3), i).some((u) => near(u, (q) => NOMINAL.has(q.f.p) && q.f.cs === 'GEN', 1).length)) ak.forEach((k) => { t.adj[k] -= 1.0; });
++      if (ak.length && W.slice(Math.max(0, i - 3), i).some((u) => near(u, (q) => NOMINAL.has(q.f.p) && q.f.cs === 'GEN', 1).length)) {
++        ak.forEach((k) => { t.adj[k] -= 1.0; });
++        // die Woerter direkt davor sind dann Genitiv, nicht Dativ (rei frumentariae causa, huius rei causa); noetig fuer Regel 5
++        for (let j = i - 1; j >= 0 && W[j].seg === t.seg && !W[j].gov; j--) {
++          const gk = near(W[j], (q) => NOMINAL.has(q.f.p) && q.f.p !== 'VPAR' && q.f.cs === 'GEN', 1);
++          if (!gk.length) break;
++          gk.forEach((k) => { W[j].adj[k] -= 0.6; });
++        }
++      }
+     });
+     // 3f) heri, nuper, pridie ... -> Perfekt statt gleich lautendem Praesens (legit, venit)
+     if (W.some((t) => /^(heri|nuper|pridie|antea|olim)$/.test(LatEngine.norm(t.w)))) {
+@@ -402,6 +460,50 @@
+         near(t, (r) => (r.f.p === 'N' || r.f.p === 'PRON') && r.f.cs === 'ACC', 1.5).forEach((k) => { t.adj[k] -= 0.6; });
+       });
+     }
++    // 5) Kongruenz nach der Fallentscheidung: Ein Adjektiv, Zahlwort oder attributives Pronomen direkt neben einem Nomen
++    //    stimmt mit ihm in Fall, Zahl und Geschlecht ueberein.
++    //    a) Das Attribut folgt dem Nomen: hat es eine Lesart, die zur gewaehlten Lesart des Nomens passt, bekommt es diese.
++    //       castra nostra oppugnare = unser Lager (Akk. wie castra, nicht Nom.), reliquis civitatibus imperavit = den
++    //       uebrigen Staemmen (Dat. wie civitatibus, nicht Abl.). Eine Nomen-Lesart des Attributs verliert gegen eine
++    //       passende Adjektiv-/Zahlwort-Lesart im selben Fall (decima = Zehnt -> decimus); Eigennamen bleiben Nomen.
++    //    b) Das Nomen folgt dem Attribut nur, wenn das Attribut ein Pronomen oder pronominales Adjektiv mit eindeutigem
++    //       Fall ist (huic rei = dieser Sache: Dat.; totius Galliae = ganz Galliens: Gen.; eodem iugo: Abl.) und das
++    //       Nomen nicht durch Praeposition oder Abl. abs. festliegt. Possessiva und reliquus/omnis (suos = die Seinen,
++    //       reliquas = die uebrigen) stehen oft allein und ziehen das Nomen nicht um.
++    //    Grund: Regel 1b wirkt vor der Fallentscheidung; erst nach 2c (Subjekt/Objekt), 2d (Dativ) und 4 (AcI) steht der Fall
++    //    des Nomens fest. Passt die gewaehlte Form schon zu einem Nomen in der Naehe (Praedikatsnomen, Apposition,
++    //    scrobes tres in altitudinem pedes), bleibt sie. eius/eorum (Gen. von is) sind Possessiv, kein Attribut.
++    {
++      const attrR = (r) => ['ADJ', 'NUM'].includes(r.f.p) || (r.f.p === 'PRON' && r.f.cs !== 'GEN' && (/ADJECT|DEMONS|INDEF|^X$/.test(r.kind || '') || /^(is|hic|ille|iste|idem|ipse)\b/.test(r.lemma))) ||
++        (r.f.p === 'PRON' && r.f.cs === 'GEN' && /^(hic|ille|iste|idem|ipse)\b/.test(r.lemma));
++      const pull = (r) => (r.f.p === 'PRON' && /^(is|hic|ille|iste|idem|ipse)\b/.test(r.lemma)) || /^(totus|solus|unus|nullus|ullus|alius|uter|neuter)\b/.test(r.lemma);
++      const fits = (r, n) => r.f.cs === n.f.cs && agreeStrict(r.f, n.f);
++      const isN = (u) => { const n = prov(u); return n && n.f.p === 'N' && n.f.cs && n.f.cs !== 'X'; };
++      W.forEach((t, i) => {
++        const a = prov(t);
++        if (!a || !a.f.cs || t.aa !== undefined) return;
++        const asN = a.f.p === 'N';
++        if (!attrR(a) && !(asN && !/^[A-Z]/.test(t.w))) return;
++        const nbs = [i + 1, i - 1].map((j) => W[j]).filter((u) => u && u.seg === t.seg && isN(u) && (u.gov ? !!t.gov && t.gov.i === u.gov.i : !t.gov));
++        if (!nbs.length) return;
++        if (attrR(a) && W.some((u) => u !== t && u.seg === t.seg && Math.abs(u.i - i) <= 3 && isN(u) && fits(a, prov(u)))) return;
++        // a) Attribut folgt dem Nomen
++        const ks = near(t, (r) => attrR(r) && (!asN || r.f.cs === a.f.cs) && nbs.some((u) => fits(r, prov(u))), 1.5);
++        if (ks.length) {
++          const kb = ks.reduce((b, k) => (t.adj[k] < t.adj[b] ? k : b), ks[0]);
++          t.adj[kb] = Math.min(...t.adj) - 0.1;
++          return;
++        }
++        // b) Nomen folgt einem Pronomen mit eindeutigem Fall
++        if (asN || !pull(a) || new Set(near(t, attrR, 1.5).map((k) => t.R[k].f.cs)).size !== 1) return;
++        for (const u of nbs) {
++          if (u.gov || W.some((x) => x.aa === u.i)) continue;
++          const n = prov(u);
++          const kn = near(u, (q) => q.f.p === 'N' && q.lemma === n.lemma && fits(a, q), 1.5);
++          if (kn.length) { u.adj[kn[0]] = Math.min(...u.adj) - 0.1; return; }
++        }
++      });
++    }
+ 
+     // Auswahl
+     W.forEach((t) => {

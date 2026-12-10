@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Latein offline</title>
+<meta name="claude:search" content="Eine Latein-Übersetzungshilfe, die nach dem ersten Laden ohne Internet im Handy-Browser läuft. Man tippt einen lateinischen Satz ein und sieht unter jedem Wort Grundform, deutsche Bedeutung und grammatische Bestimmung, dazu Hinweise auf AcI, Ablativus absolutus und Gliedsätze. Ein zweiter Bereich sucht vom Deutschen ins Lateinische. Ähnlich einem Schulwörterbuch mit Formenbestimmung, als installierbare Web-App.">
+<meta name="description" content="Latein-Übersetzungshilfe ohne Internet: Formen bestimmen, deutsche Bedeutungen, Satzbau-Hinweise.">
+<meta name="theme-color" content="#8f2a1f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Latein">
+<style>
+/* VOICE: ruhiges Lernwerkzeug, klar und genau wie ein gutes Schulwörterbuch
+   IDEA: Interlinear-Glosse – lateinischer Text, darunter in feiner Schrift die Bedeutung, wie in einer kommentierten Handschrift
+   PICTURE: die Interlinear-Zeile selbst; Prädikate mit ockerfarbener Unterstreichung, rote Kopfleiste wie ein pompejanisches Wandfeld
+   COLOUR and TYPE: Weiß, pompejanisches Rot als Fläche, Schwarz, Ocker als Akzent; Latein in Serifenschrift, Deutsch in Systemschrift
+   LAYOUT: eine Spalte, Eingabe oben, Ergebnis direkt darunter; Details als Blatt von unten */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#141010);--ink:light-dark(#1d1716,#f2ebe8);--muted:light-dark(#6d605b,#b4a6a0);
+  --red:light-dark(#8f2a1f,#7a231a);--red-ink:#fff6f2;--line:light-dark(#e7dedb,#3a2f2c);--card:light-dark(#faf6f5,#1d1716);
+  --ochre:light-dark(#c98a00,#f0b429);--ochre-bg:light-dark(#fff3d1,#3a2c0a);--link:light-dark(#8f2a1f,#ff9d8f);--warn:light-dark(#a3361f,#ff8c73)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
+.serif{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif}
+header.top{background:var(--red);color:var(--red-ink);padding:calc(env(safe-area-inset-top) + 14px) max(5vw,16px) 0}
+.brand{display:flex;align-items:center;gap:12px;max-width:900px;margin:0 auto}
+.brand svg{flex:none;width:40px;height:40px}
+.brand h1{margin:0;font-size:clamp(26px,6vw,36px);line-height:1.05;letter-spacing:.01em;font-weight:700}
+.brand .sub{font-size:13px;opacity:.85;margin-top:2px}
+#status{display:inline-block;margin-top:8px;font-size:13px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.14);white-space:nowrap}
+#status.ok{background:rgba(255,255,255,.22)}
+nav.tabs{display:flex;gap:4px;max-width:900px;margin:14px auto 0;overflow-x:auto}
+nav.tabs button{flex:none;font:inherit;font-size:15px;color:var(--red-ink);background:transparent;border:0;padding:10px 14px 12px;border-radius:10px 10px 0 0;cursor:pointer;min-height:44px;opacity:.85}
+@media (max-width:480px){nav.tabs button{flex:1 1 0;min-width:0;white-space:normal;line-height:1.2;font-size:14px;padding:8px 6px 10px;text-align:center}}
+nav.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1;font-weight:600}
+main{max-width:900px;margin:0 auto;padding:18px max(5vw,16px) calc(40px + env(safe-area-inset-bottom))}
+label.big{display:block;font-weight:600;margin:4px 0 6px}
+textarea,input[type=search]{width:100%;font:inherit;font-size:18px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
+textarea{min-height:110px;resize:vertical;font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;line-height:1.45}
+textarea:focus,input:focus{outline:3px solid color-mix(in srgb,var(--red) 35%,transparent);border-color:var(--red)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.c7h{font-size:22px;margin:4px 0 6px}
+.c7nav{flex-wrap:nowrap;align-items:center}
+.c7nav select{flex:1;min-width:0;font:inherit;font-size:16px;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:0 10px}
+.c7hide{display:flex;gap:8px;align-items:center;font-size:15px;margin:8px 0 2px;color:var(--muted)}
+.c7hide input{width:20px;height:20px}
+.c7s{border-top:1px solid var(--line);padding:14px 0 10px}
+.c7la{font-size:18px;line-height:1.5}
+.c7la sup{color:var(--muted);font-size:12px;margin-right:5px}
+.c7de{margin-top:6px;font-size:16.5px;line-height:1.5;background:light-dark(#fbf3e2,#2e2619);border-radius:10px;padding:8px 12px}
+.covered .c7de:not(.shown){color:transparent;text-shadow:0 0 9px var(--muted);cursor:pointer;user-select:none}
+button.b.sm{min-height:38px;font-size:14px;padding:0 12px;margin-top:8px}
+.draft.ref{background:light-dark(#e5efe2,#1e291c)}
+.draft.ref.dup{font-size:14px;padding:8px 12px}
+button.b{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.b.primary{background:var(--red);border-color:var(--red);color:var(--red-ink);font-weight:600}
+button:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
+.note{font-size:13px;color:var(--muted)}
+.empty{color:var(--muted);padding:18px 0}
+article.sent{border-top:1px solid var(--line);padding:18px 0 10px}
+article.sent:first-child{border-top:0}
+.inter{display:flex;flex-wrap:wrap;gap:12px 8px;align-items:flex-start}
+.tok{display:flex;flex-direction:column;align-items:flex-start;text-align:left;font:inherit;color:inherit;background:transparent;border:0;border-radius:8px;padding:4px 6px;cursor:pointer;max-width:13em}
+.tok:hover{background:var(--card)}
+.tok .la{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:21px;font-weight:600;line-height:1.2}
+.tok .de{font-size:14.5px;line-height:1.25;margin-top:2px}
+.tok .de.en{font-style:italic;color:var(--muted)}
+.tok .gr{font-size:12.5px;color:var(--muted);line-height:1.2;margin-top:2px}
+.tok .more{font-size:12px;color:var(--link);margin-top:2px}
+.tok.pred .la{text-decoration:underline;text-decoration-color:var(--ochre);text-decoration-thickness:4px;text-underline-offset:5px}
+.tok.pred .gr{color:var(--ink)}
+.tok.unk .la{color:var(--warn);text-decoration:underline dotted}
+.tok.sel{background:var(--ochre-bg)}
+.punct{font-family:Georgia,serif;font-size:21px;font-weight:600;padding:4px 0;margin-left:-6px}
+.draft{margin:0 0 14px;padding:12px 14px;border-radius:12px;background:light-dark(#fbf3e2,#2e2619);font-size:18px;line-height:1.45}
+.draft span{display:block;font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--muted);margin-bottom:2px}
+.draft span.unsure{margin:8px 0 0;font-size:14px;font-weight:400;letter-spacing:0;color:var(--ink)}
+.draft span.unsure b{color:var(--warn)}
+ul.hints{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+ul.hints li{background:var(--card);border-left:4px solid var(--ochre);border-radius:6px;padding:9px 12px;font-size:15px}
+ul.hints b{font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin:16px 0 0}
+.legend i{display:inline-block;width:22px;height:4px;background:var(--ochre);vertical-align:middle;margin-right:6px;border-radius:2px}
+.res{border-top:1px solid var(--line);padding:12px 0}
+.lem{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:19px;font-weight:700}
+.pos{font-size:12.5px;color:var(--muted);margin-left:6px;font-family:system-ui,sans-serif;font-weight:400}
+.mean{margin-top:2px}
+.en{font-size:13.5px;color:var(--muted);margin-top:2px}
+ul.forms{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+ul.forms button{width:100%;text-align:left;font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;min-height:44px;cursor:pointer}
+ul.forms button[aria-pressed=true]{border-color:var(--ochre);background:var(--ochre-bg);font-weight:600}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-left:6px;color:var(--muted)}
+.sheet{position:fixed;inset:auto 0 0 0;max-height:78vh;overflow:auto;background:var(--bg);border-top:3px solid var(--red);border-radius:16px 16px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.25);padding:14px max(5vw,16px) calc(24px + env(safe-area-inset-bottom));z-index:10}
+.sheet .in{max-width:900px;margin:0 auto}
+.sheet-h{display:flex;align-items:center;gap:10px;position:sticky;top:-14px;background:var(--bg);padding:6px 0 8px}
+.sheet-h h2{margin:0;font-size:24px;line-height:1.1}
+.sheet-h button{margin-left:auto}
+#shade{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:9}
+section.info h2{font-size:22px;margin:22px 0 6px}
+section.info h2:first-child{margin-top:4px}
+section.info ol,section.info ul{padding-left:1.3em}
+section.info li{margin:4px 0}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.step{background:var(--card);border-radius:12px;padding:12px 14px}
+.step h3{margin:0 0 4px;font-size:17px}
+a{color:var(--link)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;z-index:20}
+@media (min-width:700px){.sheet{left:auto;right:max(2vw,16px);bottom:16px;width:min(520px,94vw);max-height:84vh;border-radius:16px;border:1px solid var(--line);border-top:3px solid var(--red)}}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="5" width="34" height="30" rx="4" fill="#5e1a12"/><rect x="6.5" y="8.5" width="27" height="23" rx="2" fill="#c98a00"/><path d="M11 14h18M11 19h14M11 24h17" stroke="#5e1a12" stroke-width="2.2" stroke-linecap="round"/><path d="M27 31 35 9" stroke="#fff6f2" stroke-width="2.4" stroke-linecap="round"/></svg>
+    <div><h1 class="serif">Latein offline</h1><div class="sub">Formen bestimmen · Bedeutungen · Satzbau – ohne Internet</div><span id="status" role="status">Lädt …</span></div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="tab-text" aria-selected="true" aria-controls="p-text">Latein → Deutsch</button>
+    <button role="tab" id="tab-c7" aria-selected="false" aria-controls="p-c7">Caesar Buch 7</button>
+    <button role="tab" id="tab-de" aria-selected="false" aria-controls="p-de">Deutsch → Latein</button>
+    <button role="tab" id="tab-info" aria-selected="false" aria-controls="p-info">Hilfe &amp; App</button>
+  </nav>
+</header>
+<main>
+  <section id="p-text" role="tabpanel" aria-labelledby="tab-text">
+    <label class="big" for="in">Lateinischer Text</label>
+    <textarea id="in" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="z. B. Gallia est omnis divisa in partes tres."></textarea>
+    <div class="row">
+      <button class="b primary" id="go">Analysieren</button>
+      <button class="b" id="ex">Beispiel</button>
+      <button class="b" id="copy">Ergebnis kopieren</button>
+      <button class="b" id="clr">Leeren</button>
+    </div>
+    <p class="note">Tippe auf ein Wort, um alle möglichen Bestimmungen zu sehen und die richtige auszuwählen.</p>
+    <div id="out"></div>
+  </section>
+  <section id="p-c7" role="tabpanel" aria-labelledby="tab-c7" hidden>
+    <h2 class="serif c7h">Caesar, <i>De bello Gallico</i>, Buch 7</h2>
+    <div class="row c7nav">
+      <button class="b" id="c7prev" aria-label="Voriges Kapitel">‹</button>
+      <select id="c7sel" aria-label="Kapitel wählen"></select>
+      <button class="b" id="c7next" aria-label="Nächstes Kapitel">›</button>
+    </div>
+    <label class="c7hide"><input type="checkbox" id="c7cover"> Deutsch verdecken (selbst übersetzen, Tippen deckt auf)</label>
+    <div id="c7out"><p class="empty">Lädt …</p></div>
+    <p class="note">Lateinischer Text: The Latin Library (gemeinfrei). Deutsche Übersetzung: für diese App mit KI (Claude) erstellt, eng am Text, nicht von Fachleuten geprüft. Bei Zweifeln „Wörter analysieren“ nutzen.</p>
+  </section>
+  <section id="p-de" role="tabpanel" aria-labelledby="tab-de" hidden>
+    <label class="big" for="q">Deutsches Wort</label>
+    <input type="search" id="q" placeholder="z. B. Krieg, sagen, schnell" autocomplete="off" enterkeyhint="search">
+    <p class="note">Sucht in den deutschen Bedeutungen. Häufige, klassische Wörter stehen oben.</p>
+    <div id="de-out"></div>
+  </section>
+  <section id="p-info" class="info" role="tabpanel" aria-labelledby="tab-info" hidden>
+    <h2 class="serif">Auf dem Handy installieren</h2>
+    <p>Öffne diese Seite einmal mit Internet. Sobald oben „Offline bereit“ steht, ist alles gespeichert. Danach funktioniert die App auch im Flugmodus.</p>
+    <div class="steps">
+      <div class="step"><h3>iPhone / iPad (Safari)</h3><ol><li>Unten auf <b>Teilen</b> tippen (Quadrat mit Pfeil).</li><li><b>Zum Home-Bildschirm</b> wählen.</li><li>Ab jetzt über das neue Symbol öffnen.</li></ol></div>
+      <div class="step"><h3>Android (Chrome)</h3><ol><li>Oben rechts auf <b>⋮</b> tippen.</li><li><b>App installieren</b> oder <b>Zum Startbildschirm hinzufügen</b>.</li><li>Ab jetzt über das neue Symbol öffnen.</li></ol><button class="b primary" id="install" hidden>Jetzt installieren</button></div>
+    </div>
+    <h2 class="serif">So liest du das Ergebnis</h2>
+    <ul>
+      <li>Unter jedem Wort stehen die <b>deutsche Bedeutung</b> und die <b>Bestimmung</b> (z. B. „Akk. Sg. f.“). Kursiv und grau heißt: Es gibt nur eine englische Bedeutung.</li>
+      <li><b>Ocker unterstrichen</b> = Prädikat (gebeugtes Verb). Beginne damit beim Übersetzen.</li>
+      <li>„+2“ heißt: Das Wort kann noch anderes sein. Tippe darauf und wähle die passende Form, dann passen sich die Hinweise an.</li>
+      <li>Die <b>Hinweise</b> unter dem Satz zeigen typische Konstruktionen wie AcI, Ablativus absolutus, Partizipien, ut-/cum-Sätze und Passivformen.</li>
+    </ul>
+    <h2 class="serif">Ehrlich gesagt: die Grenzen</h2>
+    <ul>
+      <li>Die <b>Rohübersetzung</b> wird nach festen Regeln zusammengesetzt. Bei kurzen, einfachen Sätzen ist sie oft brauchbar, bei langen Sätzen (wie bei Caesar) meist holprig oder falsch. Nimm sie als Entwurf und prüfe sie mit der Wort-Analyse.</li>
+      <li><b>Caesar, Buch 7:</b> Erkennt die App einen Satz aus Buch 7, zeigt sie statt der Rohübersetzung eine vollständige Übersetzung. Diese wurde mit KI erstellt und nicht von Fachleuten geprüft. Sie ist deutlich besser als die Rohübersetzung, einzelne Fehler sind aber möglich.</li>
+      <li>Die Auswahl der Form ist eine Schätzung nach Häufigkeit und einfachen Regeln (z. B. Präposition + Kasus). Bei mehrdeutigen Formen wie „puellae“ prüfe den Zusammenhang.</li>
+      <li>Wörter aus späterem oder mittelalterlichem Latein haben oft nur eine englische Bedeutung. Der Grundwortschatz der Schullektüre (Caesar, Cicero, Ovid …) ist fast vollständig auf Deutsch abgedeckt, seltene Wörter deutlich weniger.</li>
+    </ul>
+    <h2 class="serif">Quellen und Lizenzen</h2>
+    <ul class="note">
+      <li>Formenlehre und Wortschatz: <a href="https://github.com/mk270/whitakers-words">WORDS von William Whitaker</a> (frei verwendbar).</li>
+      <li>Deutsche Bedeutungen: <a href="https://de.wiktionary.org/">Wiktionary</a>, Beiträge der Autorinnen und Autoren, Lizenz CC BY-SA 4.0, aufbereitet über <a href="https://kaikki.org/">kaikki.org</a>; sowie <a href="https://freedict.org/">FreeDict Latein–Deutsch</a> (GPL 3, Sebastian Humenda).</li>
+      <li>Häufigkeit der Wörter: <a href="https://dcc.dickinson.edu/latin-core-list1">Dickinson College Commentaries, Latin Core Vocabulary</a> (CC BY-SA 3.0).</li>
+      <li>Caesar, Buch 7: lateinischer Text nach <a href="https://www.thelatinlibrary.com/caesar/gall7.shtml">The Latin Library</a> (gemeinfrei); deutsche Übersetzung für diese App mit KI (Claude) erstellt.</li>
+      <li>Alle Angaben ohne Gewähr.</li>
+    </ul>
+  </section>
+</main>
+<div id="shade" hidden></div>
+<div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden><div class="in"></div></div>
+<script src="engine.js"></script>
+<script src="translate.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

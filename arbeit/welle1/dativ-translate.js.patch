@@ -1,0 +1,170 @@
+--- a/app/translate.js
++++ b/app/translate.js
+@@ -202,6 +202,8 @@
+       W.forEach((u, j) => { if (j !== i && j !== t.aa && Math.abs(j - t.aa) <= 2 && !u.gov && C(u) && ['ADJ', 'PRON'].includes(C(u).f.p) && C(u).f.cs === 'ABL' && agree(C(u).f, C(n).f)) c.toks.push(j); });
+       // Genitiv-Attribut des Nomens (Defectione Haeduorum cognita)
+       W.forEach((u, j) => { if (!c.toks.includes(j) && Math.abs(j - t.aa) === 1 && j > Math.min(i, t.aa) - 1 && j < Math.max(i, t.aa) + 1 && !u.gov && C(u) && C(u).f.p === 'N' && C(u).f.cs === 'GEN') c.toks.push(j); });
++      // Dativ des Zwecks zum Partizip (duabus legionibus praesidio relictis = nachdem zwei Legionen zum Schutz zurueckgelassen worden waren)
++      if (DATFINV.test(lemOf(r))) W.forEach((u, j) => { if (!c.toks.includes(j) && u.dfin && u.seg === t.seg && C(u) && C(u).f.cs === 'DAT' && j >= Math.min(i, t.aa) - 1 && j <= Math.max(i, t.aa) + 1) c.toks.push(j); });
+       c.toks.forEach((j) => { clauses[clauseOf[j]].toks = clauses[clauseOf[j]].toks.filter((x) => x !== j); clauseOf[j] = c.id; });
+       c.toks.sort((a, b) => a - b);
+       clauses.push(c);
+@@ -231,6 +233,7 @@
+       if (head === undefined || !infs.length) { c.impers = false; continue; }
+       const acc = c.toks.filter((i) => !W[i].gov && nominal(C(W[i])) && C(W[i]).f.cs === 'ACC');
+       if (!acc.length) continue;
++      c.hasAci = true;
+       const lo = Math.min(...acc, ...infs), hi = Math.max(...acc, ...infs);
+       const part = c.toks.filter((i) => i !== head && !(c.impers && isFin(C(W[i])) && C(W[i]).isSum) && ((i >= lo && i <= hi) || acc.includes(i)) && !(nominal(C(W[i])) && C(W[i]).f.cs === 'NOM' && i < head));
+       // Modalverb (velle, posse ...) ist das Praedikat, der andere Infinitiv haengt davon ab
+@@ -755,19 +758,26 @@
+       }
+ 
+       // Dativ des Besitzers: mihi est liber -> ich habe ein Buch
++      // nicht neben einem Dativ des Zwecks (legio Romanis usui erat = die Legion war den Roemern von Nutzen)
++      const isDfin = (i) => W[i].dfin && C(W[i]) && C(W[i]).f.cs === 'DAT' && DATFIN[lemOf(C(W[i]))] !== undefined;
+       let possDat = null;
+-      if (fin && fin.isSum && (ppp === null || ppp === undefined) && subjI !== null) {
++      if (fin && fin.isSum && (ppp === null || ppp === undefined) && subjI !== null && !idx.some(isDfin)) {
+         possDat = idx.find((i) => { const r = C(W[i]); return r && !W[i].gov && r.f.cs === 'DAT' && (r.f.p === 'N' || r.f.p === 'PRON') && i !== subjI; });
+         if (possDat === undefined) possDat = null;
+       }
+ 
+       // ----- Satzglieder -----
++      // unpersönliches Passiv mit Dativ (militibus imperatum est = den Soldaten wurde befohlen; Caesari nuntiatur + AcI = Caesar wird gemeldet,
++      // dass ...): kein "er" als Subjekt
++      const impPass = !!fin && subjI === null && c.nci === undefined && idx.some((i) => !W[i].gov && heads.includes(i) && C(W[i]).f.cs === 'DAT') &&
++        ((fin.isSum && ppp !== null && !ger && (() => { const pr = C(W[ppp]); return pr.f.n === 'S' && pr.f.g === 'N' && !pr.f.dep; })()) ||
++         (c.hasAci && fin.f.p === 'V' && fin.f.vo === 'PASSIVE' && !fin.f.dep && (fin.f.pe || '3') === '3' && fin.f.n === 'S'));
+       const subjText = (() => {
+         if (possDat !== null) return np(possDat, 0);
+         if (resDem) return 'dies';
+         if (c.nci !== undefined) return 'man';
+         if (subjI !== null && subjI !== undefined) return np(subjI, 0) + (subj2 !== null ? ' und ' + np(subj2, 0) : '');
+-        if (c.type === 'aa' || subjPron === '' || c.shared || c.impers) return '';
++        if (c.type === 'aa' || subjPron === '' || c.shared || c.impers || impPass) return '';
+         return fin || c.type === 'aci' ? pronSubj() : '';
+       })();
+       if (possDat !== null) {
+@@ -780,6 +790,29 @@
+       const mid = [];
+       let neg = false, preds = []; const voc = [];
+       const umzu = [];   // "um ... zu ..." steht im Deutschen hinter dem Satz
++      const dfinT = [];   // Dativ des Zwecks ("zu Hilfe", "von Nutzen") steht im Deutschen kurz vor dem Verb (oder vor seinem Partizip)
++      // Wendung aus DATFIN, Attribute davor: magno usui = von großem Nutzen, suae saluti = zu seiner Rettung
++      function datFin(h) {
++        const ws = DATFIN[lemOf(C(W[h]))].split(' '), noun = ws.pop();
++        let pw = ws.join(' ');
++        const g = nounInfo(noun).g, gc = /^als\b/.test(pw) ? 0 : 2;
++        const ats = (attrOf[h] || []).map((a) => C(W[a]));
++        const ps = ats.find((ar) => POSS[lemOf(ar)]);
++        if (ps && /^(zum|zur)$/.test(pw)) pw = 'zu';
++        const art = /^(zum|zur)$/.test(pw) ? 'def' : ps ? 'indef' : 'none';
++        const adjs = ats.filter((ar) => ar.f.p === 'ADJ' && !POSS[lemOf(ar)] && !/\s/.test(gloss(ar)))
++          .map((ar) => adjForm(ar.f.cmp === 'COMP' ? cmpForm(gloss(ar)) : gloss(ar), gc, g, 'S', art));
++        return [pw, ...(ps ? [POSS[lemOf(ps)] + EINW[g][gc]] : []), ...adjs, noun].join(' ') + genTail(h) + relTail(h);   // praesidio castrorum = zum Schutz des Lagers
++      }
++      // Verb mit Ablativ-Objekt bis 3 Wörter neben dem Nomen: finites Verb, Partizip mit esse, Infinitiv (auch im AcI) oder Partizip
++      function ablObjVerb(i) {
++        const js = [ppp, aciSum, c.type === 'aci' ? c.inf : null, infI, finI].filter((j) => j !== null && j !== undefined);
++        idx.forEach((j) => { const q2 = C(W[j]); if (q2 && q2.f.p === 'VPAR') js.push(j); });
++        // nur das Nomen, das dem Verb am nächsten steht (Romanis frumento carere: Objekt ist frumento, nicht Romanis)
++        const j = js.find((j2) => Math.abs(j2 - i) <= 3 && C(W[j2]) && ABLOBJ[lemOf(C(W[j2]))] !== undefined &&
++          !idx.some((x) => (x - i) * (x - j2) < 0 && !W[x].gov && C(W[x]) && C(W[x]).f.p === 'N' && C(W[x]).f.cs === 'ABL'));
++        return j === undefined ? null : C(W[j]);
++      }
+       let cmpQ = false; const cmpT = [];   // Vergleich mit quam
+       if (possDat !== null && subjI !== null) mid.push(np(subjI, 3, { indef: true }));
+       const isPredAdj = (i) => {
+@@ -820,6 +853,9 @@
+           // doppelter Akkusativ: Vercingetorigem imperatorem probaverunt = ... als Feldherrn
+           if (cs === 'ACC' && !W[i].gov && fin && PREDV.test(lemOf(fin)) && idx.some((j) => j < i && j >= i - 2 && heads.includes(j) && C(W[j]).f.cs === 'ACC' && !W[j].gov && !used.has(j) && j !== subjI)) { mid.push('als ' + np(i, 3, { noArt: true })); return; }
+           const und = r.tack === 'que' && !(c.type === 'co' && c.que && i === c.start) ? 'und ' : '';
++          // Dativ des Zwecks (Regel 3g in app.js): ne Romanis usui esset = damit sie den Römern nicht von Nutzen sei
++          // steckt die Wendung schon in der Verbbedeutung (summitto = zu Hilfe schicken), entfällt sie
++          if (isDfin(i)) { if (!(' ' + [vparts.fin, ...vparts.end].join(' ') + ' ').includes(' ' + DATFIN[lem] + ' ')) dfinT.push(und + datFin(i)); return; }
+           if (cs === 'ABL') {
+             const tp = TIME[lem];
+             const at = attrOf[i] || [];
+@@ -827,7 +863,10 @@
+             if (lem === 'nox' && at.some((a) => lemOf(C(W[a])) === 'medius')) { mid.push(und + 'um Mitternacht'); return; }
+             if (lem === 'ratio' && at.length) { mid.push(und + 'auf ' + np(i, 3, { weise: true, noArt: true })); return; }
+             const vr = ppp !== null ? C(W[ppp]) : fin;
+-            if (vr && /^(careo|egeo|utor|fruor|fungor|uescor|indigeo)$/.test(lemOf(vr))) { mid.push(und + np(i, 3)); return; }   // frumento carebant = entbehrten das Getreide
++            // Verb mit Ablativ-Objekt (ABLOBJ): frumento carebant = entbehrten das Getreide; castris potiuntur = bemächtigten sich des Lagers.
++            // Es zählt auch der Infinitiv, denn im AcI gibt es kein finites Verb: Romanos frumento carere = dass die Römer das Getreide entbehren
++            const ao = !tp && ablObjVerb(i);
++            if (ao) { mid.push(und + np(i, ABLOBJ[lemOf(ao)])); return; }
+             const sepv = vr && SEPV.test(lemOf(vr));   // loco deiecti = von ihrer Stellung vertrieben
+             mid.push(und + contract((tp || (sepv ? 'von' : 'mit')) + ' ' + np(i, 2, { noArt }))); return;
+           }
+@@ -844,18 +883,27 @@
+           }
+           mid.push(gloss(r)); return;
+         }
++        // praesidio et ornamento = zum Schutz und zur Zierde: "und" bleibt bei den Zweck-Wendungen
++        if (p === 'CONJ' && /^(et|atque|ac)$/.test(lem) && dfinT.length) { const nx = idx.find((j) => j > i); if (nx !== undefined && isDfin(nx)) { dfinT.push('und'); return; } }
+         if (p === 'CONJ') { mid.push(lem === 'sed' && (mid.includes('nicht') || neg) ? ', sondern' : gloss(r)); return; }
+-        if (p === 'VPAR') { mid.push(partWord(r)); return; }
++        // Partizip als Verb des Zweck-Dativs (terrori hostibus futurum): Wendung direkt davor statt am Satzende
++        if (p === 'VPAR') {
++          if (r.isSum || DATFINV.test(lem)) mid.push(...dfinT.splice(0));
++          // Partizip im Dativ ohne Nomen daneben ist substantiviert: subsidio laborantibus = den Arbeitenden (Bedrängten) zu Hilfe
++          const pg = r.f.g === 'F' ? 'F' : r.f.g === 'N' ? 'N' : 'M', pn = r.f.n === 'P' ? 'P' : 'S';
++          if (r.f.cs === 'DAT' && r.f.t !== 'FUT' && ![i - 1, i + 1].some((j) => idx.includes(j) && !isDfin(j) && C(W[j]) && C(W[j]).f.cs === 'DAT' && ['N', 'PRON', 'ADJ'].includes(C(W[j]).f.p))) { mid.push((pn === 'P' ? ART.P[2] : ART[pg][2]) + ' ' + cap(adjForm(partWord(r), 2, pg, pn, 'def'))); return; }
++          mid.push(partWord(r)); return;
++        }
+         // Supinum: II (facile dictu) = "zu sagen", I nach Verben der Bewegung (rogatum venit) = "um zu bitten"
+         if (p === 'SUPINE') { if (r.f.cs === 'ACC') umzu.push('um ' + zuInf(gloss(r))); else mid.push(zuInf(gloss(r))); return; }
+         if (p === 'ADJ' || p === 'NUM' || p === 'PRON') { const pr = pronoun(r, CI[r.f.cs] || 0, r.f.n === 'P' ? 'P' : 'S', lem, i); mid.push(pr !== null ? pr : gloss(r)); return; }
+         if (p === 'V' && r.f.m === 'INF') { vparts.end.push(vg(r)); return; }
+-        if (p === 'V') { mid.push(gloss(r)); return; }
++        if (p === 'V') { if (r.isSum || DATFINV.test(lem)) mid.push(...dfinT.splice(0)); mid.push(gloss(r)); return; }
+         mid.push(gloss(r));
+       });
+       if (c.type === 'sub' && !c.conjWord && /^(nisi|ni)$/.test(c.conj)) { c.conjWord = 'wenn'; c.negate = true; }   // nisi = wenn ... nicht
+       if (c.negate) neg = true;   // ne = damit nicht
+-      const endPart = [...preds, ...cmpT, ...(neg ? ['nicht'] : []), ...vparts.end].filter(Boolean);
++      const endPart = [...preds, ...cmpT, ...(neg ? ['nicht'] : []), ...dfinT, ...vparts.end].filter(Boolean);
+       // Konjunktionen am Satzanfang (et, sed, tum ...) bleiben vorn
+       const lead = [];
+       while (mid.length && /^(und|aber|sondern|denn|oder|doch|jedoch|also|daher|deshalb|dann|darauf|nämlich)$/.test(mid[0])) lead.push(mid.shift());
+@@ -899,7 +947,7 @@
+   // Bedeutungen, die bei Caesar besser passen als die erste Woerterbuch-Bedeutung
+   const GLOSS = {
+     paco: 'befrieden', procedo: 'vorrücken', produco: 'vorführen', incendo: 'anzünden', premo: 'bedrängen', deicio: 'vertreiben',
+-    mercator: 'Händler', dux: 'Anführer', fortiter: 'tapfer', caesar: 'Caesar', 'princeps:N': 'Anführer', necessitas: 'Notlage', doceo: 'darlegen', careo: 'entbehren', cibus: 'Nahrung', recupero: 'zurückgewinnen', sequor: 'verfolgen', utor: 'benutzen', egeo: 'brauchen',
++    mercator: 'Händler', dux: 'Anführer', fortiter: 'tapfer', caesar: 'Caesar', 'princeps:N': 'Anführer', necessitas: 'Notlage', doceo: 'darlegen', careo: 'entbehren', fruor: 'genießen', uescor: 'essen', cibus: 'Nahrung', recupero: 'zurückgewinnen', sequor: 'verfolgen', utor: 'benutzen', egeo: 'brauchen',
+     subito: 'plötzlich', undique: 'von allen Seiten', postridie: 'am nächsten Tag', expugno: 'erobern', consilium: 'Plan',
+     ciuitas: 'Stamm', numerus: 'Zahl', collis: 'Hügel', locus: 'Stelle'
+   };
+@@ -912,7 +960,21 @@
+     Suessiones: 'Suessionen', Segusiavi: 'Segusiaver', Gabali: 'Gabaler', Helvii: 'Helvier', Volcae: 'Volker', Ambarri: 'Ambarrer', Veneti: 'Veneter'
+   };
+   const QUANT = { multus: 'viel', paucus: 'wenig', nonnullus: 'einig', ceterus: 'übrig', reliquus: 'übrig', plerusque: 'meist', aliquot: 'einig' };
+-  const IDIOM = { propono: { se: '!sich vornehmen' }, uindico: { se: '!für sich beanspruchen' }, gero: { bellum: 'führen', res: 'ausführen' }, moueo: { castrum: 'abbrechen', castra: 'abbrechen' }, pono: { castrum: 'aufschlagen', castra: 'aufschlagen' }, facio: { iter: 'marschieren', proelium: 'liefern', pax: 'schließen', impetus: 'machen', pons: 'bauen', finis: 'machen', potestas: 'geben' }, committo: { proelium: 'beginnen' }, ago: { gratia: '!danken', conuentus: 'abhalten' }, adiungo: { se: '!sich anschließen' }, proficiscor: { obuiam: '!entgegenziehen' }, uenio: { obuiam: '!entgegenkommen' }, eo: { obuiam: '!entgegengehen' }, procedo: { obuiam: '!entgegenziehen' }, progredior: { obuiam: '!entgegenziehen' }, egredior: { obuiam: '!entgegenziehen' }, occurro: { obuiam: '!entgegenlaufen' }, recipio: { se: '!sich zurückziehen' }, uerto: { tergum: '!fliehen' }, confero: { se: '!sich begeben' }, capio: { consilium: 'fassen', arma: 'ergreifen', oppidum: 'einnehmen', urbs: 'einnehmen' }, do: { opera: '!sich bemühen' }, habeo: { ratio: 'berücksichtigen', oratio: 'halten' }, ineo: { consilium: 'fassen' }, fero: { auxilium: 'bringen', condicio: 'stellen' } };
++  const IDIOM = { propono: { se: '!sich vornehmen' }, uindico: { se: '!für sich beanspruchen' }, gero: { bellum: 'führen', res: 'ausführen' }, moueo: { castrum: 'abbrechen', castra: 'abbrechen' }, pono: { castrum: 'aufschlagen', castra: 'aufschlagen' }, facio: { iter: 'marschieren', proelium: 'liefern', pax: 'schließen', impetus: 'machen', pons: 'bauen', finis: 'machen', potestas: 'geben' }, committo: { proelium: 'beginnen' }, ago: { gratia: '!danken', conuentus: 'abhalten' }, adiungo: { se: '!sich anschließen' }, proficiscor: { obuiam: '!entgegenziehen' }, uenio: { obuiam: '!entgegenkommen' }, eo: { obuiam: '!entgegengehen' }, procedo: { obuiam: '!entgegenziehen' }, progredior: { obuiam: '!entgegenziehen' }, egredior: { obuiam: '!entgegenziehen' }, occurro: { obuiam: '!entgegenlaufen' }, recipio: { se: '!sich zurückziehen' }, uerto: { tergum: '!fliehen' }, confero: { se: '!sich begeben' }, capio: { consilium: 'fassen', arma: 'ergreifen', oppidum: 'einnehmen', urbs: 'einnehmen' }, do: { opera: '!sich bemühen' }, habeo: { ratio: 'berücksichtigen', oratio: 'halten' }, ineo: { consilium: 'fassen' }, fero: { auxilium: 'bringen', condicio: 'stellen' }, succurro: { auxilium: '!zu Hilfe kommen' } };
++  // Dativ des Zwecks (doppelter Dativ): Nomen -> deutsche Wendung. Gilt nur im Singular und nur bei esse oder einem Verb aus DATFINV;
++  // app.js (Regel 3g) waehlt dafuer den Dativ und setzt t.dfin. Beispiele: usui esse = von Nutzen sein, subsidio mittere = zu Hilfe schicken,
++  // praesidio relinquere = zum Schutz zuruecklassen, reliquis documento esse = den Uebrigen als warnendes Beispiel dienen.
++  // Nicht aufgenommen: cura (curae = auch Gen. Sg./Nom. Pl.), odium und detrimentum (meist Ablativ: odio, magno detrimento).
++  const DATFIN = {
++    usus: 'von Nutzen', auxilium: 'zu Hilfe', subsidium: 'zu Hilfe', praesidium: 'zum Schutz', impedimentum: 'zum Hindernis', salus: 'zur Rettung',
++    documentum: 'als warnendes Beispiel', exemplum: 'als Beispiel', honor: 'zur Ehre', ornamentum: 'zur Zierde', terror: 'zum Schrecken',
++    dedecus: 'zur Schande', laus: 'zum Ruhm', donum: 'als Geschenk', emolumentum: 'zum Vorteil'
++  };
++  // Verben, bei denen ein Zweck-Dativ steht (neben esse): schicken, kommen, gehen, zuruecklassen, geben, fuehren, halten, zu Hilfe eilen
++  const DATFINV = /^(mitto|summitto|submitto|praemitto|dimitto|uenio|subuenio|eo|relinquo|derelinquo|do|duco|adduco|deduco|habeo|curro|succurro|accurro|occurro|proficiscor|colloco|tribuo|uerto|accipio)$/;
++  // Verben mit Ablativ-Objekt -> deutscher Fall des Objekts (3 Akk., 1 Gen.): frumento carere = das Getreide entbehren,
++  // armis uti = die Waffen benutzen, castris potiri = sich des Lagers bemaechtigen
++  const ABLOBJ = { careo: 3, egeo: 3, indigeo: 3, utor: 3, fruor: 3, fungor: 3, uescor: 3, potior: 1 };
+   const DEM = { hic: 'dies', iste: 'dies', ille: 'jen', is_: 'dies', is: 'dies' };
+   const POSS = { meus: 'mein', tuus: 'dein', suus: 'sein', noster: 'unser', uester: 'eur', uoster: 'eur' };
+   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+@@ -922,5 +984,5 @@
+     return [...w, vi.sep && inf.startsWith(vi.sep) ? vi.sep + 'zu' + inf.slice(vi.sep.length) : 'zu ' + inf].join(' ');
+   }
+ 
+-  root.LatTranslate = { init: (g) => { G = g || G; }, translate };
++  root.LatTranslate = { init: (g) => { G = g || G; }, translate, DATFIN, DATFINV, ABLOBJ, SEPV };
+ })(typeof self !== 'undefined' ? self : this);

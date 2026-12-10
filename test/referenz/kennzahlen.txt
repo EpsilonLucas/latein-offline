@@ -1,0 +1,3 @@
+Wortüberschneidung BG 7: 46.3 %
+Buchsätze ganz erkannt: 502 von 503 (fehlen: 77,10)
+Laufzeitfehler: 0

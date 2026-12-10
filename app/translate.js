@@ -1,0 +1,926 @@
+// Rohuebersetzung Latein -> Deutsch: baut aus den gewaehlten Lesarten einen deutschen Satz.
+// Regelbasiert und bewusst einfach: Artikel + Fall, Verbformen, Wortstellung (Verb an 2. Stelle / am Ende),
+// Gliedsaetze, Relativsaetze, AcI und Ablativus absolutus. Ergebnis ist ein Entwurf, keine fertige Uebersetzung.
+(function (root) {
+  'use strict';
+  let G = { n: {}, v: {} };
+  const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/j/g, 'i').replace(/v/g, 'u');
+  const lemOf = (r) => norm(r.lemma.split(/[,\s]/)[0]);
+
+  // ---------- Deutsche Formen ----------
+  const CI = { NOM: 0, GEN: 1, DAT: 2, ACC: 3 };
+  const ART = { M: ['der', 'des', 'dem', 'den'], F: ['die', 'der', 'der', 'die'], N: ['das', 'des', 'dem', 'das'], P: ['die', 'der', 'den', 'die'] };
+  const INDEF = { M: ['ein', 'eines', 'einem', 'einen'], F: ['eine', 'einer', 'einer', 'eine'], N: ['ein', 'eines', 'einem', 'ein'] };
+  const DERW = { M: ['er', 'es', 'em', 'en'], F: ['e', 'er', 'er', 'e'], N: ['es', 'es', 'em', 'es'], P: ['e', 'er', 'en', 'e'] };
+  const EINW = { M: ['', 'es', 'em', 'en'], F: ['e', 'er', 'er', 'e'], N: ['', 'es', 'em', ''], P: ['e', 'er', 'en', 'e'] };
+  const REL = { M: ['der', 'dessen', 'dem', 'den'], F: ['die', 'deren', 'der', 'die'], N: ['das', 'dessen', 'dem', 'das'], P: ['die', 'deren', 'denen', 'die'] };
+  const PERS = {
+    '1S': ['ich', 'meiner', 'mir', 'mich'], '2S': ['du', 'deiner', 'dir', 'dich'], '1P': ['wir', 'unser', 'uns', 'uns'], '2P': ['ihr', 'euer', 'euch', 'euch'],
+    M: ['er', 'seiner', 'ihm', 'ihn'], F: ['sie', 'ihrer', 'ihr', 'sie'], N: ['es', 'seiner', 'ihm', 'es'], P: ['sie', 'ihrer', 'ihnen', 'sie']
+  };
+  const REFL = { '1S': 'mich', '2S': 'dich', '1P': 'uns', '2P': 'euch' };
+  const AUX = {
+    sein: { p: ['bin', 'bist', 'ist', 'sind', 'seid', 'sind'], t: ['war', 'warst', 'war', 'waren', 'wart', 'waren'], k: ['wäre', 'wärst', 'wäre', 'wären', 'wärt', 'wären'] },
+    haben: { p: ['habe', 'hast', 'hat', 'haben', 'habt', 'haben'], t: ['hatte', 'hattest', 'hatte', 'hatten', 'hattet', 'hatten'], k: ['hätte', 'hättest', 'hätte', 'hätten', 'hättet', 'hätten'] },
+    werden: { p: ['werde', 'wirst', 'wird', 'werden', 'werdet', 'werden'], t: ['wurde', 'wurdest', 'wurde', 'wurden', 'wurdet', 'wurden'], k: ['würde', 'würdest', 'würde', 'würden', 'würdet', 'würden'] },
+    muessen: { p: ['muss', 'musst', 'muss', 'müssen', 'müsst', 'müssen'], t: ['musste', 'musstest', 'musste', 'mussten', 'musstet', 'mussten'], k: ['müsste', 'müsstest', 'müsste', 'müssten', 'müsstet', 'müssten'] },
+    sollen: { p: ['soll', 'sollst', 'soll', 'sollen', 'sollt', 'sollen'], t: ['sollte', 'solltest', 'sollte', 'sollten', 'solltet', 'sollten'], k: ['sollte', 'solltest', 'sollte', 'sollten', 'solltet', 'sollten'] }
+  };
+  // Verbgruppen, die den Gliedsatz bestimmen
+  const FEAR = /^(timeo|metuo|uereor|pertimesco)$/;                       // ne = dass, ut = dass nicht
+  const ASKV = /^(impero|rogo|peto|postulo|hortor|cohortor|moneo|admoneo|persuadeo|oro|mando|precor|suadeo|obsecro|edico|praecipio|constituo|statuo|decerno)$/;   // ut = dass ... sollen
+  const EFFV = /^(efficio|curo|impetro|contendo|perficio|fio|accido|euenio|consequor)$/;   // ut = dass (Indikativ)
+  const CONSEC = /^(ita|sic|tam|tantus|talis|tot|adeo|tantopere)$/;      // im Hauptsatz: ut = so dass
+  const MODAL = /^(uolo|nolo|malo|possum|debeo|cupio|soleo|audeo|coepi|incipio|desino|studeo|conor|nequeo|queo|statuo|constituo|uideor)$/;
+  const PREDV = /^(probo|appello|creo|deligo|habeo|duco|puto|existimo|iudico|declaro|nomino|uoco|eligo|reddo|instituo|designo|facio)$/;   // doppelter Akkusativ: "als"
+  const SEPV = /^(deicio|depello|expello|pello|repello|prohibeo|libero|priuo|abstineo|excedo|discedo|decedo|egredior|deturbo|expugno|arceo|eicio)$/;   // Abl. = "von"
+  const SEP = ['zurück', 'zusammen', 'heran', 'herauf', 'heraus', 'herbei', 'herum', 'hinauf', 'hinaus', 'hinein', 'hinab', 'herab', 'voran', 'vorbei', 'voraus', 'weiter', 'entgegen', 'fort', 'weg', 'los', 'nach', 'mit', 'vor', 'auf', 'aus', 'ein', 'ab', 'an', 'bei', 'zu', 'her', 'hin', 'dar', 'um'];
+  const INSEP = /^(be|ge|er|ver|zer|ent|emp|miss)/;
+  const KONJ2 = {
+    haben: AUX.haben.k, sein: AUX.sein.k, können: ['könnte', 'könntest', 'könnte', 'könnten', 'könntet', 'könnten'], müssen: AUX.muessen.k,
+    wollen: ['wollte', 'wolltest', 'wollte', 'wollten', 'wolltet', 'wollten'], dürfen: ['dürfte', 'dürftest', 'dürfte', 'dürften', 'dürftet', 'dürften'], sollen: AUX.sollen.k
+  };
+  const pidx = (pe, n) => (pe === '1' ? 0 : pe === '2' ? 1 : 2) + (n === 'P' ? 3 : 0);
+
+  function guessGender(w) {
+    if (/(ung|heit|keit|schaft|ion|tät|ik|ei|ur|enz|anz|e|in)$/.test(w)) return 'F';
+    if (/(chen|lein|um|ment|tum|nis|ma)$/.test(w)) return 'N';
+    return 'M';
+  }
+  function nounInfo(word) {
+    const m = G.n[word];
+    if (m) return { g: m[0], f: m.slice(1), pl: m[9] === 1 };
+    return { g: guessGender(word), f: null, pl: false };
+  }
+  // Substantivierte Adjektive werden wie Adjektive gebeugt: der Gesandte, die Gesandten, ein Gesandter
+  const SUBADJ = /^(Gesandt|Abgesandt|Verwandt|Verbündet|Bekannt|Gefangen|Angehörig|Vertraut|Verwundet|Abtrünnig)er$/;
+  // Substantiv im deutschen Fall (gc: 0-3) und Zahl; art wie bei adjForm (nur fuer substantivierte Adjektive)
+  function nounForm(word, gc, num, art) {
+    if (/\s/.test(word)) return word;
+    if (SUBADJ.test(word)) return cap(adjForm(word.slice(0, -2).toLowerCase(), gc, 'M', num, art || 'def'));
+    const ni = nounInfo(word);
+    // unbekanntes Wort: Dativ Plural bekommt -n (den Galliern, den Remern)
+    if (!ni.f) return word + (num === 'P' && gc === 2 && /(e|er|el)$/.test(word) ? 'n' : '');
+    if (ni.pl) return ni.f[4 + gc] || word;
+    return ni.f[(num === 'P' ? 4 : 0) + gc] || word;
+  }
+  function adjStem(a) { return a.replace(/^(ander|jed|manch|solch|welch)er$/, '$1').replace(/([^aeiouäöüy])el$/, '$1l').replace(/(au|eu)er$/, '$1r').replace(/^hoch$/, 'hoh').replace(/e$/, ''); }
+  // Komparativ: schnell -> schneller, weit -> weiter, gut -> besser
+  const IRRCMP = { gut: 'besser', viel: 'mehr', gern: 'lieber', bald: 'eher', nah: 'näher', hoch: 'höher', groß: 'größer', lang: 'länger', oft: 'öfter', kurz: 'kürzer', stark: 'stärker', alt: 'älter', hart: 'härter', jung: 'jünger', klein: 'kleiner', schwach: 'schwächer' };
+  const cmpForm = (a) => IRRCMP[a] || IRRCMP[adjStem(a)] || adjStem(a) + 'er';
+  // Adjektiv-Endung: art = 'def' | 'indef' | 'none'
+  function adjForm(a, gc, g, num, art) {
+    if (/\s/.test(a)) return a;
+    const st = adjStem(a);
+    const k = num === 'P' ? 'P' : g;
+    let e;
+    if (art === 'def') e = num === 'P' ? 'en' : (gc === 0 || (gc === 3 && g !== 'M')) ? 'e' : 'en';
+    else if (art === 'indef') e = num === 'P' ? (['e', 'er', 'en', 'e'][gc]) : gc === 0 ? { M: 'er', F: 'e', N: 'es' }[g] : gc === 3 ? { M: 'en', F: 'e', N: 'es' }[g] : 'en';
+    else e = { M: ['er', 'en', 'em', 'en'], F: ['e', 'er', 'er', 'e'], N: ['es', 'en', 'em', 'es'], P: ['e', 'er', 'en', 'e'] }[k][gc];
+    return st + e;
+  }
+
+  // ---------- Verben ----------
+  function verbInfo(inf) {
+    let v = G.v[inf];
+    if (v) return { p: v[0], t: v[1], pp: v[2], aux: v[3] === 's' ? 'sein' : 'haben', sep: v[4] || '', imp: v[5] || '', inf };
+    // trennbare Vorsilbe abtrennen und Grundverb suchen
+    for (const s of SEP) {
+      if (inf.startsWith(s) && inf.length > s.length + 3) {
+        const base = inf.slice(s.length);
+        const b = G.v[base] ? verbInfo(base) : (/en$|ern$|eln$/.test(base) ? weak(base) : null);
+        if (b && G.v[base]) return { p: b.p.map((x) => x + ' ' + s), t: b.t + ' ' + s, pp: s + b.pp, aux: b.aux, sep: s, inf };
+      }
+    }
+    return weak(inf);
+  }
+  function weak(inf) {
+    const stem = inf.replace(/(e)?n$/, '');
+    const dt = /[dt]$|[^aeioulrh][mn]$/.test(stem) ? 'e' : '';
+    const ge = INSEP.test(inf) || /ieren$/.test(inf) ? '' : 'ge';
+    return { p: [stem + 'e', stem + (/[sßzx]$/.test(stem) ? 't' : dt + 'st'), stem + dt + 't'], t: stem + dt + 'te', pp: ge + stem + dt + 't', aux: 'haben', sep: '', inf };
+  }
+  // Praesens/Praeteritum aller Personen
+  function presForm(vi, i) {
+    if (i < 3) return vi.p[i];
+    const [b, s] = splitSep(vi);
+    if (i === 4) { const st = b.replace(/(e)?n$/, ''); return st + (/[dt]$/.test(st) ? 'et' : 't') + (s ? ' ' + s : ''); }
+    return b + (s ? ' ' + s : '');
+  }
+  function splitSep(vi) { return vi.sep ? [vi.inf.slice(vi.sep.length), vi.sep] : [vi.inf, '']; }
+  function pastForm(vi, i) {
+    const [b, s] = vi.sep ? [vi.t.split(' ')[0], vi.sep] : [vi.t, ''];
+    const e = /e$/.test(b);
+    const f = [b, b + 'st', b, b + (e ? 'n' : 'en'), b + 't', b + (e ? 'n' : 'en')][i];
+    return f + (s ? ' ' + s : '');
+  }
+
+  // ---------- Bedeutung ----------
+  function gloss(r) {
+    if (!r) return '';
+    const s = gloss0(r);
+    if (r.f && r.f.p === 'ADV' && r.f.cmp === 'COMP' && !/\s/.test(s)) return cmpForm(s);   // longius = weiter
+    return s;
+  }
+  function gloss0(r) {
+    const lem = lemOf(r);
+    const ov = GLOSS[lem + ':' + (r.f ? r.f.p : '')] || GLOSS[lem];
+    if (ov) return ov;
+    if (!r.de) {
+      const e = (r.en || '').replace(/\(.*?\)|\[.*?\]/g, '').split(/[;,]/)[0].trim();
+      if (/^[A-Z][a-z]+$/.test(e)) return NAMES[e] || e;   // Eigenname ohne deutsche Bedeutung: Haedui -> Häduer
+      return e ? '[' + e + ']' : '?';
+    }
+    if (r.f && r.f.p === 'NUM' && r.f.s === 'ORD' && ORD[lemOf(r)]) return ORD[lemOf(r)];
+    let src = r.de;
+    if (r.f && r.f.p === 'N' && r.f.n === 'P') { const m = src.match(/\(Pl\.\)\s*([^;]+)/); if (m) src = m[1]; }
+    let s = src.replace(/\s*\([^)]*\)\s*/g, ' ').split(/;\s*/)[0].split(', ')[0].replace(/\s*…\s*/g, ' ').replace(/[?!]/g, '').replace(/\s+/g, ' ').trim();
+    if (r.f && r.f.p === 'ADJ') s = s.replace(/^(der|die|das) /, '');
+    if (r.f && /^V/.test(r.f.p)) s = s.replace(/\b(jemanden|jemandem|jemandes|jemand|etwas|jmdn?\.?|jmdm\.|etw\.)\s+/g, '').trim();
+    return s.replace(/^(der|die|das|ein|eine) (?=[A-ZÄÖÜ])/, '');
+  }
+
+  // Lateinische Praepositionen -> deutsche Praeposition + Fall
+  const PREP = {
+    in: { ACC: ['in', 3], ABL: ['in', 2] }, ad: ['zu', 2], ex: ['aus', 2], e: ['aus', 2], ab: ['von', 2], a: ['von', 2], abs: ['von', 2], cum: ['mit', 2], de: ['von', 2],
+    per: ['durch', 3], post: ['nach', 2], ante: ['vor', 2], sub: { ACC: ['unter', 3], ABL: ['unter', 2] }, pro: ['für', 3], propter: ['wegen', 1], trans: ['über', 3],
+    contra: ['gegen', 3], inter: ['zwischen', 2], apud: ['bei', 2], sine: ['ohne', 3], prope: ['nahe bei', 2], circum: ['um', 3], praeter: ['außer', 2], ob: ['wegen', 1],
+    super: ['über', 2], ultra: ['jenseits', 1], extra: ['außerhalb', 1], intra: ['innerhalb', 1], iuxta: ['neben', 2], adversus: ['gegen', 3], erga: ['gegenüber', 2],
+    secundum: ['gemäß', 2], usque: ['bis', 3], coram: ['vor', 2], prae: ['vor', 2], supra: ['über', 3], infra: ['unter', 3], post_: ['hinter', 2], citra: ['diesseits', 1], ante_: ['vor', 2]
+  };
+  const SUBJ = {
+    cum: (s) => s ? 'als' : 'wenn', ut: (s) => s ? 'damit' : 'wie', uti: (s) => s ? 'damit' : 'wie', ne: () => 'damit nicht', si: () => 'wenn', nisi: () => 'wenn nicht', ni: () => 'wenn nicht',
+    quod: () => 'weil', quia: () => 'weil', quoniam: () => 'da', quamquam: () => 'obwohl', quamuis: () => 'obwohl', etsi: () => 'auch wenn', tametsi: () => 'obwohl', etiamsi: () => 'auch wenn',
+    postquam: () => 'nachdem', ubi: (s) => s ? 'wo' : 'sobald', dum: (s) => s ? 'bis' : 'während', donec: () => 'solange', antequam: () => 'bevor', priusquam: () => 'bevor',
+    quin: () => 'dass', quominus: () => 'dass', num: () => 'ob', an: () => 'ob', utrum: () => 'ob', cur: () => 'warum', quando: () => 'wann', unde: () => 'woher', quomodo: () => 'wie', simulac: () => 'sobald', simul: () => 'sobald'
+  };
+  const SAY = /\b(say|says|tell|report|announce|declare|assert|think|believe|suppose|judge|consider|know|understand|learn|perceive|see|hear|feel|notice|hope|promise|swear|deny|show|write|answer|reply|remember|pretend|claim)\b/;
+
+  // ---------- Hauptfunktion ----------
+  function translate(s) {
+    const W = s.toks.filter((t) => t.w);
+    if (!W.length) return '';
+    const C = (t) => (t.ch === null || t.ch === undefined ? null : t.R[t.ch]);
+    const isFin = (r) => r && r.f.p === 'V' && ['IND', 'SUB', 'IMP'].includes(r.f.m);
+    const isInf = (r) => r && r.f.p === 'V' && r.f.m === 'INF';
+    const nominal = (r) => r && ['N', 'PRON', 'ADJ', 'VPAR', 'NUM'].includes(r.f.p) && r.f.cs;
+    // "m./f." (C) passt nicht zu Neutrum
+    const agree = (a, b) => a.cs === b.cs && (a.n === b.n || a.n === 'X' || b.n === 'X') && (!a.g || !b.g || a.g === b.g || a.g === 'X' || b.g === 'X' || (a.g === 'C' && b.g !== 'N') || (b.g === 'C' && a.g !== 'N'));
+
+    // 1) Gliedsaetze abgrenzen: Subjunktion/Relativpronomen bis zum ersten finiten Verb
+    const clauseOf = new Array(W.length).fill(0);
+    const clauses = [{ id: 0, type: 'main', toks: [] }];
+    let k = 0;
+    while (k < W.length) {
+      const t = W[k], r = C(t), w = norm(t.w);
+      const subj = r && r.f.p === 'CONJ' && SUBJ[w];
+      const rel = r && r.f.p === 'PRON' && r.kind === 'REL' && k > 0;
+      if (subj || rel) {
+        const c = { id: clauses.length, type: rel ? 'rel' : 'sub', conj: w, start: k, toks: [] };
+        clauses.push(c);
+        let j = k;
+        for (; j < W.length; j++) {
+          if (j > k && W[j].seg !== t.seg && W.slice(k, j).some((u) => isFin(C(u)))) break;
+          clauseOf[j] = c.id;
+          if (j > k && isFin(C(W[j])) && !(C(W[j]).isSum && j + 1 < W.length && false)) { j++; break; }
+        }
+        k = j;
+        continue;
+      }
+      clauseOf[k] = 0;
+      k++;
+    }
+    W.forEach((t, i) => clauses[clauseOf[i]].toks.push(i));
+
+    // 2) Ablativus absolutus als eigener Gliedsatz
+    W.forEach((t, i) => {
+      if (t.aa === undefined || t.gov) return;
+      const r = C(t), n = W[t.aa];
+      if (!r || r.f.p !== 'VPAR' || r.f.cs !== 'ABL' || !C(n) || C(n).f.cs !== 'ABL') return;
+      const c = { id: clauses.length, type: 'aa', start: Math.min(i, t.aa), toks: [t.aa, i], part: i, noun: t.aa };
+      // Attribute des Nomens mitnehmen
+      W.forEach((u, j) => { if (j !== i && j !== t.aa && Math.abs(j - t.aa) <= 2 && !u.gov && C(u) && ['ADJ', 'PRON'].includes(C(u).f.p) && C(u).f.cs === 'ABL' && agree(C(u).f, C(n).f)) c.toks.push(j); });
+      // Genitiv-Attribut des Nomens (Defectione Haeduorum cognita)
+      W.forEach((u, j) => { if (!c.toks.includes(j) && Math.abs(j - t.aa) === 1 && j > Math.min(i, t.aa) - 1 && j < Math.max(i, t.aa) + 1 && !u.gov && C(u) && C(u).f.p === 'N' && C(u).f.cs === 'GEN') c.toks.push(j); });
+      c.toks.forEach((j) => { clauses[clauseOf[j]].toks = clauses[clauseOf[j]].toks.filter((x) => x !== j); clauseOf[j] = c.id; });
+      c.toks.sort((a, b) => a - b);
+      clauses.push(c);
+    });
+
+    const moveTo = (a, part) => { clauses.forEach((x) => { x.toks = x.toks.filter((i) => !part.includes(i)); }); part.forEach((i) => { clauseOf[i] = a.id; }); a.toks = part.slice().sort((p1, p2) => p1 - p2); clauses.push(a); };
+    // 3a) NcI: Passiv eines Verbs des Sagens + Infinitiv + Nominativ -> "Man sagte, dass ..."
+    for (const c of clauses.slice()) {
+      if (c.type !== 'main' && c.type !== 'co') continue;
+      const head = c.toks.find((i) => { const r = C(W[i]); return isFin(r) && r.f.vo === 'PASSIVE' && !r.f.dep && SAY.test(r.en || '') && !/^uideo/.test(lemOf(r)); });
+      const inf = c.toks.find((i) => isInf(C(W[i])));
+      if (head === undefined || inf === undefined) continue;
+      const hr = C(W[head]);
+      const sj = c.toks.find((i) => !W[i].gov && C(W[i]) && ['N', 'PRON'].includes(C(W[i]).f.p) && C(W[i]).f.cs === 'NOM' && (C(W[i]).f.n === hr.f.n || C(W[i]).f.n === 'X'));
+      if (sj === undefined) continue;
+      c.nci = head;
+      moveTo({ id: clauses.length, type: 'aci', start: head + 0.5, inf, subj: sj }, c.toks.filter((i) => i !== head));
+    }
+
+    // 3) AcI: Akkusative + Infinitiv nach Verb des Sagens -> dass-Satz
+    for (const c of clauses.slice()) {
+      if (c.nci !== undefined) continue;
+      let head = c.toks.find((i) => isFin(C(W[i])) && SAY.test(C(W[i]).en || ''));
+      // unpersoenlich: nuntiatum est / dictum est + AcI
+      if (head === undefined) { const sp = c.toks.find((i) => { const r = C(W[i]); return r && r.f.p === 'VPAR' && r.f.t === 'PERF' && r.f.cs === 'NOM' && r.f.n !== 'P' && SAY.test(r.en || ''); }); if (sp !== undefined && c.toks.some((i) => C(W[i]) && C(W[i]).isSum)) { head = sp; c.impers = true; } }
+      const infs = c.toks.filter((i) => isInf(C(W[i])));
+      if (head === undefined || !infs.length) { c.impers = false; continue; }
+      const acc = c.toks.filter((i) => !W[i].gov && nominal(C(W[i])) && C(W[i]).f.cs === 'ACC');
+      if (!acc.length) continue;
+      const lo = Math.min(...acc, ...infs), hi = Math.max(...acc, ...infs);
+      const part = c.toks.filter((i) => i !== head && !(c.impers && isFin(C(W[i])) && C(W[i]).isSum) && ((i >= lo && i <= hi) || acc.includes(i)) && !(nominal(C(W[i])) && C(W[i]).f.cs === 'NOM' && i < head));
+      // Modalverb (velle, posse ...) ist das Praedikat, der andere Infinitiv haengt davon ab
+      const mod = infs.find((i) => MODAL.test(lemOf(C(W[i]))) || C(W[i]).isSum);
+      const main = infs.length > 1 && mod !== undefined ? mod : infs[0];
+      // zwei gleichrangige Infinitive (arma tradi et principes produci): zwei dass-Saetze, verbunden mit "und"
+      const others = infs.filter((i) => i !== main && !MODAL.test(lemOf(C(W[i]))));
+      let cut = null;
+      if (mod === undefined && infs.length === 2) {
+        const [i1, i2] = infs;
+        cut = part.find((i) => i > i1 && i < i2 && C(W[i]) && C(W[i]).f.p === 'CONJ' && /^(et|atque|ac)$/.test(norm(W[i].w)));
+        if (cut === undefined) { const qi = part.find((i) => i > i1 && i <= i2 && C(W[i]) && C(W[i]).tack === 'que'); cut = qi !== undefined ? qi - 0.5 : null; }
+      }
+      if (cut !== null && others.length) {
+        const p1 = part.filter((i) => i < cut), p2 = part.filter((i) => i > cut);
+        const sj1 = p1.find((i) => acc.includes(i) && ['N', 'PRON'].includes(C(W[i]).f.p));
+        const sj2 = p2.find((i) => acc.includes(i) && ['N', 'PRON'].includes(C(W[i]).f.p));
+        c.toks = c.toks.filter((i) => i !== cut);
+        moveTo({ id: clauses.length, type: 'aci', start: Math.min(...p1), inf: infs[0], subj: sj1 !== undefined ? sj1 : p1.find((i) => acc.includes(i)) }, p1);
+        const a2 = { id: clauses.length, type: 'aci', start: Math.min(...p2), inf: infs[1], subj: sj2 !== undefined ? sj2 : p2.find((i) => acc.includes(i)), co2: true, que: !Number.isInteger(cut) };
+        if (a2.subj === undefined) a2.shared = true;
+        moveTo(a2, p2);
+        continue;
+      }
+      // se/sese im AcI ist fast immer das Subjekt (id bellum se suscepisse = dass er diesen Krieg ...)
+      const seI = acc.find((i) => /^(se|sui)$/.test(lemOf(C(W[i]))));
+      moveTo({ id: clauses.length, type: 'aci', start: lo, inf: main, subj: seI !== undefined ? seI : (() => { const sj = acc.find((i) => ['N', 'PRON'].includes(C(W[i]).f.p)); return sj !== undefined ? sj : acc[0]; })() }, part);
+    }
+
+    // 3b) Zwei Praedikate im Hauptsatz (… et … / …que … / Komma): in beigeordnete Hauptsaetze teilen
+    {
+      const m0 = clauses[0];
+      const F = m0.toks.filter((i) => isFin(C(W[i]))).sort((a, b) => a - b);
+      for (let n = F.length - 1; n >= 1; n--) {
+        const f1 = F[n - 1], f2 = F[n];
+        const between = m0.toks.filter((i) => i > f1 && i <= f2).sort((a, b) => a - b);
+        let at = between.find((i) => { const r = C(W[i]); return r && ((r.f.p === 'CONJ' && /^(et|atque|ac|sed|at|tum|deinde|neque|nec)$/.test(norm(W[i].w))) || r.tack === 'que'); });
+        const que = at !== undefined && C(W[at]).tack === 'que';
+        if (at === undefined) at = between.find((i) => W[i].seg !== W[f1].seg);   // Asyndeton (Komma)
+        if (at === undefined) continue;
+        const part = m0.toks.filter((i) => i >= at);
+        const c2 = { id: clauses.length, type: 'co', start: at, toks: part, que, fin: f2 };
+        m0.toks = m0.toks.filter((i) => i < at);
+        part.forEach((i) => { clauseOf[i] = c2.id; });
+        clauses.push(c2);
+      }
+      // gemeinsames Subjekt: steht es im zweiten Teil, rueckt es nach vorn; der zweite Teil bekommt dann keins
+      const isSubj = (i, fr) => { const r = C(W[i]); return r && !W[i].gov && r.f.cs === 'NOM' && (r.f.p === 'N' || (r.f.p === 'PRON' && r.kind !== 'REL')) && (r.f.n === fr.f.n || r.f.n === 'X'); };
+      const cos = clauses.filter((x) => x.type === 'co').sort((a, b) => a.start - b.start);
+      cos.forEach((c2) => {
+        const prev = [clauses[0], ...cos].filter((x) => x.start === undefined || x.start < c2.start || x === clauses[0]).filter((x) => x !== c2).pop();
+        const fp = prev && prev.toks.find((i) => isFin(C(W[i])));
+        if (fp === undefined) return;
+        const r1 = C(W[fp]), r2 = C(W[c2.fin]);
+        if ((r1.f.pe || '3') !== (r2.f.pe || '3') || r1.f.n !== r2.f.n) return;
+        const s1 = prev.toks.filter((i) => isSubj(i, r1)), s2 = c2.toks.filter((i) => isSubj(i, r2));
+        if (s2.length && !s1.length && prev === clauses[0]) {
+          const mv = c2.toks.filter((i) => i === s2[0] || (Math.abs(i - s2[0]) <= 1 && C(W[i]) && ['ADJ', 'PRON', 'VPAR'].includes(C(W[i]).f.p) && C(W[i]).f.cs === 'NOM'));
+          c2.toks = c2.toks.filter((i) => !mv.includes(i)); prev.toks.push(...mv); mv.forEach((i) => { clauseOf[i] = prev.id; });
+          c2.shared = true;
+        } else if (!s2.length) c2.shared = true;
+      });
+    }
+
+    const agreeNG = (a, b) => (a.n === b.n || a.n === 'X' || b.n === 'X') && (!a.g || !b.g || a.g === b.g || 'CX'.includes(a.g) || 'CX'.includes(b.g));
+    const isNoun = (r) => r && (r.f.p === 'N' || (r.f.p === 'PRON' && !/REL|INTERR|ADJECT/.test(r.kind || '')));
+    const finOf = (c2) => c2.toks.map((i) => C(W[i])).find(isFin);
+    const mf = finOf(clauses[0]);
+    const mainPast = !!mf && (/IMPF|PERF|PLUP/.test(mf.f.t) || (mf.isSum && clauses[0].toks.some((i) => C(W[i]) && C(W[i]).f.p === 'VPAR' && C(W[i]).f.t === 'PERF')));
+
+    // 3c) Participium coniunctum mit eigenen Satzgliedern -> Relativsatz (Romanos castra munientes = die Roemer, die das Lager befestigten)
+    W.forEach((t, i) => {
+      const r = C(t);
+      if (!r || r.f.p !== 'VPAR' || !r.f.cs || /ABL|VOC/.test(r.f.cs) || r.f.t === 'FUT' || t.gov) return;
+      const c = clauses[clauseOf[i]];
+      if (!c || c.type === 'aa' || c.pc || c.type === 'aci') return;
+      const sumI = c.toks.find((j) => C(W[j]) && C(W[j]).isSum);
+      if (sumI !== undefined && r.f.t === 'PERF' && /NOM|ACC/.test(r.f.cs)) {
+        const nearest = c.toks.filter((j) => { const q2 = C(W[j]); return q2 && q2.f.p === 'VPAR' && q2.f.t === 'PERF' && /NOM|ACC/.test(q2.f.cs); }).sort((a, b) => Math.abs(a - sumI) - Math.abs(b - sumI))[0];
+        if (nearest === i) return;
+      }
+      let ante = null;
+      for (let j = i - 1; j >= Math.max(0, i - 6); j--) {
+        if (clauseOf[j] !== c.id) break;
+        const q2 = C(W[j]);
+        if ((isNoun(q2) || (q2 && q2.f.p === 'ADJ')) && !W[j].gov && agree(q2.f, r.f)) { ante = j; break; }
+      }
+      if (ante === null) return;
+      const deps = c.toks.filter((j) => j > ante && j < i && !(C(W[j]) && ['ADJ', 'PRON', 'NUM'].includes(C(W[j]).f.p) && agree(C(W[j]).f, C(W[ante]).f)));
+      if (!deps.some((j) => C(W[j]) && (isNoun(C(W[j])) || C(W[j]).f.p === 'PREP'))) return;
+      moveTo({ id: clauses.length, type: 'rel', pc: true, start: ante + 0.5, ante, part: i }, [...deps, i]);
+    });
+
+    // 3d) Bezugswort echter Relativsaetze: naechstes passendes Nomen davor (Zahl und Geschlecht)
+    clauses.forEach((c) => {
+      if (c.type !== 'rel' || c.pc) return;
+      const rr = C(W[c.start]);
+      for (let j = c.start - 1; j >= Math.max(0, c.start - 6); j--) {
+        const q2 = C(W[j]);
+        if (isNoun(q2) && agreeNG(q2.f, rr.f)) { c.ante = j; break; }
+      }
+    });
+
+    // 3e) Art des Gliedsatzes nach dem uebergeordneten Verb
+    clauses.forEach((c) => {
+      if (c.type !== 'sub' && c.type !== 'rel') return;
+      const f = finOf(c);
+      if (!f || f.f.m !== 'SUB') return;
+      // uebergeordnetes Verb: letztes finites Verb vor dem Gliedsatz, sonst das des Hauptsatzes
+      let gv = null;
+      for (let j = Math.floor(c.start) - 1; j >= 0 && !gv; j--) if (clauseOf[j] !== c.id && isFin(C(W[j]))) gv = C(W[j]);
+      if (!gv) gv = mf;
+      if (gv && gv.isSum) { const c0 = clauses.find((x) => x.toks.some((i) => C(W[i]) === gv)); const pp = c0 && c0.toks.map((i) => C(W[i])).find((r) => r && r.f.p === 'VPAR' && r.f.t === 'PERF'); if (pp) gv = pp; }
+      const gl = gv ? lemOf(gv) : '';
+      const mainToks = clauses[0].toks.map((i) => (C(W[i]) ? lemOf(C(W[i])) : norm(W[i].w)));
+      if (c.type === 'rel') { if (/mitto$/.test(gl) && /PRES|IMPF/.test(f.f.t)) c.mode = 'sollen'; return; }
+      if (/^(si|nisi|ni)$/.test(c.conj) && /IMPF|PLUP/.test(f.f.t)) { c.mode = 'irr'; clauses[0].irr = true; return; }
+      if (c.conj === 'ne') c.negate = true;
+      if (/^(ut|uti|ne)$/.test(c.conj)) {
+        if (FEAR.test(gl)) { c.mode = 'fear'; c.conjWord = 'dass'; c.negate = c.conj !== 'ne'; return; }
+        if (c.conj !== 'ne' && mainToks.some((w) => CONSEC.test(w))) { c.mode = 'ind'; c.conjWord = 'dass'; return; }
+        if (ASKV.test(gl)) { c.mode = 'sollen'; c.conjWord = 'dass'; return; }
+        if (EFFV.test(gl)) { c.mode = 'ind'; c.conjWord = 'dass'; return; }
+        c.mode = 'ind'; c.final = true; c.conjWord = 'damit';   // final: damit ... (Tempus bleibt)
+      }
+    });
+    // ohne eigenes Subjekt: "befahl den Soldaten, das Lager zu befestigen", "kamen, um Hilfe zu erbitten"
+    clauses.forEach((c) => {
+      if (c.type !== 'sub' || !(c.mode === 'sollen' || c.final)) return;
+      const f = finOf(c);
+      if (!f || f.isSum || c.toks.some((i) => !W[i].gov && isNoun(C(W[i])) && C(W[i]).f.cs === 'NOM')) return;
+      if (c.final && (!mf || mf.f.n !== f.f.n || (mf.f.pe || '3') !== (f.f.pe || '3'))) return;   // um zu nur bei gleichem Subjekt
+      c.zu = c.final ? 'um' : '';
+    });
+
+    // 4) Phrasen bilden und Rollen bestimmen, dann jeden Satz deutsch zusammensetzen
+    const out = [];
+    const rendered = [];
+    const q = /\?/.test(s.toks.filter((t) => t.p).map((t) => t.p).join('')) || W.some((t) => C(t) && C(t).tack === 'ne');
+    const order = clauses.slice().sort((a, b) => (a.type === 'rel' ? 0 : a.type === 'main' ? 2 : 1) - (b.type === 'rel' ? 0 : b.type === 'main' ? 2 : 1));
+    order.forEach((c) => { rendered[c.id] = c.toks.length ? renderClause(c) : null; });
+    // Reihenfolge: Gliedsaetze vor dem Hauptsatz, wenn sie im Lateinischen davor beginnen
+    const main = rendered[0];
+    const mainStart = clauses[0].toks.length ? clauses[0].toks[0] : 1e9;
+    const subs = clauses.slice(1).filter((c) => rendered[c.id]);
+    const before = subs.filter((c) => c.start < mainStart && c.type !== 'rel' && c.type !== 'co').sort((a, b) => a.start - b.start);
+    const after = subs.filter((c) => !before.includes(c) && c.type !== 'rel' && c.type !== 'co').sort((a, b) => a.start - b.start);
+    before.forEach((c) => out.push(rendered[c.id](false)));
+    if (main) out.push(main(before.length > 0));
+    subs.filter((c) => c.type === 'co').sort((a, b) => a.start - b.start).forEach((c) => {
+      const t = rendered[c.id](false);
+      if (!out.length) { out.push(t); return; }
+      out[out.length - 1] += (/^(und|oder|sowie)\b/.test(t) ? ' ' : ', ') + t;
+    });
+    after.forEach((c) => { const t = rendered[c.id](false); if (c.co2 && out.length) out[out.length - 1] += ' ' + t; else out.push(t); });
+    // Relativsaetze ohne Platz im Hauptsatz anhaengen
+    subs.filter((c) => c.type === 'rel' && !c.placed && typeof rendered[c.id] === 'function').forEach((c) => out.push(rendered[c.id](false)));
+    let txt = out.filter(Boolean).join(', ').replace(/\s+,/g, ',').replace(/\s+/g, ' ').trim();
+    txt = txt.replace(/,s*,/g, ',').replace(/,s*$/, '');
+    txt = txt.charAt(0).toUpperCase() + txt.slice(1);
+    const endP = (s.toks.filter((t) => t.p).map((t) => t.p.trim()).pop() || '').match(/[.?!]/);
+    return txt + (endP ? endP[0] : '.');
+
+    // ---------- Satz rendern ----------
+    function renderClause(c) {
+      const isM = c.type === 'main' || c.type === 'co';
+      const idx = c.toks.slice().sort((a, b) => a - b);
+      const used = new Set();
+      let finI = idx.find((i) => isFin(C(W[i])));
+      let fin = finI !== undefined ? C(W[finI]) : null;
+      // Partizip als Relativsatz: Partizip wird zum Praedikat (gleichzeitig / vorzeitig)
+      if (c.pc) {
+        finI = c.part;
+        const pr = C(W[c.part]);
+        const T = pr.f.t === 'PERF' ? 'PLUP' : mainPast ? 'IMPF' : 'PRES';
+        fin = Object.assign({}, pr, { isSum: false, f: Object.assign({}, pr.f, { p: 'V', m: 'IND', t: T, pe: '3', n: pr.f.n === 'P' ? 'P' : 'S', vo: pr.f.t === 'PERF' && !pr.f.dep ? 'PASSIVE' : 'ACTIVE' }) });
+      }
+      // NcI: "man sagt / sagte"
+      if (c.nci !== undefined && fin) fin = Object.assign({}, fin, { f: Object.assign({}, fin.f, { vo: 'ACTIVE', n: 'S', pe: '3' }) });
+      // esse + PPP/Deponens als zusammengesetzte Form; esse + nd-Form = "muss ... werden"
+      let ppp = null, ger = false;
+      if (fin && fin.isSum) {
+        const near = (test) => idx.filter((i) => { const r = C(W[i]); return r && r.f.p === 'VPAR' && test(r) && /NOM/.test(r.f.cs); }).sort((a, b) => Math.abs(a - finI) - Math.abs(b - finI))[0];
+        ppp = near((r) => r.f.t === 'PERF');
+        if (ppp === undefined) { ppp = near((r) => r.f.t === 'FUT' && r.f.vo === 'PASSIVE'); ger = ppp !== undefined; }
+        if (ppp === undefined) ppp = null;
+      }
+      const infI = c.type === 'aci' ? c.inf : idx.find((i) => isInf(C(W[i])) && i !== finI);
+      let aciSum = null, aciGer = false, aciFut = false;
+      if (c.type === 'aci') {
+        const ir = C(W[c.inf]);
+        if (ir.isSum) {
+          aciSum = idx.find((i) => { const r = C(W[i]); return r && !W[i].gov && r.f.p === 'VPAR' && r.f.t === 'PERF' && r.f.cs === 'ACC'; });
+          // sumpturum esse = nehmen werde
+          if (aciSum === undefined) { aciSum = idx.find((i) => { const r = C(W[i]); return r && r.f.p === 'VPAR' && r.f.t === 'FUT' && r.f.vo !== 'PASSIVE' && /ACC|NOM/.test(r.f.cs); }); aciFut = aciSum !== undefined; }
+          if (aciSum === undefined) { aciSum = idx.find((i) => { const r = C(W[i]); return r && !W[i].gov && r.f.p === 'VPAR' && r.f.t === 'FUT' && r.f.vo === 'PASSIVE' && /ACC|NOM/.test(r.f.cs); }); aciGer = aciSum !== undefined; }
+          if (aciSum === undefined) aciSum = null;
+        }
+      }
+      // Nominalgruppen: Kopf + Attribute
+      const attrOf = {};
+      // Pronomen neben passendem Nomen sind Attribute (Gallis ipsis, ea ratione), sonst eigenstaendig
+      const attrPron = (r) => ['ADJECT', 'DEMONS', 'X', 'INDEF'].includes(r.kind) || /^(ipse|is|hic|ille|iste|idem)$/.test(lemOf(r));
+      const heads = idx.filter((i) => { const r = C(W[i]); return r && (r.f.p === 'N' || (r.f.p === 'PRON' && !attrPron(r)) || (r.f.p === 'PRON' && attrPron(r) && !hasNoun(i))); });
+      function hasNoun(i) { const r = C(W[i]); return idx.some((j) => j !== i && Math.abs(j - i) <= 3 && C(W[j]) && C(W[j]).f.p === 'N' && r.f.cs && agree(C(W[j]).f, r.f)); }
+      idx.forEach((i) => {
+        const r = C(W[i]);
+        if (!r || heads.includes(i) || i === ppp || i === aciSum || i === finI || i === infI || (c.type === 'aa' && i === c.part)) return;
+        if (!['ADJ', 'VPAR', 'PRON', 'NUM'].includes(r.f.p) || !r.f.cs) return;
+        // esse ohne anderes Praedikat: Komparativ/Adjektiv ist Praedikatsnomen (murus altior erat)
+        if (r.f.p === 'ADJ' && r.f.cmp === 'COMP' && isPredAdjRaw(i) && ppp === null) return;
+        let best = null, bd = 9;
+        const q2 = /^(omnis|totus|cunctus|ipse|solus|unus|nullus)$/.test(lemOf(r));
+        const verbBetween = (h) => W.some((u, j) => j > Math.min(h, i) && j < Math.max(h, i) && (!idx.includes(j) || (C(u) && C(u).f.p === 'V')));
+        // von einer Praeposition regiertes Wort gehoert nur zu einem Nomen derselben Praeposition (ad deliberandum)
+        heads.forEach((h) => { const hr = C(W[h]); if (W[i].gov && !(W[h].gov && W[h].gov.i === W[i].gov.i)) return; if (hr.f.cs && agree(hr.f, r.f) && Math.abs(h - i) < bd && Math.abs(h - i) <= 4 && (q2 || !verbBetween(h))) { best = h; bd = Math.abs(h - i); } });
+        if (best !== null) { (attrOf[best] = attrOf[best] || []).push(i); used.add(i); }
+      });
+      idx.forEach((i) => {
+        const r = C(W[i]);
+        if (r && (r.f.p === 'ADJ' || (r.f.p === 'PRON' && r.kind === 'ADJECT')) && r.f.cs && !used.has(i) && !heads.includes(i) && i !== ppp && i !== aciSum && !(c.type === 'aa' && i === c.part) && !isPredAdjRaw(i)) heads.push(i);
+      });
+      function isPredAdjRaw(i) { const r = C(W[i]); return r && r.f.p === 'ADJ' && (fin && fin.isSum || (c.type === 'aci' && C(W[c.inf]).isSum)) && (r.f.cs === 'NOM' || (c.type === 'aci' && r.f.cs === 'ACC')); }
+      heads.sort((a, b) => a - b);
+      // Genitiv-Attribut an vorangehendes/folgendes Nomen haengen
+      const genOf = {};
+      heads.forEach((h) => {
+        const r = C(W[h]);
+        if (r.f.cs !== 'GEN') return;
+        const cand = heads.filter((j) => j !== h && Math.abs(j - h) <= 2 && (C(W[j]).f.cs !== 'GEN' || j === h - 1) && !(j === h - 2 && heads.includes(h - 1)))
+          .sort((a, b) => Math.abs(a - h) - Math.abs(b - h) || a - b);
+        const nb = cand[0];
+        if (nb !== undefined) { (genOf[nb] = genOf[nb] || []).push(h); used.add(h); }
+      });
+      // Genitiv + causa/gratia: "wegen ..." bzw. mit nd-Form "um ... zu ..."; causa selbst faellt weg
+      const causaGen = new Set();
+      heads.forEach((k) => {
+        const r = C(W[k]);
+        if (r.f.p !== 'N' || r.f.cs !== 'ABL' || !/^(causa|gratia)$/.test(lemOf(r))) return;
+        const gs = [];
+        for (let j = k - 1; j >= 0 && idx.includes(j); j--) {
+          const q2 = C(W[j]);
+          if (!q2) break;
+          if (heads.includes(j) && q2.f.cs === 'GEN') { gs.push(j); continue; }
+          if ((['ADJ', 'PRON', 'NUM', 'VPAR'].includes(q2.f.p) && q2.f.cs === 'GEN') || q2.f.p === 'CONJ' || /^(non|haud)$/.test(lemOf(q2))) continue;
+          break;
+        }
+        if (!gs.length) return;
+        gs.forEach((g2) => { causaGen.add(g2); used.delete(g2); Object.keys(genOf).forEach((x) => { genOf[x] = genOf[x].filter((y) => y !== g2); }); });
+        used.add(k);
+      });
+      const ndOf = (h) => (attrOf[h] || []).find((a) => { const ar = C(W[a]); return ar.f.p === 'VPAR' && ar.f.t === 'FUT' && ar.f.vo === 'PASSIVE'; });
+      // "um den Plan zu fassen": Nominalgruppe ohne die nd-Form + zu-Infinitiv
+      function ndPhrase(h, nd) {
+        attrOf[h] = (attrOf[h] || []).filter((a) => a !== nd);
+        const nr = C(W[nd]);
+        let v = gloss(nr);
+        const io = (IDIOM[lemOf(nr)] || {})[lemOf(C(W[h]))];
+        if (io) v = io.replace(/^!/, '');
+        return 'um ' + np(h, 3) + ' ' + zuInf(v);
+      }
+
+      // Subjekt
+      let subjI = null, subj2 = null;
+      if (c.type === 'aci') subjI = c.subj;
+      else if (c.type === 'aa') subjI = c.noun;
+      else if (fin && fin.f.m !== 'IMP' && !c.shared && !c.pc) {
+        const nomH = idx.filter((i) => { const r = C(W[i]); return r && !W[i].gov && !used.has(i) && heads.includes(i) && r.f.cs === 'NOM' && i !== ppp && !(c.type === 'rel' && i === c.start); });
+        if (fin.f.n === 'P') {
+          for (const a of nomH) {
+            const cj = idx.includes(a + 1) && C(W[a + 1]) && C(W[a + 1]).f.p === 'CONJ' && /^(et|atque|ac)$/.test(norm(W[a + 1].w));
+            const b = nomH.find((x) => (x === a + 1 && C(W[x]).tack === 'que') || (cj && x === a + 2));
+            if (b !== undefined) { subjI = a; subj2 = b; used.add(b); if (cj) used.add(a + 1); break; }
+          }
+        }
+        if (subjI === null) {
+          const cand = nomH.filter((i) => C(W[i]).f.n === fin.f.n || C(W[i]).f.n === 'X');
+          subjI = cand.length ? cand[0] : null;
+        }
+      }
+      const resDem = c.type === 'aa' && lemOf(C(W[c.noun])) === 'res' && (attrOf[c.noun] || []).some((a) => DEM[lemOf(C(W[a]))] || (a === 0 && !q && lemOf(C(W[a])) === 'qui'));
+      // Pronomen fuer fehlendes Subjekt
+      const pe = fin ? (fin.f.pe || '3') : '3', nu = fin ? (fin.f.n === 'P' ? 'P' : 'S') : 'S';
+      const pronSubj = () => (pe === '1' || pe === '2') ? PERS[pe + nu][0] : nu === 'P' ? 'sie' : 'er';
+
+      // ----- Nominalgruppe auf Deutsch -----
+      function np(h, gc, opt = {}) {
+        const r = C(W[h]);
+        const num = r.f.n === 'P' ? 'P' : 'S';
+        const lem = lemOf(r);
+        const parts = [];
+        if (r.f.p === 'PRON' || (r.f.p === 'ADJ' && !attrOf[h])) {
+          const pr = pronoun(r, gc, num, lem, h);
+          if (pr !== null) return pr + genTail(h) + relTail(h);
+        }
+        let word = gloss(r);
+        const proper = isProper(r, h);
+        const ni = nounInfo(word);
+        const g = ni.g;
+        let gnum = num;
+        if (num === 'P' && /\(Pl\. /.test(r.de || '') && !ni.pl) gnum = 'S';
+        if (num === 'P' && SGPL.has(word)) gnum = 'S';
+        const attrs = (attrOf[h] || []).sort((a, b) => a - b);
+        let art = opt.noArt ? 'none' : proper ? (num === 'P' ? 'def' : 'none') : opt.indef && num === 'S' ? 'indef' : 'def';
+        const pre = [], post = [];
+        attrs.forEach((a) => {
+          const ar = C(W[a]), al = lemOf(ar);
+          if (DEM[al] || (al === 'qui' && a === 0 && !q)) { pre.push(demWord(DEM[al] ? al : 'hic', gc, num === 'P' ? 'P' : g)); art = 'def0'; return; }
+          if (POSS[al]) { pre.push(POSS[al] + EINW[num === 'P' ? 'P' : g][gc]); art = 'poss'; return; }
+          if (al === 'omnis' || al === 'cunctus' || al === 'totus') {
+            if (num === 'P') { pre.push('all' + DERW.P[gc]); art = 'def0'; return; }
+            if (proper || al === 'totus') { pre.push('ganz'); return; }
+            pre.push('jed' + DERW[g][gc]); art = 'def0'; return;
+          }
+          if (al === 'ipse') { post.push('selbst'); return; }
+          if (QUANT[al]) { pre.push(QUANT[al] + (num === 'P' ? ['e', 'er', 'en', 'e'][gc] : DERW[g][gc])); art = 'q'; return; }
+          if (al === 'unus' && num === 'S' && ar.f.s !== 'ORD') { pre.push(INDEF[g][gc]); if (art === 'def') art = 'none0'; return; }
+          if ((ar.f.p === 'NUM' && ar.f.s !== 'ORD') || /^(duo|tres)$/.test(al)) { pre.push(gloss(ar).split(' ')[0]); if (art === 'def') art = 'none0'; return; }
+          let aw = ar.f.p === 'VPAR' ? partWord(ar) : gloss(ar);
+          if (ar.f.p === 'ADJ' && ar.f.cmp === 'COMP') aw = cmpForm(aw);
+          if (ar.f.p === 'ADJ' && ar.f.cmp === 'SUPER') aw = 'sehr ' + aw;
+          if (al === 'tantus') aw = 'so groß';
+          if (/\s/.test(aw) && !/^(sehr|so) /.test(aw)) { post.push(aw); return; }
+          pre.push(aw);
+        });
+        const an = gnum;
+        const artWord = art === 'def' ? (an === 'P' ? ART.P[gc] : ART[g][gc]) : art === 'indef' ? INDEF[g][gc] : '';
+        const adjArt = art === 'def' || art === 'def0' ? 'def' : art === 'indef' || art === 'poss' ? 'indef' : 'none';   // 'q' (viele) -> stark
+        if (pre.includes('ganz')) pre.splice(pre.indexOf('ganz'), 1), parts.push('ganz');
+        const decl = pre.map((p, k2) => {
+          if (/^(dies|jen|all|jed|mein|dein|sein|ihr|unser|eur|ganz|viel|wenig|einig|manch|übrig)/.test(p) && k2 === 0 && art !== 'def' && art !== 'indef' && art !== 'none') return p;
+          if (/^\d|^(zwei|drei|vier|fünf|ein|eine|einer|einem|einen|eines)$/.test(p)) return p;
+          const sm = p.match(/^(sehr|so) (.+)$/);
+          if (sm) return sm[1] + ' ' + adjForm(sm[2], gc, g, gnum, adjArt);
+          return adjForm(p, gc, g, gnum, adjArt);
+        });
+        if (lem === 'ratio' && opt.weise) word = 'Weise';
+        // milia passuum = Meilen
+        if ((lem === 'milium' || lem === 'mille') && (genOf[h] || []).some((g2) => lemOf(C(W[g2])) === 'passus')) { word = 'Meilen'; genOf[h] = genOf[h].filter((g2) => lemOf(C(W[g2])) !== 'passus'); }
+        let noun = proper && num !== 'P' ? word : nounForm(word, gc, gnum, adjArt);
+        if (proper && num !== 'P' && gc === 1 && !attrs.length && /^[A-ZÄÖÜ]/.test(word)) return (/[sxzß]$/.test(word) ? 'des ' + word : word + 's') + genTail(h) + relTail(h);   // des Vercingetorix, Caesars
+        if (!/^[A-ZÄÖÜ\[]/.test(noun) && !proper && r.f.p !== 'N') noun = noun.charAt(0).toUpperCase() + noun.slice(1);   // substantiviertes Adjektiv
+        parts.push(artWord, ...decl, noun, ...post);
+        return parts.filter(Boolean).join(' ') + genTail(h) + relTail(h);
+      }
+      function isProper(r, h) { return r.f.p === 'N' && (r.kind === 'N' || /^[A-Z]/.test((r.en || '').trim()) || (/^[A-Z]/.test(W[h].w) && h > 0)); }
+      function genTail(h) { return (genOf[h] || []).map((g2) => ' ' + np(g2, 1)).join(''); }
+      function relTail(h) {
+        // Bezugswort steht fest (Kongruenz), sonst das naechste Nomen davor
+        const rc = clauses.find((c2) => c2.type === 'rel' && !c2.placed && (c2.ante !== undefined ? c2.ante === h : (c2.start > h && c2.start - h <= 3 && W[c2.start] && C(W[h]))));
+        if (!rc || typeof rendered[rc.id] !== 'function') return '';
+        rc.placed = true; rc.ante = h;
+        return ', ' + rendered[rc.id](false) + ',';
+      }
+      // Pronomen
+      function pronoun(r, gc, num, lem, h) {
+        const g = r.f.g === 'F' ? 'F' : r.f.g === 'N' ? 'N' : 'M';
+        if (lem === 'ego' || lem === 'nos') return PERS[(lem === 'ego' ? '1S' : '1P')][gc];
+        if (lem === 'tu' || lem === 'uos') return PERS[(lem === 'tu' ? '2S' : '2P')][gc];
+        // se als AcI-Subjekt meint das Subjekt des Hauptsatzes: "dass er ..."
+        if ((lem === 'se' || lem === 'sui') && c.type === 'aci' && h === c.subj) { const mr = mf; return mr && mr.f.n === 'P' ? 'sie' : (mr && mr.f.pe === '1') ? 'ich' : 'er'; }
+        if (lem === 'se' || lem === 'sui') return gc === 1 ? 'seiner' : REFL[pe + nu] && c.type !== 'aci' ? REFL[pe + nu] : 'sich';
+        if (lem === 'is') return gc === 1 ? (num === 'P' ? 'deren' : g === 'F' ? 'deren' : 'dessen') : (num !== 'P' && g === 'N' && (gc === 0 || gc === 3)) ? 'dies' : PERS[num === 'P' ? 'P' : g][gc];
+        if (DEM[lem]) return demWord(lem, gc, num === 'P' ? 'P' : g);
+        if (lem === 'ipse') return (num === 'P' ? 'sie' : PERS[g][0]) + ' selbst';
+        if (lem === 'idem') return (num === 'P' ? ART.P[gc] : ART[g][gc]) + (gc === 0 && num === 'S' ? 'selbe' : 'selben');
+        const prevW = h > 0 ? norm(W[h - 1].w) : '';
+        if ((lem === 'qui' || lem === 'quis') && /^(si|nisi|ne|num|ni)$/.test(prevW)) return ['jemand', 'jemandes', 'jemandem', 'jemanden'][gc];   // si quis = wenn jemand
+        // relativer Satzanschluss: Qui ... = Dieser ..., Quae ... = Dies ...
+        if (lem === 'qui' && h === 0 && !q && c.type !== 'rel') return demWord('hic', gc, num === 'P' ? 'P' : g);
+        if (lem === 'qui' && r.kind === 'REL' && c.type === 'rel') {
+          let gg = num === 'P' ? 'P' : g;
+          if (c.ante !== undefined && num === 'S') { const ar = C(W[c.ante]); if (ar && ar.f.p === 'N') gg = nounInfo(gloss(ar)).g; }
+          return REL[gg][gc];
+        }
+        if (lem === 'qui' || lem === 'quis') return r.f.g === 'N' || /^quid$/.test(norm(W[h].w)) ? (gc === 0 || gc === 3 ? 'was' : 'wessen') : ['wer', 'wessen', 'wem', 'wen'][gc];
+        if (lem === 'omnis') return num === 'P' ? 'all' + DERW.P[gc] : 'jed' + DERW[g][gc];
+        if (lem === 'nihil' || lem === 'nil') return 'nichts';
+        if (lem === 'nemo') return ['niemand', 'niemandes', 'niemandem', 'niemanden'][gc];
+        if (POSS[lem] && r.f.p === 'ADJ' && num === 'P' && h !== undefined && !(attrOf[h] || []).length && heads.includes(h)) return ART.P[gc] + ' ' + cap(POSS[lem]) + 'en';
+        if (POSS[lem]) return POSS[lem] + EINW[num === 'P' ? 'P' : g][gc];
+        if (r.f.p === 'ADJ') {   // Adjektiv ohne Nomen: substantiviert ("die Guten")
+          if (SUBST[lem]) { const nw = SUBST[lem]; const ng = nounInfo(nw).g; return (num === 'P' ? ART.P[gc] : ART[ng][gc]) + ' ' + nounForm(nw, gc, num); }
+          if (QUANT[lem]) return QUANT[lem] + (num === 'P' ? ['e', 'er', 'en', 'e'][gc] : DERW[g][gc]);
+          const a = gloss(r); if (/\s/.test(a)) return a;
+          const ng = num === 'P' ? 'P' : g;
+          return (num === 'P' ? ART.P[gc] : ART[g][gc]) + ' ' + cap(adjForm(a, gc, ng === 'P' ? 'M' : ng, num, 'def'));
+        }
+        return null;
+      }
+      function demWord(lem, gc, k2) { return DEM[lem] + DERW[k2][gc]; }
+
+      function partWord(r) {
+        const v = gloss(r).split(' ').pop();
+        const vi = verbInfo(v);
+        if (r.f.t === 'PRES') return v + 'd';
+        if (r.f.t === 'FUT' && r.f.vo === 'PASSIVE') return 'zu ' + v + 'd';
+        if (r.f.t === 'FUT') return v + ' wollend';
+        return vi.pp;
+      }
+
+      // ----- Verbgruppe -----
+      const vparts = { fin: '', end: [], refl: '' };
+      let subjPron = null;
+      if (c.type === 'aa') {
+        const pr = C(W[c.part]);
+        const num = C(W[c.noun]).f.n === 'P' && !resDem ? 5 : 2;
+        const v = vg(pr).split(' '), vi = verbInfo(v.pop());
+        if (pr.f.t === 'PERF') {
+          if (pr.f.dep) { vparts.fin = AUX[vi.aux].t[num]; vparts.end = [...v, vi.pp]; }
+          else { vparts.fin = AUX.sein.t[num]; vparts.end = [...v, vi.pp, 'worden']; }
+          c.conj2 = 'nachdem';
+        } else { vparts.fin = pastForm(vi, num); vparts.end = v; c.conj2 = 'während'; }
+      } else if (c.type === 'aci') {
+        const ir = C(W[c.inf]);
+        const sr = c.subj !== undefined && c.subj !== null ? C(W[c.subj]) : null;
+        const sn = (sr ? sr.f.n === 'P' : ir.f.n === 'P') ? 5 : 2;
+        if (ir.isSum && aciSum !== null) {
+          const pr = C(W[aciSum]); const v = vg(pr).split(' '); const vi = verbInfo(v.pop());
+          if (aciGer) { vparts.fin = AUX.muessen.p[sn]; vparts.end = [...v, vi.pp, 'werden']; }   // gerendum esse: geführt werden muss
+          else if (aciFut) { vparts.fin = AUX.werden.p[sn]; vparts.end = [...v, vi.inf]; }
+          else { vparts.fin = AUX.sein.p[sn]; vparts.end = [...v, vi.pp, pr.f.dep ? '' : 'worden']; }
+          used.add(aciSum);
+        } else verbal(ir, sn, true);
+      } else if (fin) {
+        const i6 = pidx(pe, nu);
+        if (fin.isSum && ppp !== null && ppp !== undefined) {
+          const pr = C(W[ppp]); const v = (lemOf(pr) === 'uideo' && !ger ? 'scheinen' : vg(pr)).split(' '); const vi = verbInfo(v.pop());
+          if (lemOf(pr) === 'uideo' && !ger) pr.f = Object.assign({}, pr.f, { dep: true });   // visum est = es schien (richtig)
+          let t = fin.f.t;
+          // certior factus est = wurde benachrichtigt
+          const cert = /^(facio|fio)$/.test(lemOf(pr)) && idx.find((i) => C(W[i]) && lemOf(C(W[i])) === 'certus' && C(W[i]).f.cmp === 'COMP');
+          if (cert !== undefined && cert !== false) { v.length = 0; Object.assign(vi, verbInfo('benachrichtigen')); used.add(cert); }
+          if (c.type === 'sub' && /^(postquam|ubi|simulac|simul|cum)$/.test(c.conj) && t === 'PRES' && fin.f.m !== 'SUB') t = 'IMPF';   // nachdem ... worden war
+          // Konjunktiv II: im Hauptsatz und im irrealen si-Satz (expugnatum esset = waere erobert worden)
+          const k2 = fin.f.m === 'SUB' && (isM || c.mode === 'irr');
+          // Erzaehlung: Perfekt Passiv / Deponens in der 3. Person als Praeteritum (wurde vertrieben, griff an)
+          const narr = t === 'PRES' && fin.f.m !== 'SUB' && pe === '3' && (isM || c.type === 'rel');
+          if (ger) {
+            vparts.fin = (k2 ? AUX.muessen.k : /IMPF|PERF|PLUP/.test(t) ? AUX.muessen.t : AUX.muessen.p)[i6];
+            vparts.end = [...v.map(refl), vi.pp, t === 'FUT' ? 'werden müssen' : 'werden'];
+            if (t === 'FUT') vparts.fin = AUX.werden.p[i6];
+          } else if (pr.f.dep && vi.inf === 'werden' && v.length) { vparts.fin = (k2 ? AUX.sein.k : t === 'IMPF' ? AUX.sein.t : AUX.sein.p)[i6]; vparts.end = [...v.map(refl)]; }
+          else if (pr.f.dep && narr) { const pf = pastForm(vi, i6); vparts.end = [...v.map(refl)]; vparts.fin = pf; }
+          else if (pr.f.dep) { vparts.fin = (k2 ? AUX[vi.aux].k : t === 'IMPF' ? AUX[vi.aux].t : AUX[vi.aux].p)[i6]; vparts.end = [...v.map(refl), vi.pp]; }
+          else if (narr) { vparts.fin = AUX.werden.t[i6]; vparts.end = [...v.map(refl), vi.pp]; }
+          else { vparts.fin = (k2 ? AUX.sein.k : t === 'IMPF' ? AUX.sein.t : t === 'FUT' ? AUX.werden.p : AUX.sein.p)[i6]; vparts.end = [...v.map(refl), vi.pp, t === 'FUT' ? 'worden sein' : 'worden']; }
+          used.add(ppp);
+        } else verbal(fin, i6, false);
+      }
+      // Bedeutung mit Redewendung (bellum gerere = Krieg fuehren), auch fuer Partizip und Infinitiv
+      function vg(r) {
+        let g2 = gloss(r);
+        for (const [obj, rp] of Object.entries(IDIOM[lemOf(r)] || {})) {
+          const j = idx.find((j2) => C(W[j2]) && lemOf(C(W[j2])) === obj);
+          if (j === undefined) continue;
+          g2 = rp.replace(/^!/, '');
+          if (rp.startsWith('!')) used.add(j);
+        }
+        return g2;
+      }
+      function refl(x) { return x === 'sich' ? (REFL[pe + nu] || 'sich') : x; }
+      // Verbform aus Lesart
+      function verbal(r, i6, fromInf) {
+        const g = gloss(r);
+        if (r.isSum) { const T = r.f.t; const set = T === 'IMPF' || T === 'PERF' || T === 'PLUP' ? AUX.sein.t : AUX.sein.p; vparts.fin = (r.f.m === 'SUB' && (isM || c.mode === 'irr') ? AUX.sein.k : set)[i6]; if (T === 'FUT') { vparts.fin = AUX.werden.p[i6]; vparts.end = ['sein']; } return; }
+        let g2 = vg(r);
+        const vl = lemOf(r);
+        const seem = vl === 'uideo' && r.f.vo === 'PASSIVE';   // videri = scheinen
+        if (seem) g2 = 'scheinen';
+        if (vl === 'uinco' && !idx.some((j) => j !== finI && heads.includes(j) && C(W[j]).f.cs === 'ACC' && !W[j].gov)) g2 = 'siegen';
+        const w = g2.split(' '); const inf = w.pop(); const pre = w.map(refl);
+        if (pre.length === 1 && /^(sich|mich|dich|uns|euch)$/.test(pre[0])) vparts.refl = pre.shift();
+        const vi = verbInfo(inf);
+        const [base, sep] = splitSep(vi);
+        const pass = r.f.vo === 'PASSIVE' && !r.f.dep && !seem;
+        let T = r.f.t;
+        if (fromInf) T = T === 'PERF' ? 'PERF' : T === 'FUT' ? 'FUT' : 'PRES';
+        const sub = r.f.m === 'SUB';
+        // Konjunktiv im Hauptsatz: Irrealis nur bei si-Satz oder Vergangenheit; sonst (indirekte Rede, Aufforderung) Indikativ
+        const mode = sub && !fromInf ? (c.mode || (isM && (clauses[0].irr || /IMPF|PLUP|PERF/.test(T)) ? 'irr' : null)) : null;
+        // postquam/ubi + Perfekt -> Plusquamperfekt; Praesens nach vorzeitigem Abl. abs. -> Praeteritum
+        if (!fromInf && !sub && c.type === 'sub' && /^(postquam|ubi|simulac|simul)$/.test(c.conj) && T === 'PERF') T = 'PLUP';
+        if (!fromInf && !sub && isM && T === 'PRES' && clauses.some((x) => x.type === 'aa' && C(W[x.part]) && C(W[x.part]).f.t === 'PERF')) T = 'IMPF';
+        // historisches Praesens: Gliedsatz in der Vergangenheit (cum venisset, Caesar mittit) -> Praeteritum
+        if (!fromInf && !sub && (isM || c.type === 'rel') && T === 'PRES' && pe === '3' && clauses.some((x) => x !== c && (x.type === 'sub' || x.type === 'rel') && !x.pc && (() => { const f2 = finOf(x); return f2 && (/IMPF|PLUP/.test(f2.f.t) || (f2.f.t === 'PERF' && /^(postquam|ubi|simulac|simul|cum)$/.test(x.conj || ''))); })())) T = 'IMPF';
+        vparts.end = pre;
+        const set = (arr) => { vparts.fin = arr[i6]; };
+        if (r.f.m === 'IMP') { vparts.fin = nu === 'P' ? presForm(vi, 4) : (vi.imp || vi.p[0].replace(/e( |$)/, '$1')); if (vparts.fin.includes(' ')) { const [a, b] = vparts.fin.split(' '); vparts.fin = a; vparts.end = [...pre, b]; } subjPron = ''; return; }
+        if (c.zu !== undefined && !fromInf) { vparts.fin = ''; vparts.end = pass ? [...pre, vi.pp, 'zu werden'] : [...pre, zuInf(vi.inf)]; subjPron = ''; return; }
+        // dass ... sollen (Aufforderung, Zweck-Relativsatz): qui pacem peterent = die um Frieden bitten sollten
+        if (mode === 'sollen' && /PRES|IMPF/.test(T)) { set(T === 'IMPF' ? AUX.sollen.t : AUX.sollen.p); vparts.end = pass ? [...pre, vi.pp, 'werden'] : [...pre, vi.inf]; return; }
+        // Befuerchtung: ne caperent = dass sie einnehmen wuerden
+        if (mode === 'fear' && T === 'IMPF') { set(AUX.werden.k); vparts.end = pass ? [...pre, vi.pp, 'werden'] : [...pre, vi.inf]; return; }
+        if (mode === 'irr') {
+          if (pass) { if (T === 'PLUP' || T === 'PERF') { set(AUX.sein.k); vparts.end = [...pre, vi.pp, 'worden']; } else { set(AUX.werden.k); vparts.end = [...pre, vi.pp, 'werden']; } return; }
+          if (T === 'PLUP' || T === 'PERF') { set(AUX[vi.aux].k); vparts.end = [...pre, vi.pp]; return; }
+          if (/^(haben|sein|können|müssen|wollen|dürfen|sollen)$/.test(vi.inf) && T === 'IMPF') { set(KONJ2[vi.inf]); return; }
+          set(AUX.werden.k); vparts.end = [...pre, vi.inf]; return;
+        }
+        if (pass) {
+          if (T === 'PRES') set(AUX.werden.p); else if (T === 'IMPF') set(AUX.werden.t);
+          else if (T === 'FUT') { set(AUX.werden.p); vparts.end = [...pre, vi.pp, 'werden']; return; }
+          else { set(T === 'PLUP' ? AUX.sein.t : AUX.sein.p); vparts.end = [...pre, vi.pp, 'worden']; return; }
+          vparts.end = [...pre, vi.pp];
+          return;
+        }
+        if (T === 'PRES') { vparts.fin = presForm(vi, i6); }
+        else if (T === 'IMPF') { vparts.fin = pastForm(vi, i6); }
+        else if (T === 'PERF' && !fromInf && pe === '3') { vparts.fin = pastForm(vi, i6); }   // Erzaehlung: Praeteritum
+        else if (T === 'PERF') { set(AUX[vi.aux].p); vparts.end = [...pre, vi.pp]; return; }
+        else if (T === 'PLUP') { set(AUX[vi.aux].t); vparts.end = [...pre, vi.pp]; return; }
+        else if (T === 'FUT') { set(AUX.werden.p); vparts.end = [...pre, vi.inf]; return; }
+        else if (T === 'FUTP') { set(AUX.werden.p); vparts.end = [...pre, vi.pp, vi.aux]; return; }
+
+      }
+      // weiterer Infinitiv (volo vincere): ans Ende
+      if (c.type !== 'aci' && infI !== undefined && infI !== null && !used.has(infI)) {
+        const ir = C(W[infI]); let g = vg(ir).split(' ');
+        if (ir.f.vo === 'PASSIVE' && !ir.f.dep) { const iv = verbInfo(g.pop()); g = [...g, iv.pp, 'werden']; }   // defendi poterit = verteidigt werden können
+        vparts.end = [...g, ...vparts.end]; used.add(infI);
+      }
+
+      // Dativ des Besitzers: mihi est liber -> ich habe ein Buch
+      let possDat = null;
+      if (fin && fin.isSum && (ppp === null || ppp === undefined) && subjI !== null) {
+        possDat = idx.find((i) => { const r = C(W[i]); return r && !W[i].gov && r.f.cs === 'DAT' && (r.f.p === 'N' || r.f.p === 'PRON') && i !== subjI; });
+        if (possDat === undefined) possDat = null;
+      }
+
+      // ----- Satzglieder -----
+      const subjText = (() => {
+        if (possDat !== null) return np(possDat, 0);
+        if (resDem) return 'dies';
+        if (c.nci !== undefined) return 'man';
+        if (subjI !== null && subjI !== undefined) return np(subjI, 0) + (subj2 !== null ? ' und ' + np(subj2, 0) : '');
+        if (c.type === 'aa' || subjPron === '' || c.shared || c.impers) return '';
+        return fin || c.type === 'aci' ? pronSubj() : '';
+      })();
+      if (possDat !== null) {
+        const pr = C(W[possDat]);
+        const ppe = /^(ego|nos)$/.test(lemOf(pr)) ? '1' : /^(tu|uos)$/.test(lemOf(pr)) ? '2' : '3';
+        const pn = pr.f.n === 'P' ? 'P' : 'S';
+        const T = fin.f.t;
+        vparts.fin = (T === 'IMPF' || T === 'PERF' ? AUX.haben.t : AUX.haben.p)[pidx(ppe, pn)];
+      }
+      const mid = [];
+      let neg = false, preds = []; const voc = [];
+      const umzu = [];   // "um ... zu ..." steht im Deutschen hinter dem Satz
+      let cmpQ = false; const cmpT = [];   // Vergleich mit quam
+      if (possDat !== null && subjI !== null) mid.push(np(subjI, 3, { indef: true }));
+      const isPredAdj = (i) => {
+        const r = C(W[i]);
+        return r && ppp === null && aciSum === null && (fin && fin.isSum || (c.type === 'aci' && C(W[c.inf]).isSum)) && (r.f.p === 'ADJ' || (r.f.p === 'N' && i !== subjI)) && (r.f.cs === 'NOM' || (c.type === 'aci' && r.f.cs === 'ACC'));
+      };
+      idx.forEach((i) => {
+        const t = W[i], r = C(t);
+        if (i === finI || i === subjI || i === possDat || used.has(i) || i === ppp || i === infI || (c.type === 'aci' && i === c.inf)) return;
+        if (c.type === 'aa' && (i === c.part)) return;
+        if (t.gov && W[t.gov.i] && clauseOf[t.gov.i] === c.id && t.gov.i !== i) return;   // von Praeposition erfasst
+        if (!r) { mid.push(t.w); return; }
+        if ((c.type === 'sub' || c.type === 'rel') && i === c.start && (r.f.p === 'CONJ' || r.kind === 'REL')) return;
+        const p = r.f.p, lem = lemOf(r);
+        if (p === 'PREP') {
+          const gv = idx.filter((j) => W[j].gov && W[j].gov.i === i && heads.includes(j));
+          const m = PREP[lem];
+          const pc = m ? (Array.isArray(m) ? m : m[r.f.cs] || m.ABL || m.ACC) : [gloss(r), r.f.cs === 'ACC' ? 3 : 2];
+          const objs = gv.length ? gv : idx.filter((j) => W[j].gov && W[j].gov.i === i);
+          let pw = pc[0];
+          // ad + nd-Form: "um den Frieden zu erbitten", Gerundium allein: "zum Kämpfen"
+          if (lem === 'ad' && r.f.cs === 'ACC') {
+            const ndH = objs.find((j) => heads.includes(j) && ndOf(j) !== undefined);
+            if (ndH !== undefined) { umzu.push(ndPhrase(ndH, ndOf(ndH))); return; }
+            const gd = objs.find((j) => { const q2 = C(W[j]); return q2 && q2.f.p === 'VPAR' && q2.f.t === 'FUT' && q2.f.vo === 'PASSIVE'; });
+            if (gd !== undefined && !gv.length) { mid.push('zum ' + cap(gloss(C(W[gd])).split(' ').pop())); return; }
+          }
+          if (lem === 'in' && r.f.cs === 'ABL' && objs.some((j) => C(W[j]) && /^(collis|mons|tumulus|iugum|murus|uallum|nauis|agger|turris|ripa|insula|summus|locus)$/.test(lemOf(C(W[j]))))) pw = 'auf';
+          if (lem === 'in' && r.f.cs === 'ACC' && objs.length && C(W[objs[0]]) && isProper(C(W[objs[0]]), objs[0]) && C(W[objs[0]]).f.n !== 'P') pw = 'nach';
+          let txt = pw + ' ' + objs.map((j) => np(j, pc[1])).join(' ');
+          mid.push(contract(txt)); return;
+        }
+        if (heads.includes(i) && cmpQ) { cmpT.push('als ' + np(i, r.f.cs === 'ACC' ? 3 : CI[r.f.cs] !== undefined ? CI[r.f.cs] : 0)); return; }   // altior quam turris = höher als der Turm
+        if (heads.includes(i)) {
+          if (isPredAdj(i) && r.f.p === 'N') { preds.push(np(i, 0, { indef: true })); return; }
+          if (causaGen.has(i)) { const nd = ndOf(i); if (nd !== undefined) umzu.push(ndPhrase(i, nd)); else mid.push('wegen ' + np(i, 1)); return; }
+          const cs = r.f.cs;
+          // doppelter Akkusativ: Vercingetorigem imperatorem probaverunt = ... als Feldherrn
+          if (cs === 'ACC' && !W[i].gov && fin && PREDV.test(lemOf(fin)) && idx.some((j) => j < i && j >= i - 2 && heads.includes(j) && C(W[j]).f.cs === 'ACC' && !W[j].gov && !used.has(j) && j !== subjI)) { mid.push('als ' + np(i, 3, { noArt: true })); return; }
+          const und = r.tack === 'que' && !(c.type === 'co' && c.que && i === c.start) ? 'und ' : '';
+          if (cs === 'ABL') {
+            const tp = TIME[lem];
+            const at = attrOf[i] || [];
+            const noArt = !tp && r.f.n !== 'P' && at.some((a) => C(W[a]).f.p === 'ADJ') && !at.some((a) => DEM[lemOf(C(W[a]))] || POSS[lemOf(C(W[a]))]);
+            if (lem === 'nox' && at.some((a) => lemOf(C(W[a])) === 'medius')) { mid.push(und + 'um Mitternacht'); return; }
+            if (lem === 'ratio' && at.length) { mid.push(und + 'auf ' + np(i, 3, { weise: true, noArt: true })); return; }
+            const vr = ppp !== null ? C(W[ppp]) : fin;
+            if (vr && /^(careo|egeo|utor|fruor|fungor|uescor|indigeo)$/.test(lemOf(vr))) { mid.push(und + np(i, 3)); return; }   // frumento carebant = entbehrten das Getreide
+            const sepv = vr && SEPV.test(lemOf(vr));   // loco deiecti = von ihrer Stellung vertrieben
+            mid.push(und + contract((tp || (sepv ? 'von' : 'mit')) + ' ' + np(i, 2, { noArt }))); return;
+          }
+          if (cs === 'VOC' || (cs === 'NOM' && fin && fin.f.m === 'IMP')) { voc.push(np(i, 0, { noArt: true })); return; }
+          mid.push(und + np(i, cs === 'NOM' ? 0 : cs === 'ACC' ? 3 : CI[cs] !== undefined ? CI[cs] : 3)); return;
+        }
+        if (isPredAdj(i)) { preds.push(r.f.cmp === 'COMP' ? cmpForm(gloss(r)) : gloss(r)); return; }
+        if ((p === 'ADV' || p === 'CONJ') && lem === 'quam' && W.some((u) => C(u) && C(u).f.cmp === 'COMP')) { cmpQ = true; return; }
+        if (p === 'ADV') {
+          if (lem === 'non' || lem === 'haud') {
+            const nx = idx.find((j) => j > i);
+            if (nx === undefined || nx === finI || nx === ppp || nx === infI || (C(W[nx]) && C(W[nx]).f.p === 'V')) neg = true; else mid.push('nicht');
+            return;
+          }
+          mid.push(gloss(r)); return;
+        }
+        if (p === 'CONJ') { mid.push(lem === 'sed' && (mid.includes('nicht') || neg) ? ', sondern' : gloss(r)); return; }
+        if (p === 'VPAR') { mid.push(partWord(r)); return; }
+        // Supinum: II (facile dictu) = "zu sagen", I nach Verben der Bewegung (rogatum venit) = "um zu bitten"
+        if (p === 'SUPINE') { if (r.f.cs === 'ACC') umzu.push('um ' + zuInf(gloss(r))); else mid.push(zuInf(gloss(r))); return; }
+        if (p === 'ADJ' || p === 'NUM' || p === 'PRON') { const pr = pronoun(r, CI[r.f.cs] || 0, r.f.n === 'P' ? 'P' : 'S', lem, i); mid.push(pr !== null ? pr : gloss(r)); return; }
+        if (p === 'V' && r.f.m === 'INF') { vparts.end.push(vg(r)); return; }
+        if (p === 'V') { mid.push(gloss(r)); return; }
+        mid.push(gloss(r));
+      });
+      if (c.type === 'sub' && !c.conjWord && /^(nisi|ni)$/.test(c.conj)) { c.conjWord = 'wenn'; c.negate = true; }   // nisi = wenn ... nicht
+      if (c.negate) neg = true;   // ne = damit nicht
+      const endPart = [...preds, ...cmpT, ...(neg ? ['nicht'] : []), ...vparts.end].filter(Boolean);
+      // Konjunktionen am Satzanfang (et, sed, tum ...) bleiben vorn
+      const lead = [];
+      while (mid.length && /^(und|aber|sondern|denn|oder|doch|jedoch|also|daher|deshalb|dann|darauf|nämlich)$/.test(mid[0])) lead.push(mid.shift());
+
+      return (verbFirst) => {
+        let f = vparts.fin;
+        // trennbares Verb: im Hauptsatz Vorsilbe ans Ende, im Nebensatz zusammen (abbrechen)
+        let sepEnd = [];
+        if (f && f.includes(' ')) { const [a1, b1] = f.split(' '); if (isM) { f = a1; sepEnd = [b1]; } else f = b1 + a1; }
+        endPart.push(...sepEnd);
+        let words;
+        const rf = vparts.refl ? [vparts.refl] : [];
+        if (c.type === 'co') {
+          const ld = [...(c.que ? ['und'] : []), ...lead];
+          words = c.shared || !subjText ? [...ld, f, ...rf, ...mid, ...endPart] : [...ld, f, subjText, ...rf, ...mid, ...endPart];
+          if (!c.shared && subjText && !ld.length) words = [subjText, f, ...rf, ...mid, ...endPart];
+          if (!c.shared && subjText && ld.length) words = [...ld, subjText, f, ...rf, ...mid, ...endPart];
+        } else if (c.type === 'main') {
+          if (!f) words = [...lead, subjText, ...rf, ...mid, ...endPart];
+          else if (q && /^(wer|was)$/.test(subjText)) words = [...lead, subjText, f, ...rf, ...mid, ...endPart];
+          else if (q && mid.length && /^(wer|was|wen|wem|wessen|warum|wie|wo|wann|woher|wohin|weshalb|wieso)\b/i.test(mid[0])) words = [...lead, mid[0], f, subjText, ...rf, ...mid.slice(1), ...endPart];
+          else if (verbFirst || q) words = [...lead, f, subjText, ...rf, ...mid, ...endPart];
+          else if (subjText) words = [...lead, subjText, f, ...rf, ...mid, ...endPart];
+          else words = mid.length ? [...lead, mid[0], f, ...rf, ...mid.slice(1), ...endPart] : [...lead, f, ...rf, ...endPart];
+        } else {
+          const conj = c.type === 'aci' ? (c.co2 ? 'und' : 'dass') : c.type === 'aa' ? c.conj2 : c.type === 'rel' ? null : c.conjWord ? c.conjWord : (SUBJ[c.conj] ? SUBJ[c.conj](fin && fin.f.m === 'SUB') : c.conj);
+          const head = c.type === 'rel' ? [] : c.zu !== undefined ? [c.zu] : [conj];
+          const relWord = c.pc ? (() => { const ar = C(W[c.ante]); let gg = ar.f.n === 'P' ? 'P' : ar.f.g === 'F' ? 'F' : ar.f.g === 'N' ? 'N' : 'M'; if (gg !== 'P' && ar.f.p === 'N') gg = nounInfo(gloss(ar)).g; return REL[gg][0]; })() : c.type === 'rel' ? (() => { const i = c.start; const r = C(W[i]); const t = W[i].gov; return r ? pronoun(r, r.f.cs === 'ABL' ? 2 : CI[r.f.cs] || 0, r.f.n === 'P' ? 'P' : 'S', 'qui', i) : 'der'; })() : null;
+          const relSubj = c.pc || (c.type === 'rel' && C(W[c.start]) && C(W[c.start]).f.cs === 'NOM');
+          words = [...head, ...(relWord ? [relWord] : []), ...(relSubj ? [] : [subjText]), ...lead, ...rf, ...mid, ...endPart, f];
+        }
+        return words.filter(Boolean).join(' ') + (umzu.length ? ', ' + umzu.join(', ') : '') + (voc.length ? ', ' + voc.join(', ') : '');
+      };
+    }
+  }
+  const ORD = { unus: 'erste', duo: 'zweite', tres: 'dritte', quattuor: 'vierte', quinque: 'fünfte', sex: 'sechste', septem: 'siebte', octo: 'achte', nouem: 'neunte', decem: 'zehnte' };
+  const SGPL = new Set(['Gebiet', 'Gepäck', 'Haus', 'Charakter', 'Tross', 'Reichtum']);
+  const TIME = { dies: 'an', nox: 'in', hora: 'in', annus: 'in', tempus: 'zu', lux: 'bei', aestas: 'in', hiems: 'in', uigilia: 'in', mensis: 'in', aduentus: 'bei', ortus: 'bei', occasus: 'bei', initium: 'zu', meridies: 'an' };
+  const contract = (t) => t.replace(/^in dem /, 'im ').replace(/^in das /, 'ins ').replace(/^zu dem /, 'zum ').replace(/^zu der /, 'zur ').replace(/^von dem /, 'vom ').replace(/^bei dem /, 'beim ').replace(/^an dem /, 'am ').replace(/^und in dem /, 'und im ');
+  const SUBST = { romanus: 'Römer', graecus: 'Grieche', gallus: 'Gallier', germanus: 'Germane', amicus: 'Freund', inimicus: 'Feind', hostilis: 'Feind', mortalis: 'Mensch', propinquus: 'Verwandter', socius: 'Verbündeter', barbarus: 'Barbar', sapiens: 'Weiser', superus: 'Gott', posterus: 'Nachkomme', maior: 'Vorfahr', princeps: 'Anführer', hibernus: 'Winterlager' };
+  // Bedeutungen, die bei Caesar besser passen als die erste Woerterbuch-Bedeutung
+  const GLOSS = {
+    paco: 'befrieden', procedo: 'vorrücken', produco: 'vorführen', incendo: 'anzünden', premo: 'bedrängen', deicio: 'vertreiben',
+    mercator: 'Händler', dux: 'Anführer', fortiter: 'tapfer', caesar: 'Caesar', 'princeps:N': 'Anführer', necessitas: 'Notlage', doceo: 'darlegen', careo: 'entbehren', cibus: 'Nahrung', recupero: 'zurückgewinnen', sequor: 'verfolgen', utor: 'benutzen', egeo: 'brauchen',
+    subito: 'plötzlich', undique: 'von allen Seiten', postridie: 'am nächsten Tag', expugno: 'erobern', consilium: 'Plan',
+    ciuitas: 'Stamm', numerus: 'Zahl', collis: 'Hügel', locus: 'Stelle'
+  };
+  // Voelker und Namen, fuer die das Woerterbuch nur eine englische Angabe hat
+  const NAMES = {
+    Haedui: 'Häduer', Aedui: 'Häduer', Haeduus: 'Häduer', Aeduus: 'Häduer', Arverni: 'Arverner', Sequani: 'Sequaner', Helvetii: 'Helvetier',
+    Bituriges: 'Biturigen', Carnutes: 'Karnuten', Senones: 'Senonen', Lingones: 'Lingonen', Remi: 'Remer', Treveri: 'Treverer', Mandubii: 'Mandubier',
+    Allobroges: 'Allobroger', Boii: 'Boier', Parisii: 'Parisier', Belgae: 'Belger', Aquitani: 'Aquitanier', Ruteni: 'Rutener', Cadurci: 'Kadurker',
+    Lemovices: 'Lemoviker', Pictones: 'Piktonen', Turoni: 'Turonen', Aulerci: 'Aulerker', Nervii: 'Nervier', Bellovaci: 'Bellovaker',
+    Suessiones: 'Suessionen', Segusiavi: 'Segusiaver', Gabali: 'Gabaler', Helvii: 'Helvier', Volcae: 'Volker', Ambarri: 'Ambarrer', Veneti: 'Veneter'
+  };
+  const QUANT = { multus: 'viel', paucus: 'wenig', nonnullus: 'einig', ceterus: 'übrig', reliquus: 'übrig', plerusque: 'meist', aliquot: 'einig' };
+  const IDIOM = { propono: { se: '!sich vornehmen' }, uindico: { se: '!für sich beanspruchen' }, gero: { bellum: 'führen', res: 'ausführen' }, moueo: { castrum: 'abbrechen', castra: 'abbrechen' }, pono: { castrum: 'aufschlagen', castra: 'aufschlagen' }, facio: { iter: 'marschieren', proelium: 'liefern', pax: 'schließen', impetus: 'machen', pons: 'bauen', finis: 'machen', potestas: 'geben' }, committo: { proelium: 'beginnen' }, ago: { gratia: '!danken', conuentus: 'abhalten' }, adiungo: { se: '!sich anschließen' }, proficiscor: { obuiam: '!entgegenziehen' }, uenio: { obuiam: '!entgegenkommen' }, eo: { obuiam: '!entgegengehen' }, procedo: { obuiam: '!entgegenziehen' }, progredior: { obuiam: '!entgegenziehen' }, egredior: { obuiam: '!entgegenziehen' }, occurro: { obuiam: '!entgegenlaufen' }, recipio: { se: '!sich zurückziehen' }, uerto: { tergum: '!fliehen' }, confero: { se: '!sich begeben' }, capio: { consilium: 'fassen', arma: 'ergreifen', oppidum: 'einnehmen', urbs: 'einnehmen' }, do: { opera: '!sich bemühen' }, habeo: { ratio: 'berücksichtigen', oratio: 'halten' }, ineo: { consilium: 'fassen' }, fero: { auxilium: 'bringen', condicio: 'stellen' } };
+  const DEM = { hic: 'dies', iste: 'dies', ille: 'jen', is_: 'dies', is: 'dies' };
+  const POSS = { meus: 'mein', tuus: 'dein', suus: 'sein', noster: 'unser', uester: 'eur', uoster: 'eur' };
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  // zu-Infinitiv: fassen -> zu fassen, abbrechen -> abzubrechen, sich naehern -> sich zu naehern
+  function zuInf(v) {
+    const w = v.split(' '), inf = w.pop(), vi = verbInfo(inf);
+    return [...w, vi.sep && inf.startsWith(vi.sep) ? vi.sep + 'zu' + inf.slice(vi.sep.length) : 'zu ' + inf].join(' ');
+  }
+
+  root.LatTranslate = { init: (g) => { G = g || G; }, translate };
+})(typeof self !== 'undefined' ? self : this);

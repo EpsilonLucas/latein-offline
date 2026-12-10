@@ -1,0 +1,149 @@
+--- a/app/app.js
++++ b/app/app.js
+@@ -147,6 +147,14 @@
+   const SUBJ = { ut: 1, uti: 1, ne: 1, cum: 1, si: 1, nisi: 1, quod: 1, quia: 1, quoniam: 1, quamquam: 1, quamvis: 1, postquam: 1, ubi: 1, dum: 1, antequam: 1, priusquam: 1, donec: 1, quin: 1, quominus: 1, etsi: 1, etiamsi: 1, tametsi: 1, num: 1, an: 1, utrum: 1, cur: 1, quomodo: 1, quando: 1, unde: 1, quo: 1 };
+ 
+   const POSSLEM = /^(suus|meus|tuus|noster|vester|uester)\b/;
++  // erstes Wort der Grundform in Normalform: "jubeo, jubere, jussi" -> "iubeo"
++  const lem0 = (r) => LatEngine.norm(r.lemma.split(/[\s,]/)[0]);
++  // Adjektive (und fas/nefas), bei denen das Supinum II auf -u steht: facile dictu, mirabile visu, perfacile factu, nefas dictu
++  const SUPADJ = /^(per)?(facilis|facile|difficilis|difficile|mirabilis|incredibilis|horribilis|terribilis|memorabilis|miserabilis|credibilis|iucundus|turpis|honestus|foedus|dignus|indignus|utilis|inutilis|fas|nefas)$/;
++  // Verben der Bewegung: danach nennt das Supinum I auf -tum/-sum den Zweck (venerunt auxilium rogatum, pabulatum mittere)
++  const MOTION = /^(uenio|aduenio|conuenio|peruenio|deuenio|eo|abeo|adeo|exeo|redeo|prodeo|transeo|proficiscor|contendo|curro|accurro|concurro|discedo|egredior|progredior|procedo|propero|festino|reuertor|mitto|dimitto|praemitto|remitto|submitto|summitto|emitto)$/;
++  // davon transitiv: Sie haben selbst ein Akkusativ-Objekt (legatos mittunt), die uebrigen nicht (venire, ire, proficisci)
++  const MOTION_TR = /^(mitto|dimitto|praemitto|remitto|submitto|summitto|emitto)$/;
+   // strenger als agree: "m./f." (C) passt nicht zu einem Neutrum (castra ... munientes)
+   const agreeStrict = (a, b) => a.n === b.n && (!a.g || !b.g || a.g === 'X' || b.g === 'X' || a.g === b.g || (a.g === 'C' && b.g !== 'N') || (b.g === 'C' && a.g !== 'N'));
+ 
+@@ -170,10 +178,31 @@
+     const W = s.toks.filter((t) => t.w);
+     let seg = 0;
+     s.toks.forEach((t) => { if (t.p && /[,:;()–—]/.test(t.p)) seg++; else if (t.w) t.seg = seg; });
+-    W.forEach((t, i) => { t.i = i; t.adj = t.R.map((r) => r.sc); t.gov = null; t.aa = undefined; t.isSubj = undefined; t.used = false; });
++    W.forEach((t, i) => { t.i = i; t.adj = t.R.map((r) => r.sc); t.best = t.R.length ? Math.min(...t.R.map((r) => r.sc)) : 0; t.gov = null; t.aa = undefined; t.isSubj = undefined; t.used = false; t.sup = undefined; t.supV = undefined; t.supA = undefined; });
+     const notes = [];
+     const prov = (t) => { let b = 0; t.adj.forEach((v, k) => { if (v < t.adj[b]) b = k; }); return t.R[b]; };
+ 
++    // 1a) Supinum II (-u) steht nur bei Adjektiven wie facile, difficile, mirabile, optimum und bei fas/nefas (SUPADJ),
++    //     auch durch esse getrennt: facile dictu, mirabile visu, perfacile esse factu. Sonst ist die Form ein Substantiv der
++    //     u-Deklination: eorum discessu = nach ihrem Abzug, iussu Caesaris = auf Befehl Caesars, magno concursu = in großem Ansturm.
++    //     Warum: Die Engine bewertet das Supinum oft besser als das Substantiv (discessu: Supinum -1,4, discessus 4,3), und ein
++    //     gewöhnliches Attribut davor (magno, omni, alio) macht das Supinum nicht möglicher.
++    //     Ohne ein solches Adjektiv scheidet das Supinum II aus. Bezugspunkt fuer near() wird dann die beste uebrige Lesart, damit
++    //     die folgenden Regeln das Substantiv sehen (Praeposition: cum eorum discessu; Attribut: magno concursu). Deshalb steht 1a vor 1).
++    //     Mit Adjektiv bekommt das Supinum t.supA = Index des Adjektivs; translate.js macht daraus eine Gruppe "leicht zu sagen".
++    W.forEach((t, i) => {
++      const sk = t.R.map((r, k) => k).filter((k) => t.R[k].f.p === 'SUPINE' && t.R[k].f.cs === 'ABL');
++      if (!sk.length) return;
++      // das Adjektiv steht praedikativ (Nom./Akk.) oder als Adverb; im Abl. ist es Attribut des Substantivs (facili aditu = mit leichtem Zugang)
++      const adjSup = [i - 1, i + 1, i - 2, i + 2, i - 3, i + 3].find((j) => W[j] && W[j].seg === t.seg &&
++        near(W[j], (r) => (r.f.p === 'ADV' || r.f.p === 'N' || (r.f.p === 'ADJ' && /NOM|ACC/.test(r.f.cs))) && (SUPADJ.test(lem0(r)) || (lem0(r) === 'bonus' && r.f.cmp === 'SUPER')), 2).length);
++      if (adjSup !== undefined) { t.supA = adjSup; return; }
++      const rest = t.R.filter((r) => !(r.f.p === 'SUPINE' && r.f.cs === 'ABL'));
++      if (!rest.length) return;
++      const mx = Math.max(...t.adj);
++      sk.forEach((k) => { t.adj[k] = mx + 1; });
++      t.best = Math.min(...rest.map((r) => r.sc));
++    });
+     // 1) Praeposition + Kasus
+     W.forEach((t, i) => {
+       near(t, (r) => r.f.p === 'PREP', 3).forEach((k) => {
+@@ -185,22 +214,20 @@
+           const m = near(W[j], (r) => NOMINAL.has(r.f.p) && r.f.cs === cs && (!prevF || prevF.some((f) => agree(f, r.f) || (r.f.p === 'N' && /^[A-Z]/.test(W[j].w) && f.n === r.f.n))), 3);
+           if (!m.length) {
+             // Genitiv-Attribut zwischen Praeposition und Nomen: de Caesaris adventu, ex Haeduorum finibus
+-            if (!found && !skip && j + 1 < W.length && near(W[j], (r) => r.f.p === 'N' && r.f.cs === 'GEN', 1.5).length &&
++            // (nicht ueber ein Komma hinweg: in fide, legatos mittunt -> legatos gehoert nicht zu in)
++            if (!found && !skip && j + 1 < W.length && W[j + 1].seg === t.seg && near(W[j], (r) => r.f.p === 'N' && r.f.cs === 'GEN', 1.5).length &&
+               near(W[j + 1], (r) => NOMINAL.has(r.f.p) && r.f.cs === cs, 3).length) { skip = 1; continue; }
+             break;
+           }
+           prevF = m.map((q) => W[j].R[q].f);
+           m.forEach((q) => { W[j].adj[q] -= 1.2 + (W[j].R[q].f.p === 'N' ? 0.3 : 0); });
+           W[j].gov = { i, cs }; found = true;
++          // ein von der Praeposition regiertes Wort ist kein finites Verb: de statu civitatis = vom Stand (nicht Imperativ von statuo)
++          W[j].R.forEach((r, q) => { if (r.f.p === 'V' && r.f.m !== 'INF') W[j].adj[q] += 1.0; });
+         }
+         t.adj[k] += found ? -1.5 : 0.8;
+       });
+     });
+-    // 1a) Supinum II (-u) steht nur nach Adjektiven wie facile, mirabile (facile dictu); sonst eher Substantiv (adventu = Ankunft)
+-    W.forEach((t, i) => {
+-      const prevA = i > 0 && near(W[i - 1], (r) => r.f.p === 'ADJ' || r.f.p === 'ADV', 1.5).length;
+-      if (!prevA) t.R.forEach((r, k) => { if (r.f.p === 'SUPINE' && r.f.cs === 'ABL' && t.R.some((q) => q.f.p === 'N')) t.adj[k] += 1.5; });
+-    });
+     // 1c) obviam = entgegen (Adverb) + Dativ: obviam hostibus = den Feinden entgegen
+     W.forEach((t, i) => {
+       if (LatEngine.norm(t.w) !== 'obuiam') return;
+@@ -209,6 +236,56 @@
+       const mn = Math.min(...t.adj); ak.forEach((k) => { t.adj[k] = mn - 3; });   // obvius als Adjektiv ist selten
+       [i - 2, i - 1, i + 1, i + 2].forEach((j) => { if (W[j] && W[j].seg === t.seg) near(W[j], (r) => (r.f.p === 'N' || r.f.p === 'PRON') && r.f.cs === 'DAT', 1.5).forEach((k) => { W[j].adj[k] -= 0.8; }); });
+     });
++    // 1d) Supinum I (-tum/-sum) bei einem Verb der Bewegung nennt den Zweck: legati venerunt auxilium rogatum = die Gesandten kamen,
++    //     um Hilfe zu erbitten; veniunt oratum = sie kommen, um zu bitten; pabulatum venturos = sie würden kommen, um Futter zu holen.
++    //     Bedingungen: ein Verb der Bewegung (MOTION) höchstens 3 Wörter entfernt im selben Abschnitt; keine Präposition davor
++    //     (ante adventum); keine Form von esse oder iri daneben (positum esse, cum esset ventum, ductum iri); und kein Bezugswort
++    //     für das gleich lautende PPP (Akk. Sg. m., Nom./Akk. Sg. n.) in der Nähe: Caesarem ... coactum contendisse bleibt PPP.
++    //     Hat die Form auch eine gute Lesart als Substantiv (exercitum, adventum, conspectum), bleibt es beim Substantiv.
++    //     Ein Akkusativ-Nomen direkt davor ist Objekt des Supinums (auxilium rogatum, pacem petitum), wenn das Verb der Bewegung
++    //     es nicht selbst braucht: Es ist intransitiv (venire, proficisci) oder hat schon ein Objekt (legatos mittunt subsidium rogatum).
++    //     Ein Maskulinum, das zum PPP passt (Labienum missum), oder ein mögliches Subjekt (auxilium rogatum venit) bleibt Bezugswort.
++    //     Warum: Die Engine zieht das PPP vor ("die gefragte Hilfe"), obwohl es im Satz kein Bezugswort hat.
++    //     Das Objekt bekommt t.sup = Index des Supinums, das Supinum t.supV = Index des Verbs der Bewegung; translate.js setzt
++    //     beides in die Gruppe "um Hilfe zu erbitten" im Satz dieses Verbs.
++    W.forEach((t, i) => {
++      const sk = near(t, (r) => r.f.p === 'SUPINE' && r.f.cs === 'ACC', 2);
++      if (!sk.length || t.gov || near(t, (r) => r.f.p === 'N', 2.5).length) return;
++      const inSeg = (j) => j !== i && W[j] && W[j].seg === t.seg;
++      // "eo" ist bei Caesar Adverb (dorthin) oder Pronomen, kaum "ich gehe"
++      const vi = [i - 1, i + 1, i - 2, i + 2, i - 3, i + 3].find((j) => {
++        if (!inSeg(j) || LatEngine.norm(W[j].w) === 'eo') return false;
++        const r = prov(W[j]);
++        return r && (r.f.p === 'V' || r.f.p === 'VPAR') && MOTION.test(lem0(r)) && !(r.f.m === 'INF' && r.f.vo === 'PASSIVE');
++      });
++      if (vi === undefined) return;
++      // zusammengesetzte Form: esse im Singular oder als Infinitiv, iri (Inf. Fut. Passiv) direkt daneben,
++      // ausser ein anderes Partizip steht dazwischen (pabulatum venturos esse: esse gehoert zu venturos)
++      const between = (j) => W.slice(Math.min(i, j) + 1, Math.max(i, j)).some((u) => { const r = prov(u); return r && r.f.p === 'VPAR'; });
++      if ([i - 2, i - 1, i + 1, i + 2].some((j) => { if (!inSeg(j) || between(j)) return false; const r = prov(W[j]); return r && ((r.isSum && (r.f.n !== 'P' || r.f.m === 'INF')) || (lem0(r) === 'eo' && r.f.m === 'INF' && r.f.vo === 'PASSIVE')); })) return;
++      const vr = prov(W[vi]);
++      const ppp = t.R.filter((r, k) => r.f.p === 'VPAR' && r.sc <= t.best + 2);
++      const fits = (u) => near(u, (q) => (q.f.p === 'N' || q.f.p === 'PRON') && ppp.some((p) => p.f.cs === q.f.cs && agreeStrict(p.f, q.f)), 1.5);
++      const accN = (u) => near(u, (q) => q.f.p === 'N' && q.f.cs === 'ACC', 1.5);
++      let obj = null;
++      const o = W[i - 1];
++      if (inSeg(i - 1) && i - 1 !== vi && !o.gov && accN(o).length) {
++        const masc = fits(o).some((k) => o.R[k].f.g !== 'N');
++        const others = (cs) => W.some((u, j) => inSeg(j) && j !== i - 1 && j !== vi && !u.gov && near(u, (q) => (q.f.p === 'N' || q.f.p === 'PRON') && q.f.cs === cs, 1.5).length);
++        // braucht das Verb der Bewegung das Nomen selbst: als Objekt (subsidium mittunt) oder als Subjekt
++        // (auxilium venit; hostes ... profecti; legiones ... ire im AcI)?
++        const needed = MOTION_TR.test(lem0(vr)) && !others('ACC');
++        const sCase = vr.f.m === 'IND' || vr.f.m === 'SUB' ? 'NOM' : vr.f.p === 'VPAR' ? vr.f.cs : vr.f.m === 'INF' ? 'ACC' : null;
++        const subj = sCase && near(o, (q) => q.f.p === 'N' && q.f.cs === sCase && (vr.f.m === 'INF' || q.f.n === vr.f.n), 1.5).length && !others(sCase);
++        if (!masc && !needed && !subj) obj = i - 1;
++      }
++      // Bezugswort fuer das PPP im selben Abschnitt, auch weiter weg (magnum numerum equorum ... coemptum miserat)? Dann bleibt es Partizip
++      if (W.some((u, j) => inSeg(j) && j !== obj && !u.gov && fits(u).length)) return;
++      const mn = Math.min(...t.adj);
++      sk.forEach((k) => { t.adj[k] = mn - 1.5; });
++      if (obj !== null) { W[obj].sup = i; accN(W[obj]).forEach((k) => { W[obj].adj[k] -= 0.5; }); }
++      t.supV = vi;
++    });
+     // 1b) Adjektiv/Pronomen direkt neben Substantiv: uebereinstimmende Formen bevorzugen (prima luce)
+     W.forEach((t, i) => {
+       [i - 1, i + 1].forEach((j) => {
+@@ -515,6 +592,14 @@
+     });
+     // Deponens
+     W.forEach((t) => { const r = C(t); if (r && r.f.dep && r.f.p === 'V') add('Deponens', `„${t.w}“ hat passive Form, aber aktive Bedeutung.`); });
++    // Supinum (Regeln 1a und 1d)
++    W.forEach((t) => {
++      const r = C(t);
++      if (!r || r.f.p !== 'SUPINE') return;
++      const o = W.find((u) => u.sup === t.i);
++      if (r.f.cs === 'ACC') add('Supinum I', `„${o ? o.w + ' ' : ''}${t.w}“ steht bei einem Verb der Bewegung und nennt den Zweck: „um … zu …“ (legati venerunt auxilium rogatum = die Gesandten kamen, um Hilfe zu erbitten).`);
++      else add('Supinum II', `„${t.supA !== undefined ? W[t.supA].w + ' … ' : ''}${t.w}“: Supinum II nach einem Adjektiv wie facile, difficile, mirabile → „zu …“ (facile dictu = leicht zu sagen).`);
++    });
+     // Dativ des Besitzers
+     if (sumT.some((t) => isFinite(C(t)))) {
+       const dat = W.find((t) => C(t) && (C(t).f.p === 'N' || C(t).f.p === 'PRON') && C(t).f.cs === 'DAT');
