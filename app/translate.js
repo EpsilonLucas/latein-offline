@@ -877,6 +877,9 @@
         let gnum = num;
         if (num === 'P' && /\(Pl\. /.test(r.de || '') && !ni.pl) gnum = 'S';
         if (num === 'P' && SGPL.has(word)) gnum = 'S';
+        // Masseinheit nach Zahlwort bleibt im Singular: duodecim pedum = zwölf Fuß (nicht "zwölf Füße")
+        const measure = num === 'P' && word === 'Fuß' && (attrOf[h] || []).some((a) => C(W[a]).f.p === 'NUM');
+        if (measure) gnum = 'S';
         const attrs = (attrOf[h] || []).sort((a, b) => a - b);
         let art = opt.noArt ? 'none' : proper ? (num === 'P' ? 'def' : 'none') : opt.indef && num === 'S' ? 'indef' : 'def';
         const pre = [], post = [], fixed = new Set();   // fixed: schon gebeugte Possessivpronomen (alle unsere ...)
@@ -947,7 +950,7 @@
         if (lem === 'ratio' && opt.weise) word = 'Weise';
         // milia passuum = Meilen
         if ((lem === 'milium' || lem === 'mille') && (genOf[h] || []).some((g2) => lemOf(C(W[g2])) === 'passus')) { word = 'Meilen'; genOf[h] = genOf[h].filter((g2) => lemOf(C(W[g2])) !== 'passus'); }
-        let noun = proper && num !== 'P' ? word : nounForm(word, gc, gnum, adjArt);
+        let noun = proper && num !== 'P' ? word : measure ? word : nounForm(word, gc, gnum, adjArt);
         if (proper && num !== 'P' && gc === 1 && !attrs.length && possW === null && /^[A-ZÄÖÜ]/.test(word)) return (/[sxzß]$/.test(word) ? 'des ' + word : word + 's') + genTail(h) + relTail(h);   // des Vercingetorix, Caesars
         if (!/^[A-ZÄÖÜ\[]/.test(noun) && !proper && r.f.p !== 'N') noun = noun.charAt(0).toUpperCase() + noun.slice(1);   // substantiviertes Adjektiv
         parts.push(artWord, ...(possW === null ? decl : /^all/.test(decl[0] || '') ? [decl[0], possW, ...decl.slice(1)] : [possW, ...decl]), noun, ...post);
@@ -1344,6 +1347,7 @@
         if ((t.sup !== undefined && idx.includes(t.sup) && C(W[t.sup]) && C(W[t.sup]).f.p === 'SUPINE') || supAdj.has(i)) return;
         if ((c.type === 'sub' || c.type === 'rel') && i === c.start && (r.f.p === 'CONJ' || r.kind === 'REL')) return;
         const p = r.f.p, lem = lemOf(r);
+        if (lem === 'nihilum' && W[i + 1] && /^(minus|setius|secius)$/.test(norm(W[i + 1].w))) return;   // nihilo minus = dennoch (beim Adverb)
         if (p === 'PREP') {
           const gv = idx.filter((j) => W[j].gov && W[j].gov.i === i && heads.includes(j));
           const m = PREP[lem];
@@ -1384,6 +1388,11 @@
             const at = attrOf[i] || [];
             const noArt = !tp && r.f.n !== 'P' && at.some((a) => C(W[a]).f.p === 'ADJ') && !at.some((a) => DEM[lemOf(C(W[a]))] || POSS[lemOf(C(W[a]))]);
             if (lem === 'nox' && at.some((a) => lemOf(C(W[a])) === 'medius')) { mid.push(und + 'um Mitternacht'); return; }
+            // feste Zeit- und Marschangaben: prima luce = bei Tagesanbruch, magnis itineribus = in Eilmärschen
+            if (lem === 'lux' && r.f.n !== 'P' && at.some((a) => lemOf(C(W[a])) === 'primus')) { mid.push(und + 'bei Tagesanbruch'); return; }
+            if (lem === 'iter' && r.f.n === 'P' && at.some((a) => /^(magnus|maximus)$/.test(lemOf(C(W[a]))))) { mid.push(und + 'in Eilmärschen'); return; }
+            // iussu (Ablativ von iussus) = auf Befehl, iniussu = ohne Befehl: iussu Caesaris = auf Befehl Caesars
+            if (lem === 'iussus' || lem === 'iniussus') { mid.push(und + (lem === 'iussus' ? 'auf ' : 'ohne ') + np(i, 3, { noArt: true })); return; }
             if (lem === 'ratio' && at.length) { mid.push(und + 'auf ' + np(i, 3, { weise: true, noArt: true })); return; }
             const vr = ppp !== null ? C(W[ppp]) : fin;
             // Verb mit Ablativ-Objekt (ABLOBJ): frumento carebant = entbehrten das Getreide; castris potiuntur = bemächtigten sich des Lagers.
@@ -1410,6 +1419,8 @@
           if (lem === 'quidem' && [i - 1, i - 2, i - 3].some(neQ)) return;
           // eo vor Komparativ = "umso" (eo magis = umso mehr), sonst "dorthin" (GLOSS)
           if (lem === 'eo' && W[i + 1] && C(W[i + 1]) && C(W[i + 1]).f.cmp === 'COMP') { mid.push('umso'); return; }
+          // nihilo minus/setius (Regel 1i in app.js) = dennoch; nihilo selbst faellt weg (siehe Nomen)
+          if (/^(minus|setius|secius)$/.test(norm(W[i].w)) && W[i - 1] && norm(W[i - 1].w) === 'nihilo') { mid.push('dennoch'); return; }
           mid.push(gloss(r)); return;
         }
         // praesidio et ornamento = zum Schutz und zur Zierde: "und" bleibt bei den Zweck-Wendungen
@@ -1527,7 +1538,7 @@
     return (v % 10 ? E[v % 10] + 'und' : '') + Z[Math.floor(v / 10)];
   }
   const ORD = { unus: 'erste', duo: 'zweite', tres: 'dritte', quattuor: 'vierte', quinque: 'fünfte', sex: 'sechste', septem: 'siebte', octo: 'achte', nouem: 'neunte', decem: 'zehnte' };
-  const SGPL = new Set(['Gebiet', 'Gepäck', 'Haus', 'Charakter', 'Tross', 'Reichtum']);
+  const SGPL = new Set(['Gebiet', 'Gepäck', 'Haus', 'Charakter', 'Tross', 'Reichtum', 'Mut']);
   const TIME = { dies: 'an', nox: 'in', hora: 'in', annus: 'in', tempus: 'zu', lux: 'bei', aestas: 'in', hiems: 'in', uigilia: 'in', mensis: 'in', aduentus: 'bei', discessus: 'nach', ortus: 'bei', occasus: 'bei', initium: 'zu', meridies: 'an' };
   const contract = (t) => t.replace(/^in dem /, 'im ').replace(/^in das /, 'ins ').replace(/^zu dem /, 'zum ').replace(/^zu der /, 'zur ').replace(/^von dem /, 'vom ').replace(/^bei dem /, 'beim ').replace(/^an dem /, 'am ').replace(/^und in dem /, 'und im ');
   const SUBST = { romanus: 'Römer', graecus: 'Grieche', gallus: 'Gallier', germanus: 'Germane', amicus: 'Freund', inimicus: 'Feind', hostilis: 'Feind', mortalis: 'Mensch', propinquus: 'Verwandter', socius: 'Verbündeter', barbarus: 'Barbar', sapiens: 'Weiser', superus: 'Gott', posterus: 'Nachkomme', maior: 'Vorfahr', princeps: 'Anführer', hibernus: 'Winterlager' };
@@ -1541,7 +1552,12 @@
     // das Supinum I von rogo heisst mit Objekt "erbitten" (auxilium rogatum = um Hilfe zu erbitten)
     discessus: 'Abzug', concessus: 'Zugeständnis', concursus: 'Ansturm', incursus: 'Überfall', 'rogo:SUPINE': 'erbitten',
     // allein stehendes eo (Adverb, decide 2f) heisst bei Caesar meist "dorthin": Eo cum venisset, eo praemiserat
-    'eo:ADV': 'dorthin', 'eodem:ADV': 'ebendorthin'
+    'eo:ADV': 'dorthin', 'eodem:ADV': 'ebendorthin',
+    // Caesars Kriegswortschatz statt der ersten Woerterbuch-Bedeutung (gezaehlt mit dem BG-7-Buchtext):
+    // animus = Mut (animos confirmare = den Mut staerken; "Geist" steht in keinem Buchsatz), multitudo = Menge (nicht "große Anzahl"),
+    // reduco = zurückführen (exercitum in castra reduxit), exspecto = erwarten (eventum pugnae exspectabat), gero = führen
+    // (bellum gerere; res gerere bleibt "ausführen", IDIOM), confirmo = ermutigen (milites confirmat, timentes confirmat)
+    animus: 'Mut', multitudo: 'Menge', reduco: 'zurückführen', exspecto: 'erwarten', gero: 'führen', confirmo: 'ermutigen'
   };
   // Bedeutung eines Verbs mit ut/ne-Inhaltssatz (Regel 3e); mit Richtungsangabe oder Objekt bleibt die konkrete Bedeutung
   // (contendere ad pontem = eilen, legiones constituere = aufstellen)
@@ -1559,7 +1575,7 @@
   const QUANT = { multus: 'viel', paucus: 'wenig', nonnullus: 'einig', ceterus: 'übrig', reliquus: 'übrig', plerusque: 'meist', aliquot: 'einig' };
   // Mengenwoerter mit partitivem Genitiv: nemo eorum = keiner von ihnen, pars eorum = ein Teil von ihnen (kein Possessivpronomen)
   const PARTIT = /^(pars|nemo|nullus|quisque|uterque|unus|alter|alius|quis|aliquis|quisquam|ullus|multus|paucus|plerusque|omnis|nihil|mille|milium|reliquus|nonnullus|numerus|multitudo)$/;
-  const IDIOM = { propono: { se: '!sich vornehmen' }, uindico: { se: '!für sich beanspruchen' }, gero: { bellum: 'führen', res: 'ausführen' }, moueo: { castrum: 'abbrechen', castra: 'abbrechen' }, pono: { castrum: 'aufschlagen', castra: 'aufschlagen' }, facio: { iter: 'marschieren', proelium: 'liefern', pax: 'schließen', impetus: 'machen', pons: 'bauen', finis: 'machen', potestas: 'geben' }, committo: { proelium: 'beginnen' }, ago: { gratia: '!danken', conuentus: 'abhalten' }, adiungo: { se: '!sich anschließen' }, proficiscor: { obuiam: '!entgegenziehen' }, uenio: { obuiam: '!entgegenkommen' }, eo: { obuiam: '!entgegengehen' }, procedo: { obuiam: '!entgegenziehen' }, progredior: { obuiam: '!entgegenziehen' }, egredior: { obuiam: '!entgegenziehen' }, occurro: { obuiam: '!entgegenlaufen' }, recipio: { se: '!sich zurückziehen' }, uerto: { tergum: '!fliehen' }, confero: { se: '!sich begeben' }, capio: { consilium: 'fassen', arma: 'ergreifen', oppidum: 'einnehmen', urbs: 'einnehmen' }, do: { opera: '!sich bemühen' }, habeo: { ratio: 'berücksichtigen', oratio: 'halten' }, ineo: { consilium: 'fassen' }, fero: { auxilium: 'bringen', condicio: 'stellen' }, succurro: { auxilium: '!zu Hilfe kommen' } };
+  const IDIOM = { propono: { se: '!sich vornehmen' }, uindico: { se: '!für sich beanspruchen' }, gero: { bellum: 'führen', res: 'ausführen' }, moueo: { castrum: 'abbrechen', castra: 'abbrechen' }, pono: { castrum: 'aufschlagen', castra: 'aufschlagen' }, facio: { iter: 'marschieren', proelium: 'liefern', pax: 'schließen', impetus: 'machen', pons: 'bauen', finis: 'machen', potestas: 'geben' }, committo: { proelium: 'beginnen' }, ago: { gratia: '!danken', conuentus: 'abhalten' }, adiungo: { se: '!sich anschließen' }, proficiscor: { obuiam: '!entgegenziehen' }, uenio: { obuiam: '!entgegenkommen' }, eo: { obuiam: '!entgegengehen' }, procedo: { obuiam: '!entgegenziehen' }, progredior: { obuiam: '!entgegenziehen' }, egredior: { obuiam: '!entgegenziehen' }, occurro: { obuiam: '!entgegenlaufen' }, recipio: { se: '!sich zurückziehen' }, uerto: { tergum: '!fliehen' }, confero: { se: '!sich begeben' }, capio: { consilium: 'fassen', arma: 'ergreifen', oppidum: 'einnehmen', urbs: 'einnehmen' }, do: { opera: '!sich bemühen' }, habeo: { ratio: 'berücksichtigen', oratio: 'halten' }, ineo: { consilium: 'fassen' }, fero: { auxilium: 'bringen', condicio: 'stellen' }, succurro: { auxilium: '!zu Hilfe kommen' }, confirmo: { animus: 'stärken' } };
   // Dativ des Zwecks (doppelter Dativ): Nomen -> deutsche Wendung. Gilt nur im Singular und nur bei esse oder einem Verb aus DATFINV;
   // app.js (Regel 3g) waehlt dafuer den Dativ und setzt t.dfin. Beispiele: usui esse = von Nutzen sein, subsidio mittere = zu Hilfe schicken,
   // praesidio relinquere = zum Schutz zuruecklassen, reliquis documento esse = den Uebrigen als warnendes Beispiel dienen.

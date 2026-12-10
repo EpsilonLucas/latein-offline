@@ -360,6 +360,13 @@
       const ak = t.R.map((r, k) => k).filter((k) => t.R[k].f.p === 'ADV');
       if (ak.length) { const mn = Math.min(...t.adj); ak.forEach((k) => { t.adj[k] = mn - 1.5; }); }
     });
+    // 1i) nihilo minus / nihilo setius = nichtsdestoweniger, dennoch: nach dem Ablativ des Masses nihilo ist minus das Adverb
+    //     (Komparativ), nicht das Adjektiv "kleiner": Hostes nihilo minus oppidum oppugnaverunt = die Feinde griffen dennoch die Stadt an.
+    W.forEach((t, i) => {
+      if (!/^(minus|setius|secius)$/.test(LatEngine.norm(t.w)) || !W[i - 1] || LatEngine.norm(W[i - 1].w) !== 'nihilo') return;
+      const ak = t.R.map((r, k) => k).filter((k) => t.R[k].f.p === 'ADV');
+      if (ak.length) { const mn = Math.min(...t.adj); ak.forEach((k) => { t.adj[k] = mn - 1.5 - (/^minus\b/.test(String(t.R[k].lemma)) ? 0.5 : 0); }); }
+    });
     // 1b) Adjektiv/Pronomen direkt neben Substantiv: uebereinstimmende Formen bevorzugen (prima luce)
     W.forEach((t, i) => {
       [i - 1, i + 1].forEach((j) => {

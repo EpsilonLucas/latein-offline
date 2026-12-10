@@ -126,6 +126,13 @@ Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → n
    - 12 Testsätze und 55 BG-7-Sätze geändert, alle gelesen, alle besser oder gleich. Die „kleineren“ Werte sind Rundung (Artikel zählen nicht zur Überschneidung).
    - Offen: *pars* heißt im Wörterbuch „das Teil“ statt „der Teil“ („das übrige Teil des Tages“).
 
+11. **Wortwahl, Teil 1: Kriegswortschatz und feste Wendungen** (Welle 2, Schwäche Nr. 9), 48,23 → 48,87 %
+   - `GLOSS` nach Häufigkeit im Buchtext: *animus* → „Mut“ (vorher „Geist“, der in keinem Buchsatz vorkommt), *multitudo* → „Menge“, *reduco* → „zurückführen“, *exspecto* → „erwarten“, *gero* → „führen“, *confirmo* → „ermutigen“ (*animos confirmare* → „den Mut stärken“).
+   - Feste Wendungen: *prima luce* → „bei Tagesanbruch“, *magnis itineribus* → „in Eilmärschen“, *iussu Caesaris* → „auf Befehl Caesars“ (*iniussu* → „ohne Befehl“), *nihilo minus* → „dennoch“ (Regel 1i in app.js: *minus* nach *nihilo* ist Adverb).
+   - Maßangabe: *duodecim pedum* → „zwölf Fuß“ (nicht „Füße“).
+   - 5 Testsätze und 93 BG-7-Sätze geändert. Die 23 kleineren gelesen: Rundung oder gleichwertig (*eventum pugnae exspectabat* „erwartete“ statt „wartete“; *Dum haec geruntur* „geführt“ statt „getragen“, beides falsch).
+   - Rückschritt, bewusst in Kauf genommen: 66,7 *iureiurando confirmari* → „ermutigt“ (vorher „bekräftigt“). Bei Personen als Objekt (5 von 7 Stellen) ist „ermutigen“ richtig; mit AcI müsste es „versichern“ heißen (59,1), das erkennt die App noch nicht.
+
 ## Bekannte Schwächen (Arbeitsliste)
 
 Jeweils ein Beispielsatz mit der heutigen Ausgabe. Am wichtigsten für Louis sind Fehler, die in Caesar-Sätzen häufig vorkommen.
