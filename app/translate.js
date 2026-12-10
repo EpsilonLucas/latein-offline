@@ -36,6 +36,9 @@
   const CONTV = /^(peto|postulo|impero|mando|praecipio|constituo|statuo|decerno|curo|efficio|perficio|impetro|consequor)$/;
   // Verben mit konkreter Bedeutung bei Ortsangabe (Regel 3e-1): constituere = beschliessen / aufstellen (sub colle constituit, ut ...)
   const PLACEV = /^(constituo|statuo)$/;
+  // Verben der Bewegung (wie MOTION in app.js, dazu fuehren und fliehen) fuer Ortsangaben: Romam contendere = nach Rom eilen,
+  // trans Rhenum traducere = über den Rhein führen, in Bituriges reducere = zu den Biturigen zurückführen
+  const MOTIONV = /^(uenio|aduenio|conuenio|peruenio|deuenio|eo|abeo|adeo|exeo|redeo|prodeo|transeo|proficiscor|contendo|curro|accurro|concurro|discedo|egredior|progredior|procedo|propero|festino|reuertor|reuerto|mitto|dimitto|praemitto|remitto|submitto|summitto|emitto|duco|adduco|deduco|educo|perduco|reduco|traduco|transduco|fugio|confugio|perfugio|refugio|traicio|transporto|transfero|moueo|pergo)$/;
   const CONSEC = /^(ita|sic|tam|tantus|talis|tot|adeo|tantopere)$/;      // im Hauptsatz: ut = so dass
   // Verben, von denen ein Infinitiv abhaengt (im AcI ist dieses Verb das Praedikat); coepi steht im Woerterbuch als coepio
   const MODAL = /^(uolo|nolo|malo|possum|debeo|cupio|soleo|audeo|coepi|coepio|incipio|instituo|consuesco|desino|desisto|studeo|conor|tempto|nequeo|queo|statuo|constituo|decerno|uideor)$/;
@@ -874,7 +877,10 @@
         let word = gloss(r);
         const proper = isProper(r, h);
         const ni = nounInfo(word);
-        const g = ni.g;
+        let g = ni.g;
+        // unbekanntes Volks- oder Personenwort auf -e ist im Deutschen schwach maskulin: der Germane, die Germanen, dem Germanen
+        const weakM = !ni.f && /[^e]e$/.test(word) && r.f.g === 'M' && /^[GP]$/.test(r.kind || '');
+        if (weakM) g = 'M';
         let gnum = num;
         if (num === 'P' && /\(Pl\. /.test(r.de || '') && !ni.pl) gnum = 'S';
         if (num === 'P' && SGPL.has(word)) gnum = 'S';
@@ -882,7 +888,10 @@
         const measure = num === 'P' && word === 'Fuß' && (attrOf[h] || []).some((a) => C(W[a]).f.p === 'NUM');
         if (measure) gnum = 'S';
         const attrs = (attrOf[h] || []).sort((a, b) => a - b);
-        let art = opt.noArt ? 'none' : proper ? (num === 'P' ? 'def' : 'none') : opt.indef && num === 'S' ? 'indef' : 'def';
+        // Fluesse haben im Deutschen den Artikel: der Rhein, die Rhone, der Liger (zum Rhein, über den Rhein, jenseits des Rheins)
+        const river = proper && num !== 'P' && RIVER(r);
+        if (river) { const dm = /^(der|die|das) /.exec(r.de || ''); g = dm ? { der: 'M', die: 'F', das: 'N' }[dm[1]] : 'M'; }
+        let art = opt.noArt ? 'none' : river ? 'def' : proper ? (num === 'P' ? 'def' : 'none') : opt.indef && num === 'S' ? 'indef' : 'def';
         const pre = [], post = [], fixed = new Set();   // fixed: schon gebeugte Possessivpronomen (alle unsere ...)
         let rest = false;
         attrs.forEach((a) => {
@@ -951,8 +960,8 @@
         if (lem === 'ratio' && opt.weise) word = 'Weise';
         // milia passuum = Meilen
         if ((lem === 'milium' || lem === 'mille') && (genOf[h] || []).some((g2) => lemOf(C(W[g2])) === 'passus')) { word = 'Meilen'; genOf[h] = genOf[h].filter((g2) => lemOf(C(W[g2])) !== 'passus'); }
-        let noun = proper && num !== 'P' ? word : measure ? word : nounForm(word, gc, gnum, adjArt);
-        if (proper && num !== 'P' && gc === 1 && !attrs.length && possW === null && /^[A-ZÄÖÜ]/.test(word)) return (/[sxzß]$/.test(word) ? 'des ' + word : word + 's') + genTail(h) + relTail(h);   // des Vercingetorix, Caesars
+        let noun = weakM ? word + (gnum === 'S' && gc === 0 ? '' : 'n') : river ? word + (gc === 1 && g !== 'F' && !/[sxzß]$/.test(word) ? 's' : '') : proper && num !== 'P' ? word : measure ? word : nounForm(word, gc, gnum, adjArt);
+        if (!river && proper && num !== 'P' && gc === 1 && !attrs.length && possW === null && /^[A-ZÄÖÜ]/.test(word)) return (/[sxzß]$/.test(word) ? 'des ' + word : word + 's') + genTail(h) + relTail(h);   // des Vercingetorix, Caesars
         if (!/^[A-ZÄÖÜ\[]/.test(noun) && !proper && r.f.p !== 'N') noun = noun.charAt(0).toUpperCase() + noun.slice(1);   // substantiviertes Adjektiv
         parts.push(artWord, ...(possW === null ? decl : /^all/.test(decl[0] || '') ? [decl[0], possW, ...decl.slice(1)] : [possW, ...decl]), noun, ...post);
         return parts.filter(Boolean).join(' ') + genTail(h) + relTail(h);
@@ -960,6 +969,19 @@
       function isProper(r, h) { return r.f.p === 'N' && (r.kind === 'N' || /^[A-Z]/.test((r.en || '').trim()) || (/^[A-Z]/.test(W[h].w) && h > 0)); }
       // partitiver Genitiv von is nach einem Mengenwort: nemo eorum = keiner von ihnen, pars eorum = ein Teil von ihnen
       function genTail(h) { return (genOf[h] || []).map((g2) => ' ' + (lemOf(C(W[g2])) === 'is' && C(W[g2]).f.n === 'P' && PARTIT.test(lemOf(C(W[h]))) ? 'von ' + PERS[C(W[g2]).f.n === 'P' ? 'P' : 'M'][2] : np(g2, 1))).join(''); }
+      // Verb der Bewegung im Satz (finites Verb, Partizip oder Infinitiv)
+      // (castra movere = aufbrechen, iter facere = marschieren zaehlen mit)
+      function motionCl() {
+        const has = (l) => idx.some((j) => C(W[j]) && lemOf(C(W[j])) === l);
+        return idx.some((j) => { const q2 = C(W[j]); return q2 && ['V', 'VPAR'].includes(q2.f.p) && MOTIONV.test(lemOf(q2)); }) || (has('iter') && has('facio'));
+      }
+      // Richtungsakkusativ: Staedtename (Ortsname, kein Fluss) oder domum, ohne Praeposition, im Satz mit Verb der Bewegung
+      function dirAcc(j) {
+        const q2 = C(W[j]);
+        if (!q2 || q2.f.p !== 'N' || q2.f.cs !== 'ACC' || W[j].gov || q2.f.n === 'P' || j === subjI) return false;
+        const place = (q2.kind === 'L' && isProper(q2, j) && !RIVER(q2)) || (lemOf(q2) === 'domus' && !(attrOf[j] || []).length);
+        return place && motionCl();
+      }
       // steht hinter h ein Relativsatz, der sich auf h bezieht? (wie relTail, aber ohne ihn zu platzieren)
       function relAt(h) { return clauses.some((c2) => c2.type === 'rel' && !c2.placed && typeof rendered[c2.id] === 'function' && (c2.ante !== undefined ? c2.ante === h : (c2.start > h && c2.start - h <= 3 && W[c2.start] && C(W[h])))); }
       function relTail(h) {
@@ -1354,7 +1376,16 @@
           const m = PREP[lem];
           const pc = m ? (Array.isArray(m) ? m : m[r.f.cs] || m.ABL || m.ACC) : [gloss(r), r.f.cs === 'ACC' ? 3 : 2];
           const objs = gv.length ? gv : idx.filter((j) => W[j].gov && W[j].gov.i === i);
-          let pw = pc[0];
+          let pw = pc[0], pcase = pc[1];
+          // trans: mit Verb der Bewegung "über" (exercitum trans Rhenum traduxit = führte das Heer über den Rhein), sonst Lage
+          // "jenseits" + Genitiv (Germani, qui trans Rhenum incolunt = die Germanen, die jenseits des Rheins wohnen)
+          if (lem === 'trans' && !motionCl()) { pw = 'jenseits'; pcase = 1; }
+          // in + Akkusativ einer Person: "gegen" (in Caesarem impetum fecerunt = sie griffen Caesar an / machten einen Angriff gegen
+          // Caesar; in eos animadvertere = gegen sie vorgehen). Bei einem Volk mit Verb der Bewegung "zu" (in Bituriges exercitum
+          // reducit = er führt das Heer zu den Biturigen zurück), sonst ebenfalls "gegen" (bellum in Aeduos = Krieg gegen die Haeduer).
+          const o0 = objs.length && C(W[objs[0]]);
+          const person = o0 && (((o0.f.p === 'N') && /^[PNG]$/.test(o0.kind || '')) || (o0.f.p === 'PRON' && /PERS/.test(o0.kind || '')) || (o0.f.p === 'ADJ' && POSS[lemOf(o0)] && !(attrOf[objs[0]] || []).length && o0.f.n === 'P'));
+          if (lem === 'in' && r.f.cs === 'ACC' && person) { if (o0.kind === 'G' && motionCl()) { pw = 'zu'; pcase = 2; } else pw = 'gegen'; }
           // ad + nd-Form: "um den Frieden zu erbitten", Gerundium allein: "zum Kämpfen"
           if (lem === 'ad' && r.f.cs === 'ACC') {
             const ndH = objs.find((j) => heads.includes(j) && ndOf(j) !== undefined);
@@ -1363,11 +1394,11 @@
             if (gd !== undefined && !gv.length) { mid.push('zum ' + cap(gloss(C(W[gd])).split(' ').pop())); return; }
           }
           if (lem === 'in' && r.f.cs === 'ABL' && objs.some((j) => C(W[j]) && /^(collis|mons|tumulus|iugum|murus|uallum|nauis|agger|turris|ripa|insula|summus|locus)$/.test(lemOf(C(W[j]))))) pw = 'auf';
-          if (lem === 'in' && r.f.cs === 'ACC' && objs.length && C(W[objs[0]]) && isProper(C(W[objs[0]]), objs[0]) && C(W[objs[0]]).f.n !== 'P') pw = 'nach';
+          if (lem === 'in' && r.f.cs === 'ACC' && !person && objs.length && C(W[objs[0]]) && isProper(C(W[objs[0]]), objs[0]) && C(W[objs[0]]).f.n !== 'P' && !RIVER(C(W[objs[0]]))) pw = 'nach';
           if (lem === 'de' && objs.some((j) => C(W[j]) && lemOf(C(W[j])) === 'causa')) pw = 'aus';   // qua de causa = aus diesem Grund
           // Adjektiv vor cum (magno cum periculo, summa cum celeritate): Art und Weise, deutsch ohne Artikel (mit grosser Gefahr)
           const preAdj = (j) => lem === 'cum' && idx.some((a2) => a2 < i && W[a2].gov && W[a2].gov.i === i && (attrOf[j] || []).includes(a2) && C(W[a2]).f.p === 'ADJ');
-          let txt = pw + ' ' + objs.map((j) => np(j, pc[1], { noArt: C(W[j]).f.n !== 'P' && preAdj(j), bare: lem === 'sine' ? 'all' : undefined })).join(' ');
+          let txt = pw + ' ' + objs.map((j) => np(j, pcase, { noArt: C(W[j]).f.n !== 'P' && preAdj(j), bare: lem === 'sine' ? 'all' : undefined })).join(' ');
           // Relativpronomen vor seiner Praeposition (quo in loco, qua ex parte): die Praepositionalgruppe leitet den Relativsatz ein
           if (c.type === 'rel' && !c.pc && W[c.start] && W[c.start].gov && W[c.start].gov.i === i) { relPP = contract(txt); return; }
           mid.push(contract(txt)); return;
@@ -1405,6 +1436,9 @@
             mid.push(und + contract((tp || (sepv ? 'von' : 'mit')) + ' ' + np(i, 2, { noArt }))); return;
           }
           if (cs === 'VOC' || (cs === 'NOM' && fin && fin.f.m === 'IMP')) { voc.push(np(i, 0, { noArt: true })); return; }
+          // Staedtename im Akkusativ ohne Praeposition nach einem Verb der Bewegung: Richtung "nach" (Romam contenderunt = sie eilten
+          // nach Rom, Lutetiam proficiscitur = er bricht nach Lutetia auf); ebenso domum = nach Hause
+          if (cs === 'ACC' && dirAcc(i)) { mid.push(und + (lem === 'domus' ? 'nach Hause' : 'nach ' + np(i, 3))); return; }
           if (cs === 'ACC') { bareHit = false; const t2 = und + np(i, 3, { bare: 'mass' }); if (bareHit && mid === mid0) massObj.push({ i, t: t2, und }); mid.push(t2); return; }
           mid.push(und + np(i, cs === 'NOM' ? 0 : CI[cs] !== undefined ? CI[cs] : 3)); return;
         }
@@ -1561,7 +1595,8 @@
     // (bellum gerere; res gerere bleibt "ausführen", IDIOM), confirmo = ermutigen (milites confirmat, timentes confirmat)
     animus: 'Mut', multitudo: 'Menge', reduco: 'zurückführen', exspecto: 'erwarten', gero: 'führen', confirmo: 'ermutigen',
     // casus = Fall (hunc casum = dieses Schicksal, ad omnes casus = für alle Fälle), nicht "Fallen"; casu allein = zufällig (ABL-Regel)
-    casus: 'Fall'
+    casus: 'Fall',
+    araris: 'Arar'   // Woerterbuch: "Fluss in Gallien; die Saône"
   };
   // Bedeutung eines Verbs mit ut/ne-Inhaltssatz (Regel 3e); mit Richtungsangabe oder Objekt bleibt die konkrete Bedeutung
   // (contendere ad pontem = eilen, legiones constituere = aufstellen)
@@ -1576,6 +1611,8 @@
   };
   // Stoff- und Abstraktnomen (deutsch), die als Objekt ohne Artikel stehen: Getreide liefern, Hilfe erbitten, Frieden geben
   const MASS = new Set(['Getreide', 'Nahrung', 'Hilfe', 'Unterstützung', 'Frieden', 'Friede', 'Hoffnung', 'Furcht', 'Angst', 'Geld', 'Futter', 'Holz', 'Wasser', 'Ruhm', 'Beute', 'Gelegenheit', 'Tapferkeit', 'Mut', 'Proviant', 'Nachschub']);
+  // Flussname (Woerterbuch: "river" bzw. "Fluss")
+  const RIVER = (r) => r && r.f && r.f.p === 'N' && /\briver\b|\bFluss\b/i.test((r.en || '') + ' ' + (r.de || ''));
   const QUANT = { multus: 'viel', paucus: 'wenig', nonnullus: 'einig', ceterus: 'übrig', reliquus: 'übrig', plerusque: 'meist', aliquot: 'einig' };
   // Mengenwoerter mit partitivem Genitiv: nemo eorum = keiner von ihnen, pars eorum = ein Teil von ihnen (kein Possessivpronomen)
   const PARTIT = /^(pars|nemo|nullus|quisque|uterque|unus|alter|alius|quis|aliquis|quisquam|ullus|multus|paucus|plerusque|omnis|nihil|mille|milium|reliquus|nonnullus|numerus|multitudo)$/;

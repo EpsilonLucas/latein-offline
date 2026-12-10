@@ -139,6 +139,15 @@ Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → n
    - 10 BG-7-Sätze geändert, alle gelesen, alle besser oder gleich.
    - Offen: *eventum* (Ausgang) fehlt im Wörterbuch als Nomen; *ventum est* wird noch nicht als „man kam“ übersetzt.
 
+13. **Ortsangaben: Städte, Flüsse, *trans*, *in* + Person** (Welle 2, Teil von Schwäche Nr. 9), 48,96 → 49,00 %
+   - Städtename im Akkusativ ohne Präposition bei einem Verb der Bewegung → „nach“: *Romam contenderunt* → „eilten nach Rom“, *Gergoviam pervenit* → „gelangte nach Gergovia“; *domum* → „nach Hause“. Verben der Bewegung: Liste `MOTIONV`, dazu *castra movere* und *iter facere*.
+   - Flüsse bekommen den Artikel: „zum Rhein“, „über den Rhein“, „den Liger“ (vorher „zu Rhein“, „über Rhein“).
+   - *trans* ohne Verb der Bewegung → „jenseits“ + Genitiv: *hostes trans flumen castra posuisse* → „dass die Feinde jenseits des Flusses das Lager aufgeschlagen hatten“; mit Bewegung bleibt „über“.
+   - *in* + Akkusativ einer Person → „gegen“ (*in Caesarem impetum fecerunt* → „gegen Caesar“, vorher „nach Caesar“); bei einem Volk mit Verb der Bewegung → „zu“ (*in Bituriges exercitum reduxit* → „führte das Heer zu den Biturigen zurück“, vorher „in die Biturigen“).
+   - Unbekannte Volksnamen auf -e sind schwach maskulin: „die Germanen“ (vorher „die Germane“).
+   - 1 Testsatz und 51 BG-7-Sätze geändert, alle gelesen. Die 22 kleineren sind Rundung oder besser („zu den Rutenern“, „gegen die Unseren“).
+   - Offen: Apposition (*flumen Ligerim* → „den Fluss den Liger“), *propius Avaricum* → „näher nach Avaricum“.
+
 ## Bekannte Schwächen (Arbeitsliste)
 
 Jeweils ein Beispielsatz mit der heutigen Ausgabe. Am wichtigsten für Louis sind Fehler, die in Caesar-Sätzen häufig vorkommen.
