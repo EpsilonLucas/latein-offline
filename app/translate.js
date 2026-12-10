@@ -169,6 +169,72 @@
   // nisi auxilium mittetur = wenn keine Hilfe geschickt wird; si venerint = wenn sie gekommen sind; cum venerit = wenn er gekommen ist
   const FUTSUB = /^(si|nisi|ni|cum|ubi|simulac|simul|dum|donec|postquam|antequam|priusquam)$/;
 
+  // cum + Konjunktiv: Sinnrichtung (als / da / obwohl) aus Signalen im Satz.
+  // Ohne Signal bleibt cum "als" (cum historicum). In BG 7 ist das bei Konj. Plusquamperfekt fast immer richtig
+  // (22 von 25), bei Konj. Imperfekt nur in 16 von 23 Faellen: dort ist cum oft kausal ("da") oder konzessiv ("obwohl").
+  // Signale, an den 51 cum-Saetzen von BG 7 geprueft:
+  //   a) tamen / nihilo minus im uebergeordneten Satz -> "obwohl": Cum toto tempore ... tardarentur, tamen ... superaverunt (24,1; 62,3; 2 von 2)
+  //   b) praesertim / quippe / utpote direkt vor cum -> "zumal" / "da ja": praesertim cum videat = zumal er sieht (8,4)
+  //   c) Konj. Praesens/Perfekt -> "da": Das erzaehlende cum (cum historicum) steht nur mit Konj. Imperfekt/Plusquamperfekt.
+  //      cum Galli auxilium petant = da die Gallier um Hilfe bitten; quos cum ... paratos videat = da er sieht (19,4). Nach einem
+  //      Zeitbegriff (tempus, dies ...) ist cum dagegen relativisch-zeitlich (tempus definiunt, cum meridies esse videatur, 83,4).
+  //   d) Verb des Meinens, Hoffens, Fuerchtens im Konj. Imperfekt/Praesens -> "da": Eine Meinung ist ein Zustand und
+  //      begruendet die Handlung, cum longius eam rem ductum iri existimarent = da sie glaubten (11,3; 47,3; 80,4; 3 von 3).
+  //   e) Verneinung im cum-Satz -> "da", aber unsicher: Ein Nicht-Ereignis ist selten ein Zeitpunkt, eher ein Grund
+  //      (cum Vercingetorix nihil magis ... descenderet = da er nicht herabstieg, 53,2; cum oppidum defendere non possent).
+  //      Es kann aber auch "obwohl" sein, deshalb erscheint ein Hinweis. non solum / non modo (... sed etiam) zaehlt nicht.
+  // Ergebnis: { de: deutsche Subjunktion, sure: false -> Hinweis unter "Bitte pruefen", adv: Index des verbrauchten Adverbs, why }
+  // sure ist false bei e) und beim Konj. Imperfekt ohne Signal (gleichzeitig: als, da oder obwohl sind dort alle haeufig).
+  const CUM_ADV = { praesertim: 'zumal', quippe: 'da ja', utpote: 'da ja' };
+  const CUM_OPINE = /^(existimo|arbitror|puto|credo|confido|diffido|spero|despero|timeo|metuo|uereor|iudico|censeo|opinor|suspicor)$/;
+  const CUM_TIME = /^(tempus|dies|hora|nox|annus|aetas)$/;
+  const CUM_NEG = /^(non|nihil|numquam|nusquam|neque|nec|haud|nemo|nullus)$/;
+  // Modalverben: "non posse + Infinitiv" verneint das Praedikat selbst (defendere non possent)
+  const CUM_MODAL = /^(possum|uolo|nolo|malo|debeo|audeo|soleo|coepi|incipio|conor)$/;
+  function cumSense(W, i) {
+    const C = (t) => (t && t.ch !== null && t.ch !== undefined ? t.R[t.ch] : null);
+    const r = C(W[i]);
+    if (!r || r.f.p !== 'CONJ' || norm(W[i].w) !== 'cum') return null;
+    const fin = (q) => q && q.f.p === 'V' && ['IND', 'SUB', 'IMP'].includes(q.f.m);
+    // Praedikat des cum-Satzes: erstes finites Verb desselben Gliedsatzes (eingeschobene Relativsaetze ueberspringen)
+    let v = -1;
+    for (let j = i + 1; j < W.length && v < 0; j++) if (fin(C(W[j])) && (W[j].cl === undefined || W[j].cl === W[i].cl)) v = j;
+    if (v < 0) for (let j = i + 1; j < W.length && v < 0; j++) if (fin(C(W[j]))) v = j;
+    if (v < 0 || C(W[v]).f.m !== 'SUB') return null;
+    const f = C(W[v]);
+    // esset + PPP = Plusquamperfekt, sit + PPP = Perfekt (cum esset ventum, cum conatus esset)
+    let T = f.f.t;
+    if (f.isSum && W.slice(Math.max(i + 1, v - 3), Math.min(W.length, v + 3)).some((u) => C(u) && C(u).f.p === 'VPAR' && C(u).f.t === 'PERF' && /NOM|ACC/.test(C(u).f.cs))) T = T === 'IMPF' ? 'PLUP' : T === 'PRES' ? 'PERF' : T;
+    const inCl = W.slice(i + 1, v + 1).filter((u) => u.cl === undefined || u.cl === W[i].cl);
+    const w = (u) => norm(u.w);
+    // a) tamen nach dem cum-Satz bis zum Praedikat des uebergeordneten Satzes, nicht in einem anderen Gliedsatz
+    //    (Cum Caesar venisset, Galli fugerunt, Romani tamen ... : tamen gehoert zum zweiten Hauptsatz)
+    let stop = W.findIndex((u, j) => j > v && !u.cl && fin(C(u)));
+    if (stop < 0) stop = W.length - 1;
+    const after = W.slice(v + 1, stop + 1).filter((u) => !u.cl);
+    const tk = after.findIndex((u, k) => /^(tamen|attamen|nihilominus)$/.test(w(u)) || (w(u) === 'nihilo' && after[k + 1] && /^(minus|setius|secius)$/.test(w(after[k + 1]))));
+    if (tk >= 0) return { de: 'obwohl', sure: true, why: `„${after[tk].w}${w(after[tk]) === 'nihilo' ? ' ' + after[tk + 1].w : ''}“ (dennoch) im übergeordneten Satz` };
+    // b) praesertim cum = zumal
+    const pv = i > 0 ? w(W[i - 1]) : '';
+    if (CUM_ADV[pv]) return { de: CUM_ADV[pv], sure: true, adv: i - 1, why: `„${W[i - 1].w} cum“` };
+    // c) Konj. Praesens/Perfekt: kein erzaehlendes cum
+    if (/PRES|PERF/.test(T)) {
+      if (W.slice(Math.max(0, i - 3), i).some((u) => C(u) && C(u).f.p === 'N' && CUM_TIME.test(lemOf(C(u))))) return { de: 'als', sure: true, why: '' };
+      // in indirekter Rede (uebergeordnetes Praedikat ist ein Infinitiv) kann der Konjunktiv auch aus einem Indikativ stammen
+      // (cum = wenn, immer wenn): Gallos, cum Romani appropinquent, in silvas fugere -> "da" bleibt, aber als unsicher markiert
+      const nv = W.slice(v + 1).find((u) => !u.cl && C(u) && C(u).f.p === 'V');
+      return { de: 'da', sure: !(nv && C(nv).f.m === 'INF'), why: 'Konjunktiv Präsens/Perfekt (cum erzählt nur mit Imperfekt/Plusquamperfekt)' };
+    }
+    // d) Meinen, Hoffen, Fuerchten
+    if (T === 'IMPF' && CUM_OPINE.test(lemOf(f))) return { de: 'da', sure: true, why: `„${W[v].w}“ (Meinung/Gefühl als Grund)` };
+    // e) Verneinung (nicht: non solum / non modo ... sed etiam; nicht, wenn sie nur einen abhaengigen Infinitiv
+    //    verneint: cum hostes non longe abesse cognovisset = als er erfahren hatte, dass die Feinde nicht weit weg waren)
+    const negInf = (k) => { const nx = inCl.slice(k + 1).find((u) => C(u) && /^V/.test(C(u).f.p)); return nx && C(nx).f.m === 'INF' && !CUM_MODAL.test(lemOf(f)); };
+    const neg = inCl.find((u, k) => C(u) && (CUM_NEG.test(w(u)) || CUM_NEG.test(lemOf(C(u)))) && !negInf(k) && !(w(u) === 'non' && inCl[k + 1] && /^(solum|modo|tantum)$/.test(w(inCl[k + 1]))));
+    if (neg) return { de: 'da', sure: false, why: `Verneinung „${neg.w}“` };
+    return { de: 'als', sure: T !== 'IMPF', why: '' };
+  }
+
   // ---------- Hauptfunktion ----------
   function translate(s) {
     const W = s.toks.filter((t) => t.w);
@@ -425,6 +491,14 @@
       if (c.type === 'rel') { if (/mitto$/.test(gl) && /PRES|IMPF/.test(f.f.t)) c.mode = 'sollen'; return; }
       if (/^(si|nisi|ni)$/.test(c.conj) && /IMPF|PLUP/.test(f.f.t)) { c.mode = 'irr'; clauses[0].irr = true; return; }
       if (c.conj === 'ne') c.negate = true;
+      // cum + Konjunktiv: als / da / obwohl nach den Signalen in cumSense(); praesertim (cum) geht in "zumal" auf
+      if (c.conj === 'cum') {
+        const cs = cumSense(W, c.start);
+        if (!cs) return;
+        c.conjWord = cs.de;
+        if (cs.adv !== undefined) clauses.forEach((x) => { x.toks = x.toks.filter((j) => j !== cs.adv); });
+        return;
+      }
       if (/^(ut|uti|ne)$/.test(c.conj)) {
         if (FEAR.test(gl)) { c.mode = 'fear'; c.conjWord = 'dass'; c.negate = c.conj !== 'ne'; return; }
         // konsekutiv: ita/sic/tantus ... ut im Hauptsatz oder im Teilsatz direkt davor (sic se meruisse, ut nullam ignominiam acciperent
@@ -1203,5 +1277,5 @@
     return [...w, vi.sep && inf.startsWith(vi.sep) ? vi.sep + 'zu' + inf.slice(vi.sep.length) : 'zu ' + inf].join(' ');
   }
 
-  root.LatTranslate = { init: (g) => { G = g || G; }, translate, DATFIN, DATFINV, ABLOBJ, SEPV };
+  root.LatTranslate = { init: (g) => { G = g || G; }, translate, cumSense, DATFIN, DATFINV, ABLOBJ, SEPV };
 })(typeof self !== 'undefined' ? self : this);

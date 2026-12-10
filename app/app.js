@@ -241,10 +241,11 @@
             break;
           }
           prevF = m.map((q) => W[j].R[q].f);
-          m.forEach((q) => { W[j].adj[q] -= 1.2 + (W[j].R[q].f.p === 'N' ? 0.3 : 0); });
-          W[j].gov = { i, cs }; found = true;
+          const bonus = m.map((q) => [q, 1.2 + (W[j].R[q].f.p === 'N' ? 0.3 : 0)]);
           // ein von der Praeposition regiertes Wort ist kein finites Verb: de statu civitatis = vom Stand (nicht Imperativ von statuo)
-          W[j].R.forEach((r, q) => { if (r.f.p === 'V' && r.f.m !== 'INF') W[j].adj[q] += 1.0; });
+          W[j].R.forEach((r, q) => { if (r.f.p === 'V' && r.f.m !== 'INF') bonus.push([q, -1.0]); });
+          bonus.forEach(([q, b]) => { W[j].adj[q] -= b; });
+          W[j].gov = { i, cs, bonus }; found = true;   // bonus: damit Regel 2b' (cum als Subjunktion) es zuruecknehmen kann
         }
         t.adj[k] += found ? -1.5 : 0.8;
       });
@@ -398,6 +399,44 @@
       } else if (w !== 'cum' || !t.R.some((r, k) => r.f.p === 'PREP' && t.adj[k] < t.R[k].sc)) {
         cj.forEach((k) => { t.adj[k] -= 0.6; });
       }
+    });
+    // 2b') cum vor Ablativ: Subjunktion statt Praeposition, wenn der Satzteil sonst einen Konjunktiv ohne Grund haette.
+    // Quorum cum magna multitudo convenisset, matres ... coeperunt = Als eine grosse Menge zusammengekommen war, ...
+    // (nicht: "mit der grossen Menge"). Regel 1 haelt cum vor einem Ablativ fuer die Praeposition. Ein Konjunktiv-
+    // Praedikat braucht aber eine Subjunktion: Ist vor cum kein Gliedsatz offen (quod cum omni equitatu discessisset
+    // bleibt Praeposition), gehoert das naechste Praedikat ohne eigene Subjunktion zu cum und steht es im Konjunktiv,
+    // und hat der Satz ausserdem einen Hauptsatz (Cum his mihi res sit, qui ... = Mit diesen habe ich es zu tun,
+    // bleibt Praeposition), dann ist cum die Subjunktion. Die Ablativ-Bevorzugung der Folgewoerter faellt weg.
+    // Adjektiv vor cum, das zum Ablativ danach passt, rahmt die Praeposition ein: summa cum contumelia, magno cum periculo.
+    W.forEach((t, i) => {
+      if (LatEngine.norm(t.w) !== 'cum' || prov(t).f.p !== 'PREP') return;
+      const ck = t.R.map((r, k) => k).filter((k) => t.R[k].f.p === 'CONJ');
+      if (!ck.length) return;
+      const g1 = W[i + 1] && W[i + 1].gov && W[i + 1].gov.i === i ? W[i + 1] : null;
+      if (i > 0 && g1 && W[i - 1].seg === t.seg && near(W[i - 1], (r) => /ADJ|NUM|PRON|VPAR/.test(r.f.p) && r.f.cs === 'ABL', 1.5).some((k) => g1.R.some((q, kq) => q.f.cs === 'ABL' && g1.adj[kq] < g1.R[kq].sc && agreeStrict(W[i - 1].R[k].f, q.f)))) return;
+      // Gliedsaetze wie unten markieren, cum dabei als Subjunktion angenommen
+      let cl = 0, open = 0;
+      const m = W.map((u, j) => {
+        const r = prov(u), w = LatEngine.norm(u.w);
+        const starts = j === i || (r && ((r.f.p === 'CONJ' && SUBJ[w]) || (r.f.p === 'PRON' && r.kind === 'REL' && j > 0)));
+        if (starts) open = ++cl;
+        const res = open;
+        if (open && !starts && isFinite(r)) open = 0;
+        return res;
+      });
+      if (i > 0 && m[i - 1]) return;   // cum steht in einem offenen Gliedsatz (quod cum ..., ut cum ...)
+      // Begehrsatz ohne ut: Nach Verben des Befehlens, Bittens und Schreibens steht der Konjunktiv auch ohne Subjunktion,
+      // cum bleibt dann Praeposition: Labieno scribit, cum legione veniat = er schreibt Labienus, er solle mit der Legion kommen.
+      // Ebenso direkt nach einem Doppelpunkt (hortatus est: cum hostibus fortiter pugnent).
+      const pv = W.slice(0, i).reverse().find((u) => isFinite(prov(u)) || near(u, (q) => q.f.p === 'VPAR' && q.f.t === 'PERF' && q.f.dep, 0.5).length);
+      if (pv && (ASKDAT.test(lem1(prov(pv))) || ASKACC.test(lem1(prov(pv))) || /^(scribo|rescribo|nuntio|edico|rogo|peto|postulo|precor|suadeo)$/.test(lem1(prov(pv))))) return;
+      const pt = s.toks[s.toks.indexOf(t) - 1];
+      if (pt && pt.p && /:/.test(pt.p)) return;
+      const v = W.findIndex((u, j) => j > i && isFinite(prov(u)));
+      if (v < 0 || prov(W[v]).f.m !== 'SUB' || m[v] !== m[i]) return;
+      if (!W.some((u, j) => m[j] === 0 && isFinite(prov(u)))) return;   // kein Hauptsatz: Konjunktiv des Hauptsatzes
+      const mn = Math.min(...t.adj); ck.forEach((k) => { t.adj[k] = mn - 0.5; });
+      W.forEach((u) => { if (u.gov && u.gov.i === i) { (u.gov.bonus || []).forEach(([q, b]) => { u.adj[q] += b; }); u.gov = null; } });
     });
     // Gliedsaetze markieren: von der Subjunktion / dem Relativpronomen bis zum ersten finiten Verb
     {
@@ -792,7 +831,7 @@
       const T = { ut: sub ? 'ut + Konjunktiv → „damit / dass / sodass“ (Final-, Konsekutiv- oder Begehrsatz)' : 'ut + Indikativ → „wie“ oder „sobald“',
         uti: sub ? 'uti + Konjunktiv → „damit / dass“' : 'uti + Indikativ → „wie“',
         ne: sub ? 'ne + Konjunktiv → „damit nicht / dass nicht“ (nach Verben des Fürchtens: „dass“)' : '',
-        cum: sub ? 'cum + Konjunktiv → „als / nachdem“, „weil“ oder „obwohl“ (je nach Zusammenhang)' : 'cum + Indikativ → „als / wenn / immer wenn“',
+        cum: sub ? 'cum + Konjunktiv → „als / nachdem“, „da / weil“ oder „obwohl“ (je nach Zusammenhang)' : 'cum + Indikativ → „als / wenn / immer wenn“',
         si: sub ? 'si + Konjunktiv → Bedingung als Möglichkeit oder Irreales: Impf. „wenn … würde/wäre“, Plusqpf. „wenn … hätte/wäre gewesen“' : 'si → „wenn, falls“',
         nisi: sub ? 'nisi + Konjunktiv → „wenn nicht“ (irreal oder möglich)' : 'nisi → „wenn nicht“',
         quod: sub ? 'quod + Konjunktiv → „weil (angeblich)“ – fremde Meinung' : 'quod → „weil“ oder „dass“',
@@ -805,7 +844,10 @@
         num: sub ? 'num + Konjunktiv → indirekte Frage „ob“' : 'num → Frage, Antwort „nein“ erwartet', an: 'an → „oder“ (in Fragen)',
         utrum: 'utrum … an → „ob … oder“', cur: sub ? 'cur + Konjunktiv → indirekte Frage „warum“' : '', quomodo: sub ? 'quomodo + Konjunktiv → indirekte Frage „wie“' : '',
         quando: sub ? 'quando + Konjunktiv → indirekte Frage „wann“' : '', unde: sub ? 'unde + Konjunktiv → indirekte Frage „woher“' : '', quo: sub ? 'quo + Konjunktiv → „damit dadurch“ oder indirekte Frage „wohin“' : '' };
-      if (T[w]) add('Gliedsatz', T[w] + (sub && ['cur', 'quomodo', 'quando', 'unde', 'num', 'ubi'].includes(w) ? '. Den Konjunktiv wie Indikativ übersetzen.' : '.'));
+      // cum + Konjunktiv: das Signal nennen, nach dem die Rohübersetzung „da“ / „obwohl“ gewählt hat (cumSense in translate.js)
+      const cs = w === 'cum' && sub && window.LatTranslate && LatTranslate.cumSense ? LatTranslate.cumSense(W, i) : null;
+      const csWhy = cs && cs.why ? ` Hier wohl „${cs.de}“: ${cs.why}${cs.sure ? '' : ' (unsicher)'}.` : '';
+      if (T[w]) add('Gliedsatz', T[w] + (sub && ['cur', 'quomodo', 'quando', 'unde', 'num', 'ubi'].includes(w) ? '. Den Konjunktiv wie Indikativ übersetzen.' : '.') + csWhy);
     });
     // indirekte Frage mit Fragepronomen
     W.forEach((t, i) => {
@@ -915,10 +957,18 @@
       });
       if (alt) out.push({ w: t.w, q: alt.why, gap: alt.sc - a0 });
     });
+    // cum + Konjunktiv ohne sicheres Signal (Konj. Imperfekt ohne Signal, oder nur eine Verneinung als Signal):
+    // Sinnrichtung offen zeigen. Nicht bei Plusquamperfekt (fast immer „als“) und nicht bei klaren Signalen wie tamen.
+    if (window.LatTranslate && LatTranslate.cumSense) W.forEach((t, i) => {
+      const cs = LatTranslate.cumSense(W, i);
+      if (cs && !cs.sure) out.push({ w: t.w, q: cs.de === 'als' ? '„als“, „da“ oder „obwohl“?' : '„da“, „als“ oder „obwohl“?', gap: cs.de === 'als' ? CUM_GAP : CUM_GAP - 0.05 });
+    });
     // nur die knappsten Faelle
     return out.sort((a, b) => a.gap - b.gap).slice(0, 2).map((x) => ({ w: x.w, q: x.q }));
   }
   const UNSURE = 0.3, UNSURE_CASE = 0.1;
+  // Rang des cum-Hinweises unter den Hinweisen (kleiner = weiter vorn): mittel, knappe Lesarten kommen zuerst
+  const CUM_GAP = 0.2;
   function diffWhy(a, b) {
     const CS = { NOM: 'Nom.', GEN: 'Gen.', DAT: 'Dat.', ACC: 'Akk.', ABL: 'Abl.' };
     const T = { PRES: 'Präsens', IMPF: 'Imperfekt', PERF: 'Perfekt', PLUP: 'Plusquamperfekt', FUT: 'Futur', FUTP: 'Futur II' };

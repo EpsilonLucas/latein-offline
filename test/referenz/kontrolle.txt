@@ -1,5 +1,5 @@
 1 Caesar führte die Legionen aus den Winterlagern heraus, nachdem er von der Ankunft der Feinde benachrichtigt worden war. | PRÜFEN: factus „machen, tun“ oder „werden“?
-2 Die Gallier flohen bei Nacht, als sie die Stadt nicht verteidigen konnten.
+2 Die Gallier flohen bei Nacht, da sie die Stadt nicht verteidigen konnten. | PRÜFEN: cum „da“, „als“ oder „obwohl“?
 3 Labienus ermunterte die Soldaten, tapfer zu kämpfen. | PRÜFEN: milites Nom. oder Akk.?
 4 Die Kundschafter meldeten, dass die Feinde über den Fluss das Lager aufgeschlagen haben.
 5 Nachdem die Stadt eingenommen worden war, gab Caesar das Getreide den Soldaten.

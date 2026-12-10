@@ -15,4 +15,4 @@
 15 Als die Unseren den Fluss überschritten hatten, flohen die Feinde in die Wälder.
 16 Nachdem die Geiseln übergeben worden waren, gab Caesar den Häduern den Frieden.
 17 Vercingetorix ermunterte die Seinen, tapfer zu kämpfen.
-18 Die Römer erstrebten von den Häduern die Hilfe, als sie das Getreide im Lager nicht hatten.
+18 Die Römer erstrebten von den Häduern die Hilfe, da sie das Getreide im Lager nicht hatten. | PRÜFEN: cum „da“, „als“ oder „obwohl“?

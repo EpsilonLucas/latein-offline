@@ -88,6 +88,14 @@ Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → n
    - Prüfer-Einwand (intransitiver Infinitiv): *Praesidium diutius resistere non potuit* bleibt „Der Schutz konnte länger nicht Widerstand leisten“.
    - 17 BG-7-Sätze geändert, alle gelesen; die 11 mit kleinerer Zahl sind richtiger (Passiv statt Aktiv: „verändert werden kann“ statt „verändern kann“).
 
+6. **Sinnrichtung von cum + Konjunktiv** (Welle-1-Patch `cum`, Prüfer-Einwände eingearbeitet), 46,90 → 46,94 %
+   - `cumSense()` in translate.js liest Signale: *tamen/nihilo minus* im Hauptsatz → „obwohl“; *praesertim cum* → „zumal“; Konj. Präsens/Perfekt → „da“; Verb des Meinens/Fürchtens → „da“; Verneinung → „da“ (unsicher); sonst „als“.
+   - *Galli, cum oppidum defendere non possent, noctu fugerunt.* → „Die Gallier flohen bei Nacht, da sie die Stadt nicht verteidigen konnten.“ mit „Bitte prüfen: cum „da“, „als“ oder „obwohl“?“
+   - *cum* vor einem Ablativ wird Subjunktion, wenn sonst ein Konjunktiv ohne Grund dastünde (10 BG-7-Sätze neu als Gliedsatz erkannt, z. B. 53,3).
+   - Prüfer-Einwand behoben: Nach Verben des Befehlens/Schreibens und nach Doppelpunkt bleibt *cum* Präposition (*Labieno scripsit, cum legione ad se veniret*).
+   - Konj. Präsens in indirekter Rede: „da“ wird als unsicher gemeldet; der Hinweis nennt das tatsächlich gefundene Signalwort.
+   - 16 BG-7-Sätze geändert, alle gelesen; die 5 kleineren sind „als“ → „da“ bei Meinen/Fürchten (richtiger) oder gleich unbrauchbar (48,3).
+
 ## Bekannte Schwächen (Arbeitsliste)
 
 Jeweils ein Beispielsatz mit der heutigen Ausgabe. Am wichtigsten für Louis sind Fehler, die in Caesar-Sätzen häufig vorkommen.
