@@ -120,7 +120,17 @@
   }
 
   // ---------- Verben ----------
+  // Deutsches Perfekt mit "sein" bei Verben, die als Bewegung intransitiv sind und nur mit Objekt "haben" nehmen:
+  // aufbrechen (qui Lutetiam profectus erat = der nach Lutetia aufgebrochen war; aber castra: hatte das Lager abgebrochen),
+  // eilen (sie waren zur Brücke geeilt), ziehen/abziehen/heranziehen (die Feinde waren abgezogen). Die Formentabelle kennt
+  // nur "haben". Der Satz setzt auxSein, wenn er kein Akkusativobjekt hat (Verbgruppe in translate); sich zurueckziehen bleibt "haben".
+  let auxSein = false;
+  const DUALAUX = /^((auf|aus|ein|hervor|los|herein|hinein|heraus|hinaus)?brechen|(ab|weg|heran|herbei|vorbei|fort|voraus|hinaus|heraus|hinüber|herüber|um|aus|ein|nach|entgegen|durch|davon|hin|her)?ziehen|(herbei|voraus|entgegen|zurück|hin|her|weiter)?eilen|fliegen|segeln|schwimmen|rudern)$/;
   function verbInfo(inf) {
+    const v = verbInfo0(inf);
+    return auxSein && v.aux === 'haben' && DUALAUX.test(inf) ? Object.assign({}, v, { aux: 'sein' }) : v;
+  }
+  function verbInfo0(inf) {
     let v = G.v[inf];
     if (v) return { p: v[0], t: v[1], pp: v[2], aux: v[3] === 's' ? 'sein' : 'haben', sep: v[4] || '', imp: v[5] || '', inf, known: true };
     // trennbare Vorsilbe abtrennen und Grundverb suchen, auch schrittweise bei doppelter Vorsilbe: hinzugehen = hin + zu + gehen
@@ -129,7 +139,7 @@
     // Nur bekannte Grundverben zaehlen (G.v), sonst schwache Beugung des ganzen Worts wie bisher.
     for (const s of SEP) {
       if (inf.startsWith(s) && inf.length > s.length + 3) {
-        const b = verbInfo(inf.slice(s.length));
+        const b = verbInfo0(inf.slice(s.length));
         if (!b.known) continue;
         const sp = s + b.sep;
         const cut = (x) => b.sep && x.endsWith(' ' + b.sep) ? x.slice(0, -(b.sep.length + 1)) : x;
@@ -982,6 +992,8 @@
         const place = (q2.kind === 'L' && isProper(q2, j) && !RIVER(q2)) || (lemOf(q2) === 'domus' && !(attrOf[j] || []).length);
         return place && motionCl();
       }
+      // Akkusativobjekt im Satz (kein Subjekt, keine Praeposition, keine Richtungsangabe wie Romam, domum)
+      function accObj() { return idx.some((j) => heads.includes(j) && !W[j].gov && j !== subjI && C(W[j]) && C(W[j]).f.cs === 'ACC' && ['N', 'PRON', 'ADJ'].includes(C(W[j]).f.p) && !dirAcc(j)); }
       // steht hinter h ein Relativsatz, der sich auf h bezieht? (wie relTail, aber ohne ihn zu platzieren)
       function relAt(h) { return clauses.some((c2) => c2.type === 'rel' && !c2.placed && typeof rendered[c2.id] === 'function' && (c2.ante !== undefined ? c2.ante === h : (c2.start > h && c2.start - h <= 3 && W[c2.start] && C(W[h])))); }
       function relTail(h) {
@@ -1135,6 +1147,7 @@
 
       // ----- Verbgruppe -----
       const vparts = { fin: '', end: [], refl: '' };
+      auxSein = !accObj();
       let subjPron = null;
       if (c.type === 'aa') {
         const pr = C(W[c.part]);
@@ -1229,7 +1242,9 @@
         const vl = lemOf(r);
         const seem = vl === 'uideo' && r.f.vo === 'PASSIVE';   // videri = scheinen
         if (seem) g2 = 'scheinen';
-        if (vl === 'uinco' && !idx.some((j) => j !== finI && heads.includes(j) && C(W[j]).f.cs === 'ACC' && !W[j].gov)) g2 = 'siegen';
+        // ohne Akkusativobjekt andere deutsche Bedeutung (INTRG): vincere = siegen, trans Rhenum incolere = jenseits des Rheins wohnen,
+        // exspectare (ohne Objekt) = warten; mit Objekt besiegen, bewohnen, erwarten
+        if (INTRG[vl] && !fromInf && !accObj()) g2 = INTRG[vl];
         const w = g2.split(' '); const inf = w.pop(); const pre = w.map(refl);
         if (pre.length === 1 && /^(sich|mich|dich|uns|euch)$/.test(pre[0])) vparts.refl = pre.shift();
         const vi = verbInfo(inf);
@@ -1533,6 +1548,7 @@
       const lead = [];
       while (mid.length && /^(und|aber|sondern|denn|oder|doch|jedoch|also|daher|deshalb|dann|darauf|nämlich)$/.test(mid[0])) lead.push(mid.shift());
 
+      auxSein = false;
       return (verbFirst) => {
         let f = vparts.fin;
         // trennbares Verb: im Hauptsatz Vorsilbe ans Ende, im Nebensatz zusammen (abbrechen)
@@ -1611,6 +1627,8 @@
   };
   // Stoff- und Abstraktnomen (deutsch), die als Objekt ohne Artikel stehen: Getreide liefern, Hilfe erbitten, Frieden geben
   const MASS = new Set(['Getreide', 'Nahrung', 'Hilfe', 'Unterstützung', 'Frieden', 'Friede', 'Hoffnung', 'Furcht', 'Angst', 'Geld', 'Futter', 'Holz', 'Wasser', 'Ruhm', 'Beute', 'Gelegenheit', 'Tapferkeit', 'Mut', 'Proviant', 'Nachschub']);
+  // Verben, deren deutsche Bedeutung ohne Akkusativobjekt wechselt (siehe verbal)
+  const INTRG = { uinco: 'siegen', incolo: 'wohnen', exspecto: 'warten', habito: 'wohnen' };
   // Flussname (Woerterbuch: "river" bzw. "Fluss")
   const RIVER = (r) => r && r.f && r.f.p === 'N' && /\briver\b|\bFluss\b/i.test((r.en || '') + ' ' + (r.de || ''));
   const QUANT = { multus: 'viel', paucus: 'wenig', nonnullus: 'einig', ceterus: 'übrig', reliquus: 'übrig', plerusque: 'meist', aliquot: 'einig' };

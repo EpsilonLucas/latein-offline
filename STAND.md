@@ -148,6 +148,11 @@ Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → n
    - 1 Testsatz und 51 BG-7-Sätze geändert, alle gelesen. Die 22 kleineren sind Rundung oder besser („zu den Rutenern“, „gegen die Unseren“).
    - Offen: Apposition (*flumen Ligerim* → „den Fluss den Liger“), *propius Avaricum* → „näher nach Avaricum“.
 
+14. **Deutsches Hilfsverb „sein“ bei Bewegung, Bedeutung ohne Objekt** (Welle 2, Teil von Schwäche Nr. 9), 49,00 → 49,01 %
+   - *aufbrechen, eilen, abziehen, heranziehen …* bilden ohne Akkusativobjekt das Perfekt mit „sein“ (Liste `DUALAUX`): *qui Lutetiam profectus erat* → „der nach Lutetia aufgebrochen **war**“ (vorher „hatte“), *cum ad pontem contendisset* → „als er zur Brücke geeilt war“. Mit Objekt bleibt „haben“: *castra moverunt* → „hatten das Lager abgebrochen“.
+   - Tabelle `INTRG` statt Einzelfall *vinco*: ohne Objekt *vincere* → „siegen“, *incolere* → „wohnen“ (*Germani trans Rhenum incolunt* → „Die Germanen wohnen jenseits des Rheins“, vorher „bewohnen jenseits“), *exspectare* → „warten“.
+   - 1 Testsatz (blind3 2) und 2 BG-7-Sätze geändert, alle besser.
+
 ## Bekannte Schwächen (Arbeitsliste)
 
 Jeweils ein Beispielsatz mit der heutigen Ausgabe. Am wichtigsten für Louis sind Fehler, die in Caesar-Sätzen häufig vorkommen.
