@@ -131,6 +131,8 @@ Die App ist ein öffentliches Claude-Artifact auf Louis' Konto:
 
 Zweites Artifact „Latein offline“ auf Lucas' Konto (seit 11.12.2026, anfangs privat): slug `641ff9ad-331a-49b4-93c8-56927ab62b4b`, Link https://claude.ai/artifact/DN6zVQLSWep7z8VguBLrM8. Läufst du auf Lucas' Konto, gilt der Ablauf unten für dieses Artifact (ohne `shared_live`/`artifact_title`, solange es nicht geteilt ist).
 
+Offline-Fassung für das iPhone: GitHub Pages, https://epsilonlucas.github.io/latein-offline/ (Workflow `.github/workflows/pages.yml`, veröffentlicht nur `app/`). Nach jeder Veröffentlichung von `app/` auch dort neu ausrollen: `gh api -X POST repos/EpsilonLucas/latein-offline/actions/workflows/pages.yml/dispatches -f ref=main` (Pushes starten ihn nicht von selbst). Das Repo ist seit 11.12.2026 öffentlich.
+
 Veröffentlichen kannst du nur, wenn du auf Louis' Konto läufst und die `claude-artifacts`-Werkzeuge hast (`get_artifact`, `list_files`, `publish_files`). Fehlen sie, veröffentliche nicht. Nenne Louis dann die geänderten Dateien aus `app/` oder gib sie ihm zurück.
 
 1. In `app/sw.js` den Wert `CACHE` um eins erhöhen, zum Beispiel `latein-offline-v10` → `latein-offline-v11`. Ohne neue Cache-Version behalten installierte Handys die alten Dateien.

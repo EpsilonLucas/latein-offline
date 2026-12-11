@@ -265,6 +265,12 @@ Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → n
    - Im Artifact-Viewer geprüft: Wörterbuch lädt, Beispielsätze werden analysiert, Reiter Caesar Buch 7 geht. Status „Nur online (Vorschau)“: Artifacts erlauben keinen Service Worker, offline geht im Artifact nicht (dafür `einzeldatei/`).
    - Das Artifact auf Louis' Konto zeigt weiter den Stand von Sitzung 1 (Cache v10).
 
+28. **Offline auf dem iPhone über GitHub Pages** (11.12.2026, auf Lucas' Wunsch)
+   - Weder die Dateien-Vorschau (kein JavaScript) noch das Claude-Artifact (kein Service Worker) können offline übersetzen. Deshalb liegt `app/` jetzt unter https://epsilonlucas.github.io/latein-offline/ (Workflow `.github/workflows/pages.yml`, veröffentlicht nur `app/`). Dort läuft der Service Worker: einmal mit Internet öffnen, warten auf „Offline bereit ✓“, Teilen → „Zum Home-Bildschirm“, danach geht die App im Flugmodus.
+   - Dafür hat Lucas das Repo öffentlich gemacht und Pages auf „GitHub Actions“ gestellt.
+   - Geprüft in Chromium gegen die echte Adresse: lädt, „Offline bereit ✓“, nach Netz-aus und Neuladen übersetzt sie weiter. Nicht auf einem iPhone geprüft.
+   - Aktualisieren: Pushes aus Claude-Sitzungen starten den Workflow nicht von selbst. Nach Änderungen an `app/` den Workflow per „Run workflow“ starten (oder `gh api -X POST repos/EpsilonLucas/latein-offline/actions/workflows/pages.yml/dispatches -f ref=main`), dabei wie beim Artifact die Cache-Version in `sw.js` erhöhen.
+
 ## Bekannte Schwächen (Arbeitsliste)
 
 Jeweils ein Beispielsatz mit der heutigen Ausgabe (Stand 11.12.2026, nach Sitzung 2). Am wichtigsten für Louis sind Fehler, die in Caesar-Sätzen häufig vorkommen.
