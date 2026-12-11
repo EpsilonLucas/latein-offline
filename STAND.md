@@ -247,6 +247,18 @@ Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → n
    - 11 BG-7-Sätze geändert, alle besser oder gleich.
    - Offen: Im Relativsatz fehlt oft das Subjekt („das, was bereitet hatten“), weil *quae* als Nominativ gewählt wird; *haec omnia* → „diese alles“ statt „dies alles“.
 
+26. **Einzeldatei für die Apple-Dateien-App** (Wunsch von Louis, kein Übersetzungsfehler)
+   - Problem: Die Vorschau der iOS-Dateien-App (Quick Look) zeigt HTML an, führt aber kein JavaScript aus (Quellen: Apple Developer Forums, Thread 659292; hostsmith.net, „Open HTML file on iPhone“). Eine Datei, die erst mit JavaScript etwas anzeigt, bleibt dort leer bzw. bei „Lädt …“.
+   - Lösung: `node test/einzeldatei.js --pdf` baut in `einzeldatei/`:
+     - `Latein-offline.html` (8,7 MB): oben eine statische **Lesefassung** von Buch 7 (jeder Satz mit Wortanalyse der App, Hinweisen, Übersetzung; Kapitelliste; Wortschatz A–Z), darunter die ganze App in einem `<template>` mit Wörterbuch im `<script id="lat-data">`. Läuft JavaScript, ersetzt ein Startskript die Lesefassung durch die App. Ohne JavaScript bleibt das `<template>` unsichtbar.
+     - `Caesar-Buch7-Lesefassung.html` (2,6 MB): nur die Lesefassung, ohne Skript.
+     - `Caesar-Buch7-Lesefassung.pdf` (8 MB, 2087 Seiten im Handyformat 100 × 178 mm, mit Kapitel-Links): dieselbe Lesefassung als Absicherung, PDF zeigt die Dateien-App immer an.
+   - Die Lesefassung ist ohne CSS als Tabelle je Satz lesbar (Wort | Bedeutung | Bestimmung | Grundform); mit CSS sieht sie aus wie die App. Ersatzfarben für Safari vor iOS 17.5 (kein `light-dark()`).
+   - `app.js`: nur `LatDebug.tiles()` neu (Wortzeile wie in der Oberfläche, für das Build-Skript). Keine Ausgabe der App geändert (`pruefen.js`: 0 Testsätze, 0 BG-7-Sätze geändert).
+   - Geprüft mit `node test/einzeldatei-test.js` in Chromium über `file://`: ohne JavaScript, ohne JavaScript und CSS, mit JavaScript und ohne Netz. Alle Prüfpunkte ok. **Nicht geprüft:** echtes iPhone, WebKit.
+   - Grenze: Eigene Sätze analysieren geht in der Dateien-Vorschau mit keiner Datei, nur wo JavaScript läuft (Web-App vom Home-Bildschirm, Browser am Computer).
+   - Nach jeder Änderung an `app/` die Dateien neu bauen und testen, sonst zeigen sie den alten Stand.
+
 ## Bekannte Schwächen (Arbeitsliste)
 
 Jeweils ein Beispielsatz mit der heutigen Ausgabe (Stand 11.12.2026, nach Sitzung 2). Am wichtigsten für Louis sind Fehler, die in Caesar-Sätzen häufig vorkommen.

@@ -29,6 +29,7 @@ Antworten an Louis: auf Deutsch, knapp und ehrlich. Kennzeichne, was unsicher is
 Ordner:
 - `app/` enthält genau die Dateien des veröffentlichten Artifacts. Nur dieser Ordner wird veröffentlicht.
 - `test/` enthält die Prüfwerkzeuge für Node.
+- `einzeldatei/` enthält die Einzeldatei-Version für die iOS-Dateien-App (App + Lesefassung von Buch 7, die ohne JavaScript läuft). Sie wird mit `node test/einzeldatei.js --pdf` aus `app/` gebaut und mit `node test/einzeldatei-test.js` geprüft. Nach Änderungen an `app/` neu bauen.
 
 ## Feste Regeln
 

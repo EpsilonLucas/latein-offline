@@ -1493,7 +1493,14 @@
   window.LatDebug = {
     analyzeText: (t) => analyzeText(t), draft: (t) => analyzeText(t).map(draftOf),
     full: (t) => { const ss = analyzeText(t); markB7(ss); return ss.map((s) => ({ draft: draftOf(s), unsure: unsure(s), notes: s.notes,
-      b7: s.b7 ? `${B7[s.b7.i][0]},${B7[s.b7.i][1]} ${s.b7.whole ? 'ganz' : s.b7.inWhole ? 'Fortsetzung' : 'nur ähnlich'}` : '' })); }
+      b7: s.b7 ? `${B7[s.b7.i][0]},${B7[s.b7.i][1]} ${s.b7.whole ? 'ganz' : s.b7.inWhole ? 'Fortsetzung' : 'nur ähnlich'}` : '' })); },
+    // Wortzeile wie in der Oberflaeche (fuer die statische Lesefassung in test/einzeldatei.js)
+    tiles: (t) => analyzeText(t).map((s) => ({ notes: s.notes, toks: s.toks.map((x) => {
+      if (!x.w) return { p: x.p };
+      const r = x.ch === null ? null : x.R[x.ch], de = r ? shortDe(r) : { t: 'unbekannt', en: true };
+      return { w: x.w, de: de.t, en: de.en, gr: r ? shortGr(r) + (r.tack ? ' + -' + r.tack : '') : '–', lemma: r ? r.lemma : '', pos: r ? r.pos : '',
+        full: r ? (r.de || '') : '', pred: !!(r && isFinite(r)), more: moreCount(x) };
+    }) }))
   };
   load();
 }

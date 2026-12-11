@@ -189,6 +189,7 @@ Tabellen am Ende:
 - **Satzteilung:** `analyzeText` teilt auch an `;` und nach Abkürzungen wie „Cn.“. `markB7` setzt die Teile für den Buchsatz-Abgleich wieder zusammen. `decide` und `translate` sehen sie aber getrennt.
 - **Nur Logik im Test:** Der Harness ist eine Node-VM mit einer DOM-Attrappe und prüft nur die Logik ohne Oberfläche. Änderungen an `index.html`, am CSS oder an `renderSentence()` musst du im Browser prüfen.
 - **Cache:** Der Service Worker liefert aus dem Cache. Geräte behalten alte Dateien, bis sich `CACHE` in `sw.js` ändert.
+- **Einzeldatei:** `einzeldatei/` wird aus `app/` gebaut und nicht automatisch nachgezogen. Nach Änderungen an `app/` neu bauen (`node test/einzeldatei.js --pdf`) und testen. Die Vorschau der iOS-Dateien-App führt kein JavaScript aus; dort ist nur die vorberechnete Lesefassung sichtbar. `test/einzeldatei.js` ersetzt einen Satz im Hilfe-Text von `index.html` und bricht ab, wenn er sich geändert hat.
 
 ## Testwerkzeuge (test/)
 
@@ -201,6 +202,8 @@ Tabellen am Ende:
 | `node test/b7check.js` | Buchsatz-Erkennung mit Beispielen für richtige Treffer und für abgewandelte Sätze |
 | `node test/fehlwoerter.js` | Wörter der Rohübersetzung, die in der Buchübersetzung kaum vorkommen: Kandidaten für `GLOSS` |
 | `node test/unsicher.js` | Statistik der „Bitte prüfen“-Hinweise über BG 7 |
+| `node test/einzeldatei.js [--pdf]` | baut `einzeldatei/Latein-offline.html` (App + Lesefassung), `Caesar-Buch7-Lesefassung.html` und mit `--pdf` die PDF |
+| `node test/einzeldatei-test.js [ordner]` | prüft die Einzeldatei in Chromium über `file://`: ohne JavaScript (wie die iOS-Dateien-App), ohne CSS, mit JavaScript; optional Screenshots in den Ordner |
 
 Testsätze stehen in `saetze.js`, `kontrolle.js`, `blind2.js`, `blind3.js` und `blind4.js`, je Eintrag `[Latein, Musterübersetzung]`. Alle außer `blind4.js` wurden schon zum Verbessern benutzt. `pruefen.js` prüft alle fünf gegen `test/referenz/`.
 
