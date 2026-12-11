@@ -5,6 +5,8 @@
 //   B) ohne JavaScript und ohne CSS: Lesefassung bleibt lesbar (Tabelle je Satz)
 //   C) mit JavaScript: volle App startet ohne Netz, analysiert einen Satz, Buch-7-Reiter geht, keine Fehler, keine Netzaufrufe
 //   D) die kleine Lesefassung ohne JavaScript
+//   E) ohne JavaScript im Dunkelmodus
+// Dieselben Pruefungen in WebKit (Safari-Engine): test/einzeldatei-webkit.py
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const DIR = path.join(__dirname, '..', 'einzeldatei');
@@ -116,6 +118,17 @@ const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isM
     ok(await p.isVisible('#lese') && (await p.$$('.lese .s')).length === 503, 'Lesefassung mit 503 Sätzen sichtbar');
     ok((await p.$$('script')).length === 0, 'enthält kein Skript');
     await shot(p, 'D1-lesefassung');
+    await c.close();
+  }
+  console.log('E) ohne JavaScript im Dunkelmodus (die Vorschau folgt der iPhone-Einstellung)');
+  {
+    const c = await b.newContext({ ...PHONE, javaScriptEnabled: false, colorScheme: 'dark' });
+    const p = await c.newPage();
+    await p.goto(FULL, { waitUntil: 'load' });
+    const [bg, fg] = await p.evaluate(() => [getComputedStyle(document.body).backgroundColor, getComputedStyle(document.body).color]);
+    const lum = (c) => { const [r, g, b2] = c.match(/\d+/g).map(Number); return (r + g + b2) / 3; };
+    ok(lum(bg) < 60 && lum(fg) > 200, 'dunkler Grund, helle Schrift (' + bg + ' / ' + fg + ')');
+    await shot(p, 'E1-dunkel');
     await c.close();
   }
   await b.close();

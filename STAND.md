@@ -255,7 +255,7 @@ Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → n
      - `Caesar-Buch7-Lesefassung.pdf` (8 MB, 2087 Seiten im Handyformat 100 × 178 mm, mit Kapitel-Links): dieselbe Lesefassung als Absicherung, PDF zeigt die Dateien-App immer an.
    - Die Lesefassung ist ohne CSS als Tabelle je Satz lesbar (Wort | Bedeutung | Bestimmung | Grundform); mit CSS sieht sie aus wie die App. Ersatzfarben für Safari vor iOS 17.5 (kein `light-dark()`).
    - `app.js`: nur `LatDebug.tiles()` neu (Wortzeile wie in der Oberfläche, für das Build-Skript). Keine Ausgabe der App geändert (`pruefen.js`: 0 Testsätze, 0 BG-7-Sätze geändert).
-   - Geprüft mit `node test/einzeldatei-test.js` in Chromium über `file://`: ohne JavaScript, ohne JavaScript und CSS, mit JavaScript und ohne Netz. Alle Prüfpunkte ok. **Nicht geprüft:** echtes iPhone, WebKit.
+   - Geprüft über `file://` in Chromium (`node test/einzeldatei-test.js`: ohne JavaScript, ohne CSS, Dunkelmodus, mit JavaScript ohne Netz) und in WebKit, der Safari-Engine (`test/einzeldatei-webkit.py` mit WebKitGTK 2.52: ohne Skripte der Seite wie Quick Look, und mit JavaScript). Alle Prüfpunkte ok. **Nicht geprüft:** echtes iPhone; die Vorschau selbst (Ladezeit bei 8,7 MB) bleibt ein Restrisiko, deshalb gibt es die kleine HTML-Datei und die PDF.
    - Grenze: Eigene Sätze analysieren geht in der Dateien-Vorschau mit keiner Datei, nur wo JavaScript läuft (Web-App vom Home-Bildschirm, Browser am Computer).
    - Nach jeder Änderung an `app/` die Dateien neu bauen und testen, sonst zeigen sie den alten Stand.
 

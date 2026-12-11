@@ -204,6 +204,7 @@ Tabellen am Ende:
 | `node test/unsicher.js` | Statistik der „Bitte prüfen“-Hinweise über BG 7 |
 | `node test/einzeldatei.js [--pdf]` | baut `einzeldatei/Latein-offline.html` (App + Lesefassung), `Caesar-Buch7-Lesefassung.html` und mit `--pdf` die PDF |
 | `node test/einzeldatei-test.js [ordner]` | prüft die Einzeldatei in Chromium über `file://`: ohne JavaScript (wie die iOS-Dateien-App), ohne CSS, mit JavaScript; optional Screenshots in den Ordner |
+| `xvfb-run -a /usr/bin/python3.12 test/einzeldatei-webkit.py [ordner]` | dieselben Prüfungen in WebKit (Safari-Engine); braucht `apt-get install gir1.2-webkit2-4.1 python3-gi python3-gi-cairo python3-cairo xvfb xauth` |
 
 Testsätze stehen in `saetze.js`, `kontrolle.js`, `blind2.js`, `blind3.js` und `blind4.js`, je Eintrag `[Latein, Musterübersetzung]`. Alle außer `blind4.js` wurden schon zum Verbessern benutzt. `pruefen.js` prüft alle fünf gegen `test/referenz/`.
 

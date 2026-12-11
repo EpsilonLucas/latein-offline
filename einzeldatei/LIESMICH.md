@@ -25,9 +25,9 @@ Diese Wege wurden nicht auf einem echten iPhone ausprobiert.
 
 ## Geprüft (11.12.2026)
 
-`node test/einzeldatei-test.js` testet in Chromium über `file://`:
-- ohne JavaScript (wie die Vorschau der Dateien-App): Lesefassung sichtbar, App-Teil unsichtbar, Kapitel-Links springen, Verdecken per Antippen geht, kein seitliches Scrollen bei 390 px Breite, keine Netzaufrufe
-- ohne JavaScript und ohne CSS: lesbar, als Tabelle je Satz
-- mit JavaScript und ohne Netz: App startet in unter 1 s, analysiert eigene Sätze, keine Konsolenfehler
+In **Chromium** (`node test/einzeldatei-test.js`) und in **WebKit**, der Engine von Safari (`xvfb-run -a /usr/bin/python3.12 test/einzeldatei-webkit.py`, WebKitGTK 2.52), jeweils über `file://` bei 390 px Breite:
+- ohne JavaScript (wie die Vorschau der Dateien-App): Lesefassung sichtbar, App-Teil unsichtbar, alle 503 Sätze und 90 Kapitel da, Kapitel- und Wortschatz-Links springen, Verdecken per Antippen geht, kein seitliches Scrollen
+- Chromium zusätzlich: keine Netzaufrufe, keine Konsolenfehler, ohne CSS (lesbar als Tabelle je Satz), Dunkelmodus (helle Schrift auf dunklem Grund), Ersatzfarben für Safari vor iOS 17.5
+- mit JavaScript und ohne Netz: App startet in 1–2 s, analysiert eigene Sätze, Buch-7-Reiter geht
 
-Nicht geprüft: echtes iPhone und WebKit (Safari-Engine). In der Cloud-Umgebung gibt es dafür keinen Browser.
+Nicht geprüft: ein echtes iPhone. Die Vorschau der Dateien-App benutzt WebKit ohne JavaScript; genau das stellt der WebKit-Test nach. Restrisiko: Eigenheiten der Vorschau selbst, etwa wie schnell sie eine 8,7-MB-Datei öffnet. Dafür gibt es die kleine HTML-Datei und die PDF.
