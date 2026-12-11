@@ -164,6 +164,11 @@ Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → n
    - Ein erster Versuch („jedes Nomen mit Attribut davor ist geschlossen“) brachte 6 Rückschritte, weil Mengenwörter den folgenden Genitiv nehmen (*magno numero militum*); deshalb nur Zeitangaben.
    - 1 Testsatz und 1 BG-7-Satz (40,4 „mit der Anstrengung des Wegs“) geändert, beide besser.
 
+17. **Abl. abs. bei Verben des Erfahrens und Wahrnehmens aktiv** (Welle 2), 49,01 → 49,10 %
+   - Bei *cognosco, comperio, intellego, animadverto, video, conspicio, audio …* (Liste `AAACT`) ist der Erfahrende fast immer das Subjekt des Hauptsatzes. Ist das Hauptsatz-Verb aktiv und in der 3. Person, wird der Abl. abs. aktiv mit Pronomen übersetzt: *His rebus cognitis Caesar ad pontem contendit* → „Nachdem er dies erfahren hatte, eilte Caesar zur Brücke“ (vorher „Nachdem dies erfahren worden war“); *Hostibus conspectis milites arma ceperunt* → „Nachdem sie die Feinde erblickt hatten, nahmen die Soldaten die Waffen“.
+   - Passiver Hauptsatz (*His rebus cognitis legati missi sunt*) und Verben des Meldens (*re nuntiata*) bleiben passiv, weil dort jemand anderes handelt.
+   - 5 Testsätze und 23 BG-7-Sätze geändert, alle besser, keiner mit kleinerer Überschneidung.
+
 ## Bekannte Schwächen (Arbeitsliste)
 
 Jeweils ein Beispielsatz mit der heutigen Ausgabe. Am wichtigsten für Louis sind Fehler, die in Caesar-Sätzen häufig vorkommen.

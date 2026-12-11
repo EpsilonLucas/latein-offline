@@ -1157,7 +1157,14 @@
         const pr = C(W[c.part]);
         const num = C(W[c.noun]).f.n === 'P' && !resDem ? 5 : 2;
         const v = vg(pr).split(' '), vi = verbInfo(v.pop());
-        if (pr.f.t === 'PERF') {
+        // Abl. abs. bei Verben des Erfahrens und Wahrnehmens (re cognita, his rebus cognitis, hostibus conspectis): wer erfaehrt,
+        // ist fast immer das Subjekt des Hauptsatzes. Deutsch deshalb aktiv: His rebus cognitis Caesar ... contendit = Nachdem er
+        // dies erfahren hatte, eilte Caesar ... (statt "Nachdem dies erfahren worden war"). Nur bei aktivem Hauptsatz-Verb in der
+        // 3. Person; das Nomen wird Akkusativ-Objekt, Subjekt ein Pronomen nach der Zahl des Hauptsatz-Verbs.
+        if (pr.f.t === 'PERF' && !pr.f.dep && AAACT.test(lemOf(pr)) && mf && mf !== pr && mf.f.p === 'V' && mf.f.vo !== 'PASSIVE' && !mf.isSum && (mf.f.pe || '3') === '3' && mf.f.m !== 'INF') {
+          vparts.fin = AUX[vi.aux].t[mf.f.n === 'P' ? 5 : 2]; vparts.end = [...v, vi.pp]; c.conj2 = 'nachdem';
+          c.aaAct = mf.f.n === 'P' ? 'sie' : 'er';
+        } else if (pr.f.t === 'PERF') {
           if (pr.f.dep) { vparts.fin = AUX[vi.aux].t[num]; vparts.end = [...v, vi.pp]; }
           else { vparts.fin = AUX.sein.t[num]; vparts.end = [...v, vi.pp, 'worden']; }
           c.conj2 = 'nachdem';
@@ -1328,6 +1335,7 @@
       const neSubj = subjI !== null && subjI !== undefined && [subjI - 1, subjI - 2].some((j) => neQ(j) && W.slice(j + 1, j + 4).some((u) => norm(u.w) === 'quidem') && W.slice(j + 1, subjI + 1).every((u) => norm(u.w) !== 'quidem'));
       const subjText = (() => {
         if (possDat !== null) return np(possDat, 0);
+        if (c.aaAct) return c.aaAct;
         if (resDem) return 'dies';
         if (c.nci !== undefined) return 'man';
         if (subjI !== null && subjI !== undefined) return (neSubj ? 'nicht einmal ' : '') + np(subjI, 0) + (subj2 !== null ? ' und ' + np(subj2, 0) : '');
@@ -1344,6 +1352,7 @@
       // Satzglieder des Satzes (mid0) und der zu-Gruppen (zg); mid zeigt im Durchlauf auf die passende Liste
       const mid0 = []; let mid = mid0;
       let bareHit = false; const massObj = [];   // Objekte ohne Artikel (np opt.bare), fuer "kein" nach Verneinung
+      if (c.aaAct) mid0.push(resDem ? 'dies' : np(c.noun, 3));   // Abl. abs. aktiv (siehe Verbgruppe): das Nomen ist Objekt
       const zg = zuInfs.map(() => []);
       const zuTxt = zuInfs.map((z, k) => zuForm(z, k));   // vor dem Durchlauf: eine Redewendung verbraucht ihr Objekt (iter facere = marschieren)
       let relPP = null;   // Praepositionalgruppe mit dem Relativpronomen (quo in loco)
@@ -1631,6 +1640,8 @@
   };
   // Stoff- und Abstraktnomen (deutsch), die als Objekt ohne Artikel stehen: Getreide liefern, Hilfe erbitten, Frieden geben
   const MASS = new Set(['Getreide', 'Nahrung', 'Hilfe', 'Unterstützung', 'Frieden', 'Friede', 'Hoffnung', 'Furcht', 'Angst', 'Geld', 'Futter', 'Holz', 'Wasser', 'Ruhm', 'Beute', 'Gelegenheit', 'Tapferkeit', 'Mut', 'Proviant', 'Nachschub']);
+  // Verben des Erfahrens und Wahrnehmens: Abl. abs. wird aktiv mit dem Hauptsatz-Subjekt (re cognita = nachdem er dies erfahren hatte)
+  const AAACT = /^(cognosco|comperio|intellego|animaduerto|uideo|conspicio|perspicio|audio|reperio|conspicor)$/;
   // Verben, deren deutsche Bedeutung ohne Akkusativobjekt wechselt (siehe verbal)
   const INTRG = { uinco: 'siegen', incolo: 'wohnen', exspecto: 'warten', habito: 'wohnen' };
   // Flussname (Woerterbuch: "river" bzw. "Fluss")
