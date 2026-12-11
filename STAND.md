@@ -153,6 +153,12 @@ Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → n
    - Tabelle `INTRG` statt Einzelfall *vinco*: ohne Objekt *vincere* → „siegen“, *incolere* → „wohnen“ (*Germani trans Rhenum incolunt* → „Die Germanen wohnen jenseits des Rheins“, vorher „bewohnen jenseits“), *exspectare* → „warten“.
    - 1 Testsatz (blind3 2) und 2 BG-7-Sätze geändert, alle besser.
 
+15. **Subjektwahl (Regel 2c): Genitiv ist kein Subjekt-Kandidat, Adjektiv kein zweites Objekt** , 49,01 → 49,01 %
+   - Ein Wort, dessen beste Lesart Genitiv ist und dessen Nominativ deutlich schlechter, wird nur Notkandidat: *Iussu Caesaris milites castra muniverunt* → „Die Soldaten befestigten auf Befehl Caesars das Lager“ (vorher „Sie befestigten … die Soldaten das Lager“, weil *Caesaris* als Nom. Pl. Subjekt wurde).
+   - Ein Nomen aus einem anderen Abschnitt mit eigenem Infinitiv (AcI) ist kein Subjekt des finiten Verbs, außer das Verb nimmt selbst einen Infinitiv (Liste `INFGOV`).
+   - Bei ausdrücklich transitivem Verb zählt ein Adjektiv nicht als zweites Akkusativobjekt (ein Neutrum davor wird dann Objekt, nicht Subjekt): 41,2 „Sie zeigten … das angegriffene Lager“, 61,4 „verteilten sie … alle Legionen“, 56,2 „Denn er meinte dies nicht einmal“.
+   - 12 BG-7-Sätze geändert, gelesen: 8 besser, 4 gleich. Erste Fassungen hatten 5 Rückschritte (14,2 AcI, 43,1, 52,2, 58,1, 70,1); die Regel wurde eingeschränkt, bis keiner mehr übrig war.
+
 ## Bekannte Schwächen (Arbeitsliste)
 
 Jeweils ein Beispielsatz mit der heutigen Ausgabe. Am wichtigsten für Louis sind Fehler, die in Caesar-Sätzen häufig vorkommen.

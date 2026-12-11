@@ -164,6 +164,8 @@
   // Verben der Bewegung: danach nennt das Supinum I auf -tum/-sum den Zweck (venerunt auxilium rogatum, pabulatum mittere)
   const MOTION = /^(uenio|aduenio|conuenio|peruenio|deuenio|eo|abeo|adeo|exeo|redeo|prodeo|transeo|proficiscor|contendo|curro|accurro|concurro|discedo|egredior|progredior|procedo|propero|festino|reuertor|mitto|dimitto|praemitto|remitto|submitto|summitto|emitto)$/;
   // davon transitiv: Sie haben selbst ein Akkusativ-Objekt (legatos mittunt), die uebrigen nicht (venire, ire, proficisci)
+  // Verben mit Infinitiv-Ergaenzung (ausser den Modalverben): conor, coepi, constituo, iubeo ... (fuer Regel 2c)
+  const INFGOV = /^(conor|coepio|incipio|instituo|constituo|statuo|cupio|studeo|audeo|soleo|consuesco|desino|cogo|prohibeo|iubeo|ueto|patior|sino|paro|uereor|nolo|malo)$/;
   const MOTION_TR = /^(mitto|dimitto|praemitto|remitto|submitto|summitto|emitto)$/;
   // Demonstrativpronomen (Lemma-Anfang), deren Genitiv als Attribut vor einem Nomen stehen kann: eius adventu, horum finibus
   const GENPRON = /^(is|hic|ille|iste|idem)\b/;
@@ -572,7 +574,16 @@
       }
       let subj = null;
       if (!r.f.pe || r.f.pe === '3' || r.f.pe === '0') {
-        const cands = inSeg.filter((t) => nomK(t).some((k) => t.R[k].f.p !== 'ADJ' && t.R[k].f.p !== 'VPAR'));
+        // Ein Nomen aus einem anderen Abschnitt, der einen eigenen Infinitiv hat, gehoert zu diesem (AcI): nuntio allato omnes eorum
+        // milites in potestate Caesaris teneri, concurrunt = als die Nachricht kam, dass alle ihre Soldaten ... festgehalten wuerden, liefen sie zusammen
+        // (nicht bei Verben mit eigenem Infinitiv: Labienus primo vineas agere, ... iter munire conabatur - Labienus bleibt Subjekt)
+        const infSeg = (t) => t.seg !== v.seg && !MODALV.test(lem0(r)) && !INFGOV.test(lem0(r)) && W.some((u) => u.seg === t.seg && u.cl === t.cl && near(u, (q) => q.f.m === 'INF', 1.5).length);
+        const cands0 = inSeg.filter((t) => !infSeg(t) && nomK(t).some((k) => t.R[k].f.p !== 'ADJ' && t.R[k].f.p !== 'VPAR'));
+        // Ein Wort, dessen Nominativ deutlich schlechter ist als seine beste Lesart, ist nur Notkandidat: Iussu Caesaris milites
+        // castra muniverunt - Caesaris ist Genitiv (Nom. Pl. "Caesares/Caesaris" nur theoretisch), Subjekt ist milites.
+        const weakGen = (t) => { const mn = Math.min(...t.adj); const b = t.R[t.adj.indexOf(mn)]; return b && b.f.cs === 'GEN' && nomK(t).every((k) => t.adj[k] - mn >= 1.0); };
+        const strong = cands0.filter((t) => !weakGen(t));
+        const cands = strong.length ? strong : cands0;
         subj = cands.find((t) => !accK(t).length) || cands[0] || null;   // eindeutiger Nominativ zuerst, sonst das erste Wort
         // Modalverb + Infinitiv Aktiv: ob ein Objekt moeglich ist, entscheidet der Infinitiv, nicht das Modalverb
         // (oppidum capere non potest = er kann die Stadt nicht einnehmen; id facere non potuit = er konnte dies nicht tun).
@@ -582,7 +593,12 @@
         // leisten, auxilium uenire non potest = die Hilfe kann nicht kommen. Preis: transitive Verben mit X (mitto, teneo)
         // gewinnen nichts (frumentum mittere non potuit bleibt "das Getreide konnte nicht schicken").
         const trans = MODALV.test(lem0(r)) ? inSeg.some((t) => near(t, (q) => q.f.p === 'V' && q.f.m === 'INF' && transV(q) && q.kind === 'TRANS', 1).length) : transV(r);
-        if (subj && trans && accK(subj).length && nomK(subj).every((k) => subj.R[k].f.g === 'N') && !inSeg.some((t) => t !== subj && accK(t).length)) subj = null;
+        // Bei ausdruecklich transitivem Verb (kind TRANS) zaehlt als weiteres Objekt nur ein Nomen/Pronomen, kein Adjektiv:
+        // ut communis libertatis causa arma capiant = dass sie um der gemeinsamen Freiheit willen die Waffen ergreifen (communis
+        // koennte Akk. Pl. sein, ist aber Attribut). Nicht, wenn ein Infinitiv daneben steht (AcI: docet bellum esse gerendum).
+        const noOtherAcc = !inSeg.some((t) => t !== subj && accK(t).length) ||
+          (r.kind === 'TRANS' && !MODALV.test(lem0(r)) && !inSeg.some((t) => near(t, (q) => q.f.m === 'INF', 1).length) && !inSeg.some((t) => t !== subj && accK(t).some((k) => t.R[k].f.p === 'N' || t.R[k].f.p === 'PRON')));
+        if (subj && trans && accK(subj).length && nomK(subj).every((k) => subj.R[k].f.g === 'N') && noOtherAcc) subj = null;
         if (subj) { nomK(subj).forEach((k) => { subj.adj[k] -= 0.3; }); subj.isSubj = v.i; }
       }
       const sr = subj && prov(subj);
