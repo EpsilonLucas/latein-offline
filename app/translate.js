@@ -837,6 +837,59 @@
         gs.forEach((g2) => { causaGen.add(g2); used.delete(g2); Object.keys(genOf).forEach((x) => { genOf[x] = genOf[x].filter((y) => y !== g2); }); });
         used.add(k);
       });
+      // Apposition: zwei Nomen im selben Fall bezeichnen dasselbe (Schwaeche Nr. 7). Der Name ist das Hauptwort, das andere
+      // wird angehaengt und faellt als eigenes Satzglied weg:
+      //  - direkt nebeneinander, Name + Titel/Gattung (APPN): flumen Ligerim = den Fluss Liger, Labienum legatum = den Legaten
+      //    Labienus; zwei Namen: Titus Labienus
+      //  - zwischen Kommas hinter dem Namen: Gergoviam, Arvernorum oppidum, = Gergovia, die Stadt der Arverner,
+      //    Vercingetorix, Celtilli filius, = Vercingetorix, der Sohn des Celtillus,
+      const appOf = {}, appOther = new Set();
+      const sameGov = (a, b) => (!W[a].gov && !W[b].gov) || (W[a].gov && W[b].gov && W[a].gov.i === W[b].gov.i);
+      const persName = (j) => { const q2 = j >= 0 && W[j] && C(W[j]); return q2 && q2.f.p === 'N' && isProper(q2, j) && /^[NP]$/.test(q2.kind || '') && q2.f.n !== 'P'; };
+      // 1. Namenskette einer Person (Vorname, Familienname, Beiname): Gaius Antistius Reginus; nicht bei Voelkerlisten (-que, Plural)
+      heads.forEach((a) => {
+        const b = a - 1;
+        if (!persName(a) || !persName(b) || !heads.includes(b) || used.has(b) || W[a].seg !== W[b].seg || C(W[b]).f.cs !== C(W[a]).f.cs || !sameGov(a, b) || C(W[a]).tack === 'que') return;
+        appOf[a] = { nm: b }; used.add(b); appOther.add(b);
+      });
+      const chainStart = (a) => (appOf[a] && appOf[a].nm !== undefined ? chainStart(appOf[a].nm) : a);
+      // 2. Titel/Gattung direkt daneben (APPN) und Apposition zwischen Kommas hinter dem Namen
+      //    (nicht bei Verben mit doppeltem Akkusativ: Vercingetorigem imperatorem probaverunt = als Feldherrn)
+      heads.forEach((a) => {
+        const ra = C(W[a]);
+        if (!ra || ra.f.p !== 'N' || !isProper(ra, a) || used.has(a) || appOther.has(a)) return;
+        const s0 = chainStart(a);
+        heads.forEach((b) => {
+          if (b === a || used.has(b) || appOther.has(b)) return;
+          const rb = C(W[b]);
+          if (!rb || rb.f.p !== 'N' || rb.f.cs !== ra.f.cs || isProper(rb, b)) return;
+          // Apposition zu einem Praepositionalobjekt haengt nicht selbst an der Praeposition: ad Gergoviam, Arvernorum oppidum
+          const sg = sameGov(a, b), sgAp = sg || (W[a].gov && !W[b].gov);
+          const ap = appOf[a] = appOf[a] || {};
+          const take = (k) => { ap[k] = b; used.add(b); appOther.add(b); };
+          if ((b === s0 - 1 || b === a + 1) && W[b].seg === W[a].seg) {
+            if (sg && rb.f.n === ra.f.n && APPN.test(lemOf(rb)) && ap.ti === undefined && !(fin && PREDV.test(lemOf(fin)))) take('ti');
+            return;
+          }
+          // zwischen Kommas: b steht im naechsten Abschnitt kurz hinter a, der Abschnitt hat kein Verb und endet mit Komma.
+          // Vorsicht, damit nur echte Appositionen greifen: a steht direkt vor dem Komma (hoechstens eigene Attribute dazwischen:
+          // Vercassivellauno Arverno, consobrino ...), gleicher Numerus, b ist das erste Nomen seines Abschnitts und nicht mit
+          // et/-que gereiht (Lucterium Cadurcum, summae hominem audaciae / dux et princeps bleiben wie bisher).
+          const between = W.map((u, j) => j).filter((j) => j > a && j < b && W[j].seg === W[a].seg);
+          const segB = W.map((u, j) => j).filter((j) => W[j].seg === W[b].seg);
+          if (sgAp && ap.ap === undefined && b > a && W[b].seg === W[a].seg + 1 && b - a <= 4 && !W.some((u) => u.seg === W[b].seg && u.R && u.R[u.ch] && ['V', 'VPAR'].includes(u.R[u.ch].f.p)) &&
+              W.some((u, j) => j > b && u.seg === W[b].seg + 1) && rb.f.n === ra.f.n &&
+              between.every((j) => (attrOf[a] || []).includes(j)) &&
+              !segB.some((j) => j < b && heads.includes(j) && C(W[j]).f.cs !== 'GEN') &&
+              !segB.some((j) => (W[j].w && /^(et|atque|ac)$/.test(norm(W[j].w))) || (C(W[j]) && C(W[j]).tack === 'que'))) {
+            take('ap');
+            // Genitiv im Abschnitt der Apposition gehoert zu ihr: Arvernorum oppidum = die Stadt der Arverner
+            Object.keys(genOf).forEach((x) => { const mv = genOf[x].filter((g2) => W[g2].seg === W[b].seg && +x !== b); if (mv.length) { genOf[x] = genOf[x].filter((g2) => !mv.includes(g2)); genOf[b] = [...(genOf[b] || []), ...mv]; } });
+          }
+        });
+        if (appOf[a] && !Object.keys(appOf[a]).length) delete appOf[a];
+      });
+      const fullName = (h) => (appOf[h] && appOf[h].nm !== undefined ? fullName(appOf[h].nm) + ' ' : '') + gloss(C(W[h]));
       const ndOf = (h) => (attrOf[h] || []).find((a) => { const ar = C(W[a]); return ar.f.p === 'VPAR' && ar.f.t === 'FUT' && ar.f.vo === 'PASSIVE'; });
       // "um den Plan zu fassen": Nominalgruppe ohne die nd-Form + zu-Infinitiv
       function ndPhrase(h, nd) {
@@ -975,6 +1028,21 @@
         // milia passuum = Meilen
         if ((lem === 'milium' || lem === 'mille') && (genOf[h] || []).some((g2) => lemOf(C(W[g2])) === 'passus')) { word = 'Meilen'; genOf[h] = genOf[h].filter((g2) => lemOf(C(W[g2])) !== 'passus'); }
         let noun = weakM ? word + (gnum === 'S' && gc === 0 ? '' : 'n') : river ? word + (gc === 1 && g !== 'F' && !/[sxzß]$/.test(word) ? 's' : '') : proper && num !== 'P' ? word : measure ? word : nounForm(word, gc, gnum, adjArt);
+        if (appOf[h]) {
+          const ap = appOf[h];
+          const nameW = river ? noun : word;
+          // Attribute bleiben erhalten: Gentilname als Adjektiv (Lucius Fabius) hinter den Namen, sonstige Adjektive davor
+          // (Vercassivellauno Arverno, consobrino Vercingetorigis = mit dem Arverner ... ; hier "arvernischem Vercassivellaunus")
+          const nameAdj = attrs.filter((a2) => C(W[a2]).f.p === 'ADJ' && /^[A-ZÄÖÜ]/.test(gloss(C(W[a2])))).map((a2) => gloss(C(W[a2])).split(' ')[0]);
+          const declL = decl.filter((d) => !/^[A-ZÄÖÜ]/.test(d));
+          const full = (declL.length ? declL.join(' ') + ' ' : '') + (ap.nm !== undefined ? fullName(ap.nm) + ' ' : '') + (nameAdj.length ? nameW + ' ' + nameAdj.join(' ') : '') + (nameAdj.length ? '' : (gc === 1 && (ap.nm !== undefined || ap.ti !== undefined) && !/[sxzß]$/.test(nameW) ? nameW + 's' : nameW));
+          // Titel vor dem Namen; legatus heisst neben einem Namen "Legat" (Caesars Unterfeldherr), nicht "Gesandter"
+          // Relativsatz zum Titel erst hinter den Namen: ad flumen Ligerim, quod ... = zum Fluss Liger, der ...
+          const tiRel = ap.ti === undefined ? '' : relTail(ap.ti);
+          const ti = ap.ti === undefined ? '' : (lemOf(C(W[ap.ti])) === 'legatus' ? ART.M[gc] + ' ' + nounForm('Legat', gc, 'S') : np(ap.ti, gc)) + ' ';
+          const tail = ap.ap === undefined ? '' : ', ' + np(ap.ap, gc) + ',';
+          return (!ti && ap.nm === undefined && gc === 1 && !/[sxzß]$/.test(nameW) ? nameW + 's' : ti + full) + tiRel + tail + genTail(h) + relTail(h);
+        }
         if (!river && proper && num !== 'P' && gc === 1 && !attrs.length && possW === null && /^[A-ZÄÖÜ]/.test(word)) return (/[sxzß]$/.test(word) ? 'des ' + word : word + 's') + genTail(h) + relTail(h);   // des Vercingetorix, Caesars
         if (!/^[A-ZÄÖÜ\[]/.test(noun) && !proper && r.f.p !== 'N') noun = noun.charAt(0).toUpperCase() + noun.slice(1);   // substantiviertes Adjektiv
         parts.push(artWord, ...(possW === null ? decl : /^all/.test(decl[0] || '') ? [decl[0], possW, ...decl.slice(1)] : [possW, ...decl]), noun, ...post);
@@ -1411,7 +1479,7 @@
           const gv = idx.filter((j) => W[j].gov && W[j].gov.i === i && heads.includes(j));
           const m = PREP[lem];
           const pc = m ? (Array.isArray(m) ? m : m[r.f.cs] || m.ABL || m.ACC) : [gloss(r), r.f.cs === 'ACC' ? 3 : 2];
-          const objs = gv.length ? gv : idx.filter((j) => W[j].gov && W[j].gov.i === i);
+          const objs = (gv.length ? gv : idx.filter((j) => W[j].gov && W[j].gov.i === i)).filter((j) => !appOther.has(j));
           let pw = pc[0], pcase = pc[1];
           // trans: mit Verb der Bewegung "über" (exercitum trans Rhenum traduxit = führte das Heer über den Rhein), sonst Lage
           // "jenseits" + Genitiv (Germani, qui trans Rhenum incolunt = die Germanen, die jenseits des Rheins wohnen)
@@ -1430,7 +1498,7 @@
             if (gd !== undefined && !gv.length) { mid.push('zum ' + cap(gloss(C(W[gd])).split(' ').pop())); return; }
           }
           if (lem === 'in' && r.f.cs === 'ABL' && objs.some((j) => C(W[j]) && /^(collis|mons|tumulus|iugum|murus|uallum|nauis|agger|turris|ripa|insula|summus|locus)$/.test(lemOf(C(W[j]))))) pw = 'auf';
-          if (lem === 'in' && r.f.cs === 'ACC' && !person && objs.length && C(W[objs[0]]) && isProper(C(W[objs[0]]), objs[0]) && C(W[objs[0]]).f.n !== 'P' && !RIVER(C(W[objs[0]]))) pw = 'nach';
+          if (lem === 'in' && r.f.cs === 'ACC' && !person && objs.length && C(W[objs[0]]) && isProper(C(W[objs[0]]), objs[0]) && C(W[objs[0]]).f.n !== 'P' && !RIVER(C(W[objs[0]]))) { pw = 'nach'; pcase = 2; }   // nach + Dativ
           if (lem === 'de' && objs.some((j) => C(W[j]) && lemOf(C(W[j])) === 'causa')) pw = 'aus';   // qua de causa = aus diesem Grund
           // Adjektiv vor cum (magno cum periculo, summa cum celeritate): Art und Weise, deutsch ohne Artikel (mit grosser Gefahr)
           const preAdj = (j) => lem === 'cum' && idx.some((a2) => a2 < i && W[a2].gov && W[a2].gov.i === i && (attrOf[j] || []).includes(a2) && C(W[a2]).f.p === 'ADJ');
@@ -1474,7 +1542,7 @@
           if (cs === 'VOC' || (cs === 'NOM' && fin && fin.f.m === 'IMP')) { voc.push(np(i, 0, { noArt: true })); return; }
           // Staedtename im Akkusativ ohne Praeposition nach einem Verb der Bewegung: Richtung "nach" (Romam contenderunt = sie eilten
           // nach Rom, Lutetiam proficiscitur = er bricht nach Lutetia auf); ebenso domum = nach Hause
-          if (cs === 'ACC' && dirAcc(i)) { mid.push(und + (lem === 'domus' ? 'nach Hause' : 'nach ' + np(i, 3))); return; }
+          if (cs === 'ACC' && dirAcc(i)) { mid.push(und + (lem === 'domus' ? 'nach Hause' : 'nach ' + np(i, 2))); return; }   // nach + Dativ (nach Gergovia, der Stadt der Arverner)
           if (cs === 'ACC') { bareHit = false; const t2 = und + np(i, 3, { bare: 'mass' }); if (bareHit && mid === mid0) massObj.push({ i, t: t2, und }); mid.push(t2); return; }
           mid.push(und + np(i, cs === 'NOM' ? 0 : CI[cs] !== undefined ? CI[cs] : 3)); return;
         }
@@ -1650,6 +1718,8 @@
   const MASS = new Set(['Getreide', 'Nahrung', 'Hilfe', 'Unterstützung', 'Frieden', 'Friede', 'Hoffnung', 'Furcht', 'Angst', 'Geld', 'Futter', 'Holz', 'Wasser', 'Ruhm', 'Beute', 'Gelegenheit', 'Tapferkeit', 'Mut', 'Proviant', 'Nachschub']);
   // PPP, die nach esse einen Zustand bezeichnen (deutsch Adjektiv): paratus = bereit, armatus = bewaffnet, instructus = gerüstet
   const ADJPPP = { paro: 'bereit', armo: 'bewaffnet', instruo: 'gerüstet' };
+  // Titel und Gattungsnamen, die direkt neben einem Namen als Apposition stehen (flumen Liger, oppidum Gergovia, Labienus legatus)
+  const APPN = /^(flumen|fluuius|oppidum|urbs|mons|insula|uicus|legatus|rex|dux|imperator|tribunus|centurio|praefectus|princeps)$/;
   // Verben des Erfahrens und Wahrnehmens: Abl. abs. wird aktiv mit dem Hauptsatz-Subjekt (re cognita = nachdem er dies erfahren hatte)
   const AAACT = /^(cognosco|comperio|intellego|animaduerto|uideo|conspicio|perspicio|audio|reperio|conspicor)$/;
   // Verben, deren deutsche Bedeutung ohne Akkusativobjekt wechselt (siehe verbal)

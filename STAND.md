@@ -174,6 +174,14 @@ Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → n
    - 1 Testsatz geändert (kontrolle 12), jetzt wörtlich wie die Musterlösung; BG 7 unverändert.
    - Offen: *Omnia parata erant* → „Sie waren alle bereit“ (richtig: „Alles war bereit“; *omnia* allein wird nicht als „alles“ erkannt).
 
+19. **Apposition und Namensketten** (Schwäche Nr. 7, teilweise), 49,10 → 49,13 %
+   - Mehrteilige Personennamen bleiben zusammen und in der richtigen Reihenfolge: *M. Antonius et C. Trebonius legati* → „die Gesandten … Marcus Anton und Gaius Trebonius“ (vorher „Anton und Gaius … Marcus Trebonius“), *C. Antistius Reginus et C. Caninius Rebilus* (83,3), *Minucius Basilus* (90,5).
+   - Titel oder Gattungswort direkt neben dem Namen (Liste `APPN`: *flumen, oppidum, legatus, rex, centurio …*) wird vorangestellt: *ad flumen Ligerim* → „zum Fluss Liger“, *C. Trebonium legatum* → „den Legaten Gaius Trebonius“ (vorher „den Gesandten“). Ein Relativsatz zum Titel rückt hinter den Namen: „zum Fluss Liger, der die Biturigen von den Häduern teilte“. Nicht bei Verben mit doppeltem Akkusativ (*Vercingetorigem imperatorem probaverunt* bleibt „als Feldherrn“).
+   - Apposition zwischen Kommas bekommt Kommas und den Fall des Namens, ihr Genitiv wandert mit: *Lucius Fabius, centurio legionis, murum ascendit* → „Lucius Fabius, der Zenturio der Legion, steigt die Mauer hinauf“ (vorher „Fabiuser Lucius stieg der Zenturio …“); *Gergoviam, Arvernorum oppidum* → „nach Gergovia, der Stadt der Arverner“. Damit nur echte Appositionen greifen: Name direkt vor dem Komma, gleicher Numerus, Apposition ist das erste Nomen ihres Abschnitts, nicht mit *et/-que* gereiht.
+   - Nebenbei: *nach* steht jetzt mit Dativ (vorher Akkusativ, bei Städtenamen ohne Artikel unsichtbar).
+   - 16 BG-7-Sätze geändert, gelesen: 14 besser, 2 gleich (5,1, 4,2 nur Kommas). Erste Fassungen verloren Namen oder Attribute (47,7 *Fabius*, 76,4 *Arverno*) und machten Fehlgriffe wie „Lucterius, den Menschen“ und „Viridomarus, der Dank“; die Regel wurde eingeschränkt, bis keiner mehr übrig war.
+   - Offen: gereihte Apposition (*Sedulius, dux et princeps Lemovicum*), Beinamen, die das Wörterbuch als Adjektiv liest (*C. Fufium Citam* → „die Rasche“).
+
 ## Bekannte Schwächen (Arbeitsliste)
 
 Jeweils ein Beispielsatz mit der heutigen Ausgabe. Am wichtigsten für Louis sind Fehler, die in Caesar-Sätzen häufig vorkommen.
