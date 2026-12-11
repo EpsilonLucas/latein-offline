@@ -74,7 +74,17 @@ Sonderfälle:
 
 ## decide(): Mechanik
 
-Die Regeln stehen als nummerierte Kommentarblöcke in der Reihenfolge, in der sie im Code laufen: `1`, `1a`, `1c`, `1b`, `2`, `2b`, „Gliedsätze markieren“, `2c`, `2d`, `2e`, `3`, `3b` bis `3f`, `4`. `grep -n "    // [0-9]" app/app.js` listet sie auf.
+Die Regeln stehen als nummerierte Kommentarblöcke in der Reihenfolge, in der sie im Code laufen: `0`, `1a`, `1`, `1c`, `1d`, `1h`, `1f`, `1i`, `1j`, `1b`, `1g`, `1e`, `2` (mit `2-1`), `2b`, `2b'`, „Gliedsätze markieren“, `2c`, `2d`, `2e`, `2f`, `3`, `3b` bis `3g`, `4`, `4b`, `5` (a, b, c). `grep -n "    // [0-9]" app/app.js` listet sie auf.
+
+Neu seit Sitzung 2 (11.12.2026), jeweils mit Beispiel im Kommentar:
+- `0` 1./2. Person nur in direkter Rede. `1a`/`1d` Supinum II nur nach Adjektiv, Supinum I nach Verb der Bewegung (setzt `t.sup`, `t.supV`, `t.supA`).
+- `1e`–`1h` relativer Satzanschluss im Genitiv, *ita* = so, Pronomen vor Präposition als Attribut, *coepi* nur Perfekt.
+- `1i` *nihilo minus* = dennoch. `1j` PPP eines intransitiven Verbs ist meist ein anderes Wort (Strafe `pen(k)`).
+- `2-1` neben finitem *esse* bekommt das Akkusativ-PPP eine Strafe (*esset ventum*).
+- `2b'` *cum* vor Ablativ als Subjunktion. `2c` Subjektwahl: `INFGOV`, `infSeg` (Nomen eines AcI-Abschnitts), `weakGen` (Genitiv nur Notkandidat), Adjektiv kein zweites Objekt.
+- `2f` Pronomen im Ablativ ohne Bezugswort = Adverb. `3g` Dativ des Zwecks (`t.dfin`). `4b` Objekt eines abhängigen Infinitivs.
+- `5` Kongruenz nach der Fallentscheidung: a) Attribut folgt Nomen, b) Nomen folgt Pronomen mit eindeutigem Fall, c) Adjektiv vor Nomen: bestes übereinstimmendes Paar (nicht bei Genitiv).
+- `readingsOf()`: *uter* + *-que* wird zu einer Lesart *uterque* zusammengefasst.
 
 - **`prov(t)`** liefert die derzeit beste Lesart. Spätere Regeln sehen die Änderungen früherer Regeln, die **Reihenfolge zählt** also.
 - **`near(t, cond, d)`** liefert die Indizes der Lesarten, die `cond` erfüllen und deren Engine-Punktzahl `sc` höchstens `d` über `t.best` liegt. `near` misst an `sc`, nicht an `adj`.
@@ -130,6 +140,17 @@ Satztypen (`c.type`): `main`, `sub`, `rel`, `aa`, `aci`, `co`. Zusätzliche Kenn
 - `pc`: Partizip als Relativsatz
 - `nci`
 - `impers`: unpersönlich, *nuntiatum est*
+- `hasAci`: der Teilsatz regiert einen AcI (für Dativ beim unpersönlichen Passiv)
+- `aaAct`: Abl. abs. wird aktiv übersetzt („nachdem er dies erfahren hatte“, Liste `AAACT`); Wert ist das Subjektpronomen
+- `gv`: übergeordnetes Verb eines Gliedsatzes (für `c.mode`)
+
+In `renderClause(c)` (Reihenfolge der wichtigsten Schritte):
+- Subjektwahl `subjI`/`subj2`; danach `manP`/`agentI`: unpersönliches Passiv intransitiver Verben (`IMPPASS`, Wörterbuchart INTRANS) wird aktiv mit „man“, mit *a/ab* + Person wird der Urheber Subjekt. Bei „alles“ (*omnia*) als Subjekt Verb im Singular.
+- Verbgruppe (`vparts`): `ADJPPP` (*parati erant* = waren bereit), `DUALAUX`/`auxSein` (Perfekt mit „sein“ ohne Akkusativobjekt, `accObj()`), `INTRG` (andere Bedeutung ohne Objekt: *vincere* = siegen), `aciPast()`/`histPres()` (Zeitverschiebung im AcI und historisches Präsens), `cumSense()` (*cum* = als/da/obwohl, Listen `CUM_*`).
+- Satzglieder: `np(h, gc, opt)` baut die Nominalgruppe. `opt.bare` ('mass' für Stoffnomen aus `MASS`, 'all' nach *sine*) lässt den Artikel weg, `opt.kein` macht nach Verneinung „kein“ daraus; `opt.indef`, `opt.noArt`.
+- Apposition: `appOf[h]` = `{ nm, ti, ap }` (Namenskette, Titel aus `APPN` davor, Apposition zwischen Kommas), `appOther` sind die verbrauchten Wörter, `fullName(h)` setzt die Kette zusammen.
+- zu-Gruppen (`zuInfs`, `zg`, `zuForm`): zu-Infinitiv nach Nicht-Modalverben; Präposition: `pcase` (Fall), `MOTIONV`/`motionCl()`/`dirAcc()` (Richtung: „nach Gergovia“, „nach Hause“), `RIVER()` (Flüsse mit Artikel).
+- Wortstellung: Verbzweitstellung nach Adverb im Vorfeld; Konjunktionen (und, aber, denn, oder, sondern, doch) zählen nicht.
 
 Deutsche Formen:
 - `nounForm`, `adjForm`, `verbInfo` (unbekannte Verben werden über `weak()` schwach gebeugt), `presForm`, `pastForm`, `cmpForm`, `zuInf`
@@ -145,6 +166,7 @@ Tabellen am Ende:
 - `NAMES`: Völkernamen
 - `IDIOM`: Verb-Lemma → {Objekt-Lemma: deutsches Verb}. Der Wert ersetzt die Verbbedeutung. Mit `!` davor verbraucht er auch das Objektwort: `adiungo: { se: '!sich anschließen' }`, `proficiscor: { obuiam: '!entgegenziehen' }`. Ohne `!` bleibt das Objekt stehen: `gero: { bellum: 'führen' }` → „den Krieg führen“.
 - `SUBST` (substantivierte Adjektive), `QUANT`, `DEM`, `POSS`, `ORD`, `TIME`, `SGPL`
+- seit Sitzung 2: `DATFIN`/`DATFINV` (Dativ des Zwecks), `ABLOBJ` (Verben mit Ablativ-Objekt), `JUSSV`, `INFV`, `PARTIT` (partitiver Genitiv), `MOTIONV`, `CUM_*`, `MASS`, `INTRG`, `DUALAUX`, `AAACT`, `ADJPPP`, `APPN`, `IMPPASS`, `SUPL`/`SUPF`/`SUPDE`/`CMPL` und `supWord()` (Superlativ und Komparativ: „höchst“, „größt“, „obere“, *superior* bei Zeit = „früher“), `GENFIX` (Genus-Korrektur der Formentabelle: der Teil). In app.js (für `decide()`): `INFGOV`, `MODALV`, `SUPADJ`, `MOTION`.
 
 ## data.json
 
@@ -180,6 +202,6 @@ Tabellen am Ende:
 | `node test/fehlwoerter.js` | Wörter der Rohübersetzung, die in der Buchübersetzung kaum vorkommen: Kandidaten für `GLOSS` |
 | `node test/unsicher.js` | Statistik der „Bitte prüfen“-Hinweise über BG 7 |
 
-Testsätze stehen in `saetze.js`, `kontrolle.js` und `blind2.js`, je Eintrag `[Latein, Musterübersetzung]`. Alle drei wurden schon zum Verbessern benutzt.
+Testsätze stehen in `saetze.js`, `kontrolle.js`, `blind2.js`, `blind3.js` und `blind4.js`, je Eintrag `[Latein, Musterübersetzung]`. Alle außer `blind4.js` wurden schon zum Verbessern benutzt. `pruefen.js` prüft alle fünf gegen `test/referenz/`.
 
 **Wortüberschneidung** ist der F1-Wert der Inhaltswörter (ohne Stoppwörter, ab 3 Buchstaben, verglichen über die ersten 5 Buchstaben) zwischen Rohübersetzung und Buchübersetzung, gemittelt über alle 503 Sätze. Die Buchübersetzung ist frei formuliert, 100 % sind also unerreichbar. Schwankungen um ±0,1 Prozentpunkte sind Rauschen.
