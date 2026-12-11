@@ -215,6 +215,12 @@ Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → n
    - 1 Testsatz (blind3 10 „tapferer“, wie die Musterlösung) und 1 BG-7-Satz geändert, beide besser.
    - Offen: *Erat magna multitudo* → „Die große Menge war“ (richtig: „Es gab eine große Menge“, existenzielles *esse*).
 
+25. ***omnia* = „alles“, *ea quae* = „das, was“**, 49,46 → 49,52 %
+   - *omnia* ohne Nomen (Neutrum Plural) heißt „alles“ und ist nie Prädikatsadjektiv; als Subjekt steht das deutsche Verb im Singular: *Omnia parata erant* → „Alles war bereit“ (vorher „Sie waren alle bereit“), *Caesar omnia administrat* → „Caesar führt alles aus“.
+   - Nach „alles“ und nach *ea/haec* (Neutrum Plural ohne Nomen) heißt das Relativpronomen „was“: *omnia, quae imperaverat* → „alles, was …“, *huc ea quae paraverant conferunt* → „sie trugen das, was … hatten, hierher zusammen“ (vorher „sie, die bereitet hatten“).
+   - 11 BG-7-Sätze geändert, alle besser oder gleich.
+   - Offen: Im Relativsatz fehlt oft das Subjekt („das, was bereitet hatten“), weil *quae* als Nominativ gewählt wird; *haec omnia* → „diese alles“ statt „dies alles“.
+
 ## Bekannte Schwächen (Arbeitsliste)
 
 Jeweils ein Beispielsatz mit der heutigen Ausgabe. Am wichtigsten für Louis sind Fehler, die in Caesar-Sätzen häufig vorkommen.

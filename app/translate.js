@@ -772,7 +772,7 @@
         const r = C(W[i]);
         if (r && (r.f.p === 'ADJ' || (r.f.p === 'PRON' && r.kind === 'ADJECT')) && r.f.cs && !used.has(i) && !heads.includes(i) && !supAdj.has(i) && i !== ppp && i !== aciSum && !(c.type === 'aa' && i === c.part) && !isPredAdjRaw(i)) heads.push(i);
       });
-      function isPredAdjRaw(i) { const r = C(W[i]); return r && r.f.p === 'ADJ' && (fin && fin.isSum || (c.type === 'aci' && C(W[c.inf]).isSum)) && (r.f.cs === 'NOM' || (c.type === 'aci' && r.f.cs === 'ACC')); }
+      function isPredAdjRaw(i) { const r = C(W[i]); return r && r.f.p === 'ADJ' && !(lemOf(r) === 'omnis' && r.f.n === 'P' && r.f.g === 'N') && (fin && fin.isSum || (c.type === 'aci' && C(W[c.inf]).isSum)) && (r.f.cs === 'NOM' || (c.type === 'aci' && r.f.cs === 'ACC')); }
       heads.sort((a, b) => a - b);
       // Genitiv von is (eius, eorum, earum) und Genitiv des relativen Satzanschlusses (Quorum ille precibus) bei einem Nomen stehen
       // im Deutschen als Possessiv VOR dem Nomen, ohne Artikel: eius adventu = bei seiner Ankunft (nicht "bei der Ankunft dessen").
@@ -960,6 +960,10 @@
       const reflV = c.type === 'aa' || c.type === 'aci' || c.pc || (fin && fin.f.m === 'SUB' && (c.type === 'sub' || c.type === 'rel') && !(mf && mf.f.n === 'P' && (mf.f.pe || '3') === '3')) ? mf : fin;
       const possStem = (al) => (al === 'suus' && reflV && reflV.f.n === 'P' && (reflV.f.pe || '3') === '3' ? 'ihr' : POSS[al]);
       const resDem = c.type === 'aa' && lemOf(C(W[c.noun])) === 'res' && (attrOf[c.noun] || []).some((a) => DEM[lemOf(C(W[a]))] || (a === 0 && !q && lemOf(C(W[a])) === 'qui'));
+      // "alles" als Subjekt (omnia ohne Nomen) verlangt im Deutschen den Singular: Omnia parata erant = Alles war bereit
+      if (fin && subjI !== null && subjI !== undefined && subj2 === null && C(W[subjI]) && lemOf(C(W[subjI])) === 'omnis' && C(W[subjI]).f.p === 'ADJ' &&
+          C(W[subjI]).f.n === 'P' && C(W[subjI]).f.g === 'N' && !(attrOf[subjI] || []).length && (fin.f.pe || '3') === '3')
+        fin = Object.assign({}, fin, { f: Object.assign({}, fin.f, { n: 'S' }) });
       // Pronomen fuer fehlendes Subjekt
       const pe = fin ? (fin.f.pe || '3') : '3', nu = fin ? (fin.f.n === 'P' ? 'P' : 'S') : 'S';
       const pronSubj = () => (pe === '1' || pe === '2') ? PERS[pe + nu][0] : nu === 'P' ? 'sie' : 'er';
@@ -1126,6 +1130,8 @@
         if (lem === 'se' || lem === 'sui') return gc === 1 ? 'seiner' : REFL[pe + nu] && c.type !== 'aci' ? REFL[pe + nu] : 'sich';
         // Genitiv Plural von is als Bezugswort eines Relativsatzes heisst "derer" (eorum mortem qui interierunt = den Tod derer, die ...)
         const isAnte = h !== undefined && clauses.some((c2) => c2.type === 'rel' && c2.ante === h);
+        // ea, quae = das, was (Neutrum Plural als Bezugswort eines Relativsatzes)
+        if (lem === 'is' && num === 'P' && r.f.g === 'N' && (isAnte || (h !== undefined && relAt(h))) && gc !== 1) return ['das', '', 'dem', 'das'][gc];
         if (lem === 'is') return gc === 1 ? (num === 'P' ? (isAnte ? 'derer' : 'deren') : g === 'F' ? 'deren' : 'dessen') : (num !== 'P' && g === 'N' && (gc === 0 || gc === 3)) ? 'dies' : PERS[num === 'P' ? 'P' : g][gc];
         if (DEM[lem]) return demWord(lem, gc, num === 'P' ? 'P' : g);
         if (lem === 'ipse') return (num === 'P' ? 'sie' : PERS[g][0]) + ' selbst';
@@ -1136,11 +1142,17 @@
         // relativer Satzanschluss: Qui ... = Dieser ..., Quae ... = Dies ...
         if (lem === 'qui' && h === 0 && !q && c.type !== 'rel') return demWord('hic', gc, num === 'P' ? 'P' : g);
         if (lem === 'qui' && r.kind === 'REL' && c.type === 'rel') {
+          // nach "alles" / "das" (omnia, ea, haec als Neutrum Plural ohne Nomen) heisst das Relativpronomen "was": omnia, quae imperaverat
+          // = alles, was er befohlen hatte
+          if (c.ante !== undefined && (gc === 0 || gc === 3) && (() => { const ar = C(W[c.ante]); return ar && ar.f.n === 'P' && ar.f.g === 'N' && !(attrOf[c.ante] || []).length &&
+            (/^(is|hic|ille|idem)$/.test(lemOf(ar)) || (lemOf(ar) === 'omnis' && ar.f.p === 'ADJ')); })()) return 'was';
           let gg = num === 'P' ? 'P' : g;
           if (c.ante !== undefined && num === 'S') { const ar = C(W[c.ante]); if (ar && ar.f.p === 'N') gg = nounInfo(gloss(ar)).g; }
           return REL[gg][gc];
         }
         if (lem === 'qui' || lem === 'quis') return r.f.g === 'N' || /^quid$/.test(norm(W[h].w)) ? (gc === 0 || gc === 3 ? 'was' : 'wessen') : ['wer', 'wessen', 'wem', 'wen'][gc];
+        // omnia allein (Neutrum Plural ohne Nomen) = "alles": Omnia parata erant = Alles war bereit; omnia administrat = er erledigt alles
+        if (lem === 'omnis' && num === 'P' && r.f.g === 'N') return ['alles', 'aller', 'allem', 'alles'][gc];
         if (lem === 'omnis') return num === 'P' ? 'all' + DERW.P[gc] : 'jed' + DERW[g][gc];
         if (lem === 'nihil' || lem === 'nil') return 'nichts';
         if (lem === 'nemo') return ['niemand', 'niemandes', 'niemandem', 'niemanden'][gc];
@@ -1301,7 +1313,7 @@
         // Partizip als Adjektiv nach esse (ADJPPP): parati erant = sie waren bereit (Zustand, nicht "waren bereitet worden");
         // esse behaelt sein Tempus und Modus wie beim Praedikatsnomen
         // Nur bei Personen als Subjekt; bei Sachen bleibt das Passiv (naves paratae sunt = die Schiffe wurden bereitgestellt)
-        const persS = subjI === null || subjI === undefined || (C(W[subjI]) && (/^[PGN]$/.test(C(W[subjI]).kind || '') || C(W[subjI]).f.p === 'PRON'));
+        const persS = subjI === null || subjI === undefined || (C(W[subjI]) && (/^[PGN]$/.test(C(W[subjI]).kind || '') || C(W[subjI]).f.p === 'PRON' || (lemOf(C(W[subjI])) === 'omnis' && C(W[subjI]).f.g === 'N' && !(attrOf[subjI] || []).length)));
         if (fin.isSum && ppp !== null && ppp !== undefined && !ger && ADJPPP[lemOf(C(W[ppp]))] && !C(W[ppp]).f.dep && persS) {
           const T = fin.f.t;
           vparts.fin = (fin.f.m === 'SUB' && (isM || c.mode === 'irr') ? AUX.sein.k : /IMPF|PERF|PLUP/.test(T) ? AUX.sein.t : AUX.sein.p)[i6];
