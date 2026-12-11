@@ -1187,7 +1187,15 @@
         } else verbal(ir, sn, true);
       } else if (fin) {
         const i6 = pidx(pe, nu);
-        if (fin.isSum && ppp !== null && ppp !== undefined) {
+        // Partizip als Adjektiv nach esse (ADJPPP): parati erant = sie waren bereit (Zustand, nicht "waren bereitet worden");
+        // esse behaelt sein Tempus und Modus wie beim Praedikatsnomen
+        // Nur bei Personen als Subjekt; bei Sachen bleibt das Passiv (naves paratae sunt = die Schiffe wurden bereitgestellt)
+        const persS = subjI === null || subjI === undefined || (C(W[subjI]) && (/^[PGN]$/.test(C(W[subjI]).kind || '') || C(W[subjI]).f.p === 'PRON'));
+        if (fin.isSum && ppp !== null && ppp !== undefined && !ger && ADJPPP[lemOf(C(W[ppp]))] && !C(W[ppp]).f.dep && persS) {
+          const T = fin.f.t;
+          vparts.fin = (fin.f.m === 'SUB' && (isM || c.mode === 'irr') ? AUX.sein.k : /IMPF|PERF|PLUP/.test(T) ? AUX.sein.t : AUX.sein.p)[i6];
+          vparts.end = [ADJPPP[lemOf(C(W[ppp]))]]; used.add(ppp);
+        } else if (fin.isSum && ppp !== null && ppp !== undefined) {
           const pr = C(W[ppp]); const v = (lemOf(pr) === 'uideo' && !ger ? 'scheinen' : vgz(pr)).split(' '); const vi = verbInfo(v.pop());
           if (lemOf(pr) === 'uideo' && !ger) pr.f = Object.assign({}, pr.f, { dep: true });   // visum est = es schien (richtig)
           // reflexives Verb (sich bemaechtigen): "sich" steht wie beim finiten Verb direkt hinter dem Verb bzw. Subjekt,
@@ -1640,6 +1648,8 @@
   };
   // Stoff- und Abstraktnomen (deutsch), die als Objekt ohne Artikel stehen: Getreide liefern, Hilfe erbitten, Frieden geben
   const MASS = new Set(['Getreide', 'Nahrung', 'Hilfe', 'Unterstützung', 'Frieden', 'Friede', 'Hoffnung', 'Furcht', 'Angst', 'Geld', 'Futter', 'Holz', 'Wasser', 'Ruhm', 'Beute', 'Gelegenheit', 'Tapferkeit', 'Mut', 'Proviant', 'Nachschub']);
+  // PPP, die nach esse einen Zustand bezeichnen (deutsch Adjektiv): paratus = bereit, armatus = bewaffnet, instructus = gerüstet
+  const ADJPPP = { paro: 'bereit', armo: 'bewaffnet', instruo: 'gerüstet' };
   // Verben des Erfahrens und Wahrnehmens: Abl. abs. wird aktiv mit dem Hauptsatz-Subjekt (re cognita = nachdem er dies erfahren hatte)
   const AAACT = /^(cognosco|comperio|intellego|animaduerto|uideo|conspicio|perspicio|audio|reperio|conspicor)$/;
   // Verben, deren deutsche Bedeutung ohne Akkusativobjekt wechselt (siehe verbal)

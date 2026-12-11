@@ -169,6 +169,11 @@ Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → n
    - Passiver Hauptsatz (*His rebus cognitis legati missi sunt*) und Verben des Meldens (*re nuntiata*) bleiben passiv, weil dort jemand anderes handelt.
    - 5 Testsätze und 23 BG-7-Sätze geändert, alle besser, keiner mit kleinerer Überschneidung.
 
+18. **Partizip nach *esse* als Adjektiv** (Schwäche Nr. 6), 49,10 → 49,10 %
+   - Einige PPP bezeichnen nach *esse* einen Zustand (Liste `ADJPPP`: *paratus* = bereit, *armatus* = bewaffnet, *instructus* = gerüstet). Bei Personen als Subjekt: *Milites ad pugnandum parati erant* → „Die Soldaten waren zum Kämpfen bereit“ (vorher „waren … bereitet worden“). Bei Sachen bleibt das Passiv (*naves paratae sunt* → „wurden bereitet“).
+   - 1 Testsatz geändert (kontrolle 12), jetzt wörtlich wie die Musterlösung; BG 7 unverändert.
+   - Offen: *Omnia parata erant* → „Sie waren alle bereit“ (richtig: „Alles war bereit“; *omnia* allein wird nicht als „alles“ erkannt).
+
 ## Bekannte Schwächen (Arbeitsliste)
 
 Jeweils ein Beispielsatz mit der heutigen Ausgabe. Am wichtigsten für Louis sind Fehler, die in Caesar-Sätzen häufig vorkommen.
