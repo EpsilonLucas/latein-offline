@@ -9,10 +9,12 @@ Nach jeder Arbeitssitzung fortschreiben: Messwerte, Verlauf, Arbeitsliste. Die a
 | 10.12.2026, Ausgangsversion | 42,4 % | – | 22 eigene Testsätze: 6 / 3 / 13 |
 | 10.12.2026, nach der Überarbeitung | 46,1 % | 502 / 503 | `kontrolle.js` (18): ca. 7 / 4 / 7 · `blind2.js` (10): 4 / 2 / 4 |
 | 10.12.2026, Artifact-Version `1796933371-3cb5`, Cache v10 | 46,3 % | 502 / 503 | `blind3.js` (18), Ausgangszahl vor Sitzung 2: **5 / 8 / 5** |
+| 11.12.2026, nach Sitzung 2 (noch nicht veröffentlicht, Cache weiter v10) | 49,5 % (49,52) | 502 / 503 | `blind4.js` (16), neuer Blindtest am Ende: **10 / 4 / 2** |
 
 Hinweise zu den Zahlen:
-- `kontrolle.js` und `blind2.js` liefen je einmal blind. Danach wurden sie teilweise zum Verbessern benutzt, ihre heutigen Ausgaben sind also besser als die Blindzahl.
-- Von 503 Buchsätzen haben 28 eine Überschneidung unter 0,25 und 84 eine von mindestens 0,6.
+- `kontrolle.js`, `blind2.js` und `blind3.js` liefen je einmal blind. Danach wurden sie zum Verbessern benutzt, ihre heutigen Ausgaben sind also besser als die Blindzahl. `blind4.js` ist der aktuelle Blindtest; aus ihm wurde noch nichts abgeleitet.
+- blind3 (5/8/5 von 18) und blind4 (10/4/2 von 16) sind verschiedene Sätze. Die Zahlen zeigen die Richtung, sind aber kein exakter Vergleich: Wer 16 neue Sätze schreibt, wählt unbewusst Bauweisen, die er kennt.
+- Von 503 Buchsätzen haben 28 eine Überschneidung unter 0,25 und 84 eine von mindestens 0,6 (Stand 10.12.); nach Sitzung 2: 22 unter 0,25 und 110 ab 0,6.
 - „Bitte prüfen“ erscheint im Schnitt 1,0-mal pro Buchsatz. 206 von 503 Sätzen haben keinen Hinweis.
 
 ## Verlauf
@@ -47,6 +49,30 @@ Hinweise zu den Zahlen:
 - `D:\latein-offline` angelegt, mit `test/pruefen.js`, Referenz und Anleitung.
 
 ### 11.12.2026 (Claude, Sitzung 2, Cloud, nachts)
+
+**Bericht an Louis**
+
+Was jetzt geht (Beispiele, alle neu in dieser Sitzung):
+- *Legati ad Caesarem venerunt auxilium rogatum.* → „Die Gesandten kamen zu Caesar, um Hilfe zu erbitten.“ (vorher „… die gefragte Hilfe“)
+- *Ne Romanis usui esset, pontem rescidit.* → „Damit er den Römern nicht von Nutzen war, riss er die Brücke ab.“
+- *Caesar cognovit Gallos frumentum in oppidum comportavisse.* → „Caesar erfuhr, dass die Gallier Getreide in die Stadt zusammengetragen hatten.“
+- *Galli, cum oppidum defendere non possent, noctu fugerunt.* → „Die Gallier flohen bei Nacht, da sie die Stadt nicht verteidigen konnten.“ (mit Prüfhinweis zu *cum*)
+- *Pugnatur una omnibus in partibus.* → „Man kämpft … in allen Teilen“; *in summo monte* → „auf dem höchsten Berg“; *Lucius Fabius, centurio legionis* → „Lucius Fabius, der Zenturio der Legion“; *Omnia parata erant* → „Alles war bereit“.
+
+Messwerte vorher → nachher: Wortüberschneidung BG 7 46,3 % → 49,5 %; Buchsätze 502/503 → 502/503; Laufzeitfehler 0 → 0. Kein Testsatz wurde schlechter; jede geänderte Zeile ist gelesen (Einzelheiten unten, Nr. 1–25).
+
+Blindtest: Vorher `blind3` 5 gut / 8 mittel / 5 schlecht (18 Sätze). Jetzt neuer `blind4` 10 gut / 4 mittel / 2 schlecht (16 Sätze). Ehrlich: andere Sätze, also nur eine Richtung, kein genauer Vergleich.
+
+Was weiter scheitert:
+- Lange Buchsätze bleiben oft unverständlich (Wortsalat bei vielen Gliedsätzen, Ablativen und Partizipien). Der Mittelwert 49,5 % heißt: Gut die Hälfte der Wörter der Musterübersetzung kommt vor, der Satz ist deshalb noch nicht verständlich.
+- Apposition mit Genitiv davor (*Celtilli filius, summae potentiae adulescens*) zerfällt; *princeps* wird oft „der Erste“.
+- Wortwahl: *peto ab* = „erstreben“ statt „bitten um“, *praesidium* = „Schutz“ statt „Besatzung“, *fines* = „Gebiet“ auch wo „Grenzen“ gemeint ist, *pauci* als Nomen ohne Bedeutung.
+- Pronomen: „damit **er** von den Römern nicht genommen wurde“ bei *oppidum* (Nr. 10 unten).
+- *aditus* (Zugang) wird als Partizip von *adeo* gelesen.
+
+Veröffentlicht ist nichts: Das Artifact ist unverändert, `app/sw.js` steht weiter auf `latein-offline-v10`. Zum Veröffentlichen erst `CACHE` auf v11 erhöhen (siehe CLAUDE.md).
+
+**Durchgänge**
 
 Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → nachher; Buchsätze und Laufzeitfehler blieben jedes Mal 502/503 und 0.
 
@@ -223,32 +249,31 @@ Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → n
 
 ## Bekannte Schwächen (Arbeitsliste)
 
-Jeweils ein Beispielsatz mit der heutigen Ausgabe. Am wichtigsten für Louis sind Fehler, die in Caesar-Sätzen häufig vorkommen.
+Jeweils ein Beispielsatz mit der heutigen Ausgabe (Stand 11.12.2026, nach Sitzung 2). Am wichtigsten für Louis sind Fehler, die in Caesar-Sätzen häufig vorkommen.
 
-1. **Zeitverhältnis in AcI und indirekter Rede nach einem Verb in der Vergangenheit**
-   - *Equites nostri, cum hostes fugere vidissent, …* → „… dass die Feinde **fliehen**“ (richtig: flohen)
-   - *Caesar cognovit Gallos frumentum in oppidum comportavisse.* → „… zusammengetragen **haben**“ (richtig: hatten bzw. hätten)
-   - *… respondit se diem ad deliberandum sumpturum esse.* → „… dass er den Tag zum Überlegen nehmen **wird**“ (richtig: werde bzw. würde)
-2. **Bestimmter Artikel überall:** „ohne **die** Nahrung“, „**das** Getreide“, „um **die** Hilfe zu …“. Latein hat keinen Artikel, im Deutschen fehlt er hier oft oder ist unbestimmt.
-3. **Doppelter Dativ**
-   - *… ne Romanis usui esset.* → „damit er mit den Römern dem Gebrauch nicht war“ (richtig: damit sie den Römern nicht von Nutzen sei)
-4. **Subjekt bei Modalverb + Infinitiv Passiv**
-   - *Nisi auxilium mittetur, oppidum non diutius defendi poterit.* → „Wenn die Hilfe nicht geschickt werden wird, wird **er die Stadt** nicht länger verteidigt werden können.“
-   - Zwei Fehler: *oppidum* bleibt Akkusativ, und *mittetur* wird zu „geschickt werden wird“ statt „geschickt wird“.
-5. **Supinum I nach einem Verb der Bewegung**
-   - *Legati ad Caesarem venerunt auxilium rogatum.* → „Die Gesandten kamen zu Caesar die gefragte Hilfe.“
-   - *rogatum* wird als PPP gelesen.
-6. **Adjektivisches Partizip nach esse**
-   - *Milites ad pugnandum parati erant.* → „… waren zum Kämpfen bereitet worden“ (richtig: bereit)
-7. **Unbekannte Eigennamen und Apposition**
-   - *Gallos ab Aquitanis Garumna flumen dividit.* → „Er teilt die Gallier von aus Aquitanien stammend Garumna den Fluss.“ (richtig: Der Fluss Garonne trennt die Gallier von den Aquitaniern.)
-8. **Sinnrichtung von *cum* + Konjunktiv:** Es wird immer „als“. Kausal („weil“) oder konzessiv („obwohl“) erkennt die App nicht.
-   - *Galli, cum oppidum defendere non possent, noctu fugerunt.* → „… als sie die Stadt nicht verteidigen konnten“
-9. **Wortwahl:** Die erste Wörterbuch-Bedeutung passt oft nicht.
-   - *peto* → „erstreben“ statt „erbitten“
-   - *trans* → „über“ statt „jenseits“
+Erledigt in Sitzung 2 (bleiben als Prüfsätze in `kontrolle.js`/`blind3.js`):
+- ~~Zeitverhältnis im AcI~~ (Nr. 7): „… dass die Feinde flohen“, „… zusammengetragen hatten“, „… nehmen würde“.
+- ~~Doppelter Dativ~~ (Nr. 2): „damit er den Römern nicht von Nutzen war“.
+- ~~Modalverb + Infinitiv Passiv~~ (Nr. 5): „wird die Stadt nicht länger verteidigt werden können“.
+- ~~Supinum I~~ (Nr. 1): „um Hilfe zu erbitten“.
+- ~~Partizip nach esse~~ (Nr. 18): „waren zum Kämpfen bereit“.
 
-   Kandidaten findet `node test/fehlwoerter.js`.
-10. **Pronomen:** er/sie/es passt nicht zum Bezugswort („damit **er** …“ bei *oppidum*).
-11. **Lange Buchsätze** mit vielen Gliedsätzen bleiben oft unverständlich (siehe die niedrigsten Werte in `test/referenz/bg7.txt`).
-12. *77,10 „Quid ergo?“* wird nicht als Buchsatz erkannt. Das ist gewollt, weil ein Treffer mindestens 3 Wörter braucht.
+Offen:
+
+1. **Bestimmter Artikel** (weitgehend erledigt, Nr. 10): Stoffnomen, „ohne …“, „kein“ gehen. Unbestimmter Artikel fehlt weiter: „auf dem sehr hohen Berg“ statt „auf einem sehr hohen Berg“, „Die große Menge war“ statt „Es gab eine große Menge“ (existenzielles *esse*).
+2. **Eigennamen und Apposition** (teilweise, Nr. 19):
+   - *Gallos ab Aquitanis Garumna flumen dividit.* → „Er teilt die Gallier von aus Aquitanien stammend Garumna den Fluss.“ (*Garumna* unbekannt, Subjekt nicht erkannt)
+   - Genitiv vor der Apposition: *Vercingetorix, Celtilli filius, summae potentiae adulescens* → „die Celtillus der Sohn die höchsten Mächte der junger Mann“.
+   - *princeps* wird als Adjektiv „der Erste“ gelesen (*Litaviccus, princeps Haeduorum* → „Erster Litaviccus der Häduer“).
+3. **Sinnrichtung von *cum*** (teilweise, Nr. 6): „da“/„als“/„obwohl“ werden geraten und unter „Bitte prüfen“ gezeigt. Der Zusammenhang entscheidet; mit Regeln nur Anhaltspunkte (*tamen* → konzessiv).
+4. **Wortwahl** (teilweise, Nr. 11, 22, 24):
+   - *peto ab* → „erstrebten Frieden von Caesar“ (richtig: „baten Caesar um Frieden“)
+   - *praesidium* → „Schutz“ (Besatzung), *fines* → „Gebiet“ auch für „Grenzen“, *contendo* → „eilen“ auch wo „kämpfen“ gemeint ist
+   - *pauci* als Nomen ohne deutsche Bedeutung („[only a small … people]“)
+   - Kandidaten findet `node test/fehlwoerter.js`.
+5. **Falsche Lesart bei Homographen:** *aditus* (Zugang) wird als PPP von *adeo* gelesen, *extremi* als Nomen „die Nachhut“ statt Adjektiv, *eadem nocte* wird Subjekt („Dieselbe brach …“).
+6. **Relativsatz ohne Subjekt:** *huc ea quae paraverant conferunt* → „das, was bereitet hatten“ (*quae* als Nominativ gewählt, „sie“ fehlt).
+7. **Pronomen:** er/sie/es passt nicht zum Bezugswort: *Oppidum, ne a Romanis caperetur, incenderunt.* → „damit **er** von den Römern nicht genommen wurde“. Begründung, warum offen: Das Subjekt des Gliedsatzes ist im Latein nicht ausgedrückt; welches Nomen gemeint ist, zeigt nur der Sinn. Eine Regel „nimm das letzte Nomen gleichen Numerus“ wäre bei Caesar oft falsch (Subjekt des Hauptsatzes). Machbar wäre: Genus übernehmen, wenn genau ein passendes Nomen im Satz steht. Noch nicht umgesetzt.
+8. **Lange Buchsätze** mit vielen Gliedsätzen bleiben oft unverständlich (siehe die niedrigsten Werte in `test/referenz/bg7.txt`). Mit Regeln nur schrittweise lösbar: Jede einzelne Fehlerklasse oben verbessert sie ein wenig; ein Satz mit fünf Gliedsätzen ist erst verständlich, wenn alle fünf Teile stimmen.
+9. **Gliedsatzgrenzen:** *Eo cum esset ventum* (61,1): *ventum* landet im Hauptsatz, weil der *cum*-Satz erst bei *cum* beginnt und *Eo* davor steht.
+10. *77,10 „Quid ergo?“* wird nicht als Buchsatz erkannt. Das ist gewollt, weil ein Treffer mindestens 3 Wörter braucht.

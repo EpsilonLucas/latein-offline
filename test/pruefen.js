@@ -27,7 +27,7 @@ require('./harness')(APP).then((ctx) => {
     try { return ctx.LatDebug.analyzeText(t).map((s) => ctx.LatTranslate.translate(s)).join(' '); } catch (e) { errors++; return 'FEHLER ' + e.message; }
   };
   const out = {};
-  for (const set of ['saetze', 'kontrolle', 'blind2', 'blind3']) {
+  for (const set of ['saetze', 'kontrolle', 'blind2', 'blind3', 'blind4']) {
     out[set] = require('./' + set).map(([la], n) => {
       let line = drafts(la);
       try {
@@ -53,7 +53,7 @@ require('./harness')(APP).then((ctx) => {
     return;
   }
   let changed = 0;
-  for (const k of ['saetze', 'kontrolle', 'blind2', 'blind3']) {
+  for (const k of ['saetze', 'kontrolle', 'blind2', 'blind3', 'blind4']) {
     const file = path.join(REF, k + '.txt');
     if (!fs.existsSync(file)) { console.log(`(keine Referenz für ${k})`); continue; }
     const old = fs.readFileSync(file, 'utf8').trimEnd().split('\n');

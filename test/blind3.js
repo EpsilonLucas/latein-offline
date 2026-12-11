@@ -1,5 +1,7 @@
 // dritter Blindtest (10.12.2026). Musterübersetzungen geschrieben, bevor die App die Sätze gesehen hat.
 // Einmal blind gelaufen: 5 gut, 8 mittel, 5 schlecht (Bewertung je Satz als Kommentar).
+// Seit dem 11.12.2026 kein Blindtest mehr: In Sitzung 2 wurden aus diesen Sätzen Korrekturen abgeleitet (Supinum, Dativ,
+// cum, Zeitverhältnis, Subjektwahl, Artikel u. a.). Blind gemessen wird jetzt mit blind4.js.
 // 1–9: abgewandelte BG-7-Sätze (Vorlage in Klammern), 10–18: neue Sätze mit Caesars Wortschatz.
 module.exports = [
   // 5,7 Bituriges eorum discessu statim cum Arvernis iunguntur.
