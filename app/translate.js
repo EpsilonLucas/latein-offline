@@ -928,16 +928,22 @@
       // also ist "er wurde gekaempft" immer falsch. Gerundivum (Pugnandum est) = man muss kaempfen.
       const impI = (r) => r && (IMPPASS.test(lemOf(r)) || r.kind === 'INTRANS');
       let manP = false;
-      // Nicht bei Urheber mit a/ab (ab nostris occurrebatur): dort handeln genannte Personen, "man" waere falsch.
-      const agentAb = idx.some((i) => W[i].gov && W[W[i].gov.i] && /^(a|ab|abs)$/.test(norm(W[W[i].gov.i].w)) && C(W[i]) &&
-        (C(W[i]).f.p === 'PRON' || /^[PGN]$/.test(C(W[i]).kind || '') || /^(noster|uester|suus|meus|tuus)$/.test(lemOf(C(W[i])))));
-      if (fin && !c.pc && c.nci === undefined && c.type !== 'aci' && c.type !== 'aa' && subjI === null && !agentAb && (fin.f.pe || '3') === '3' && fin.f.n === 'S' &&
+      // Mit Urheber (a/ab + Person) wird der Urheber Subjekt des aktiven Satzes: ab nostris occurrebatur = die Unseren liefen
+      // entgegen; summa vi ab utrisque contenditur = beide kämpfen mit höchster Kraft. Das Verb richtet sich nach ihm.
+      const agentI = idx.find((i) => W[i].gov && W[W[i].gov.i] && /^(a|ab|abs)$/.test(norm(W[W[i].gov.i].w)) && heads.includes(i) && C(W[i]) &&
+        (C(W[i]).f.p === 'PRON' || /^[PGN]$/.test(C(W[i]).kind || '') || /^(noster|uester|suus|meus|tuus|uterque|alter|omnis|reliquus|ceterus)$/.test(lemOf(C(W[i])))));
+      if (fin && !c.pc && !c.shared && c.nci === undefined && c.type !== 'aci' && c.type !== 'aa' && subjI === null && (fin.f.pe || '3') === '3' && fin.f.n === 'S' &&
           !idx.some((i) => !W[i].gov && heads.includes(i) && C(W[i]) && C(W[i]).f.cs === 'NOM' && i !== ppp)) {
+        let act = false;
         if (!fin.isSum && fin.f.p === 'V' && fin.f.vo === 'PASSIVE' && !fin.f.dep && impI(fin)) {
-          manP = true; fin = Object.assign({}, fin, { f: Object.assign({}, fin.f, { vo: 'ACTIVE' }) });
+          act = true; fin = Object.assign({}, fin, { f: Object.assign({}, fin.f, { vo: 'ACTIVE' }) });
         } else if (fin.isSum && ppp !== null && C(W[ppp]).f.g === 'N' && C(W[ppp]).f.n === 'S' && !C(W[ppp]).f.dep && impI(C(W[ppp]))) {
-          manP = true; if (!ger) C(W[ppp]).f = Object.assign({}, C(W[ppp]).f, { dep: true });   // wie ein Deponens: ventum est = man kam
+          act = true; if (!ger) C(W[ppp]).f = Object.assign({}, C(W[ppp]).f, { dep: true });   // wie ein Deponens: ventum est = man kam
         }
+        if (act && agentI !== undefined && !ger) {
+          subjI = agentI; used.add(W[agentI].gov.i);
+          fin = Object.assign({}, fin, { f: Object.assign({}, fin.f, { n: C(W[agentI]).f.n === 'P' ? 'P' : 'S' }) });
+        } else if (act) manP = true;
       }
       // suus bezieht sich auf das Subjekt: im Plural "ihr" (Galli suos reduxerunt = die Gallier führten die Ihren zurück,
       // caede suorum visa = das Gemetzel unter den Ihren), sonst "sein". Im Abl. abs., AcI und Partizip als Relativsatz
@@ -997,6 +1003,8 @@
             if (al === 'totus') { pre.push('ganz='); return; }   // totius exercitus = des ganzen Heeres (gebeugt, mit Artikel); tota Gallia = ganz Gallien
             pre.push('jed' + DERW[g][gc]); art = 'def0'; return;
           }
+          // uterque als Attribut: Plural "die beiden" (utrisque castris = den beiden Lagern), Singular "jeder" (utraque ripa = jedes Ufer)
+          if (al === 'uterque') { if (gnum === 'P') { pre.push('beid'); art = 'def'; } else { pre.push('jed' + DERW[g][gc]); art = 'def0'; } return; }
           if (al === 'ipse') { post.push('selbst'); return; }
           // idem als Attribut: bestimmter Artikel + "selb" in einem Wort (in eandem partem = in denselben Teil; vorher "in den derselben Teil")
           if (al === 'idem') { pre.push('selb'); art = 'def'; return; }
@@ -1130,6 +1138,8 @@
         if (lem === 'nemo') return ['niemand', 'niemandes', 'niemandem', 'niemanden'][gc];
         if (POSS[lem] && r.f.p === 'ADJ' && num === 'P' && h !== undefined && !(attrOf[h] || []).length && heads.includes(h)) return ART.P[gc] + ' ' + cap(possStem(lem)) + 'en';
         if (POSS[lem]) return possStem(lem) + EINW[num === 'P' ? 'P' : g][gc];
+        // uterque allein: Plural "beide", Singular "jeder von beiden"
+        if (lem === 'uterque') return num === 'P' ? ['beide', 'beider', 'beiden', 'beide'][gc] : 'jed' + DERW[g][gc] + ' von beiden';
         if (r.f.p === 'ADJ') {   // Adjektiv ohne Nomen: substantiviert ("die Guten")
           if (SUBST[lem]) { const nw = SUBST[lem]; const ng = nounInfo(nw).g; return (num === 'P' ? ART.P[gc] : ART[ng][gc]) + ' ' + nounForm(nw, gc, num); }
           if (QUANT[lem] && lem !== 'reliquus' && lem !== 'ceterus') return QUANT[lem] + (num === 'P' ? ['e', 'er', 'en', 'e'][gc] : DERW[g][gc]);

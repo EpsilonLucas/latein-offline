@@ -89,6 +89,12 @@
     return eng.analyze(word).map((a, k) => {
       const u = a.u !== undefined ? a.uo : null;
       const e = u ? null : eng.E[a.e];
+      // uterque (utrique, utrisque, utraque) ist ein eigenes Wort "jeder von beiden", kein uter + -que ("und welcher"):
+      // ab utrisque = von beiden Seiten
+      if (!u && a.tack === 'que' && /^uter\b/.test(eng.lemma(a.e).show)) {
+        return { k, sc: a.sc, f: a.d.feat, text: a.d.text, lemma: 'uterque, utraque, utrumque', pos: e.pos, de: 'jeder von beiden; beide', en: 'each (of two), both',
+          kind: e.kind, isSum: false, tack: '', sync: !!a.sync };
+      }
       return {
         k, sc: a.sc, f: a.d.feat, text: a.d.text,
         lemma: u ? u.lem : eng.lemma(a.e).show,
@@ -897,6 +903,18 @@
           const kb = ks.reduce((b, k) => (t.adj[k] < t.adj[b] ? k : b), ks[0]);
           t.adj[kb] = Math.min(...t.adj) - 0.1;
           return;
+        }
+        // c) Adjektiv direkt vor seinem Nomen, keine der beiden gewaehlten Lesarten passt zur anderen: das beste Paar aus
+        //    Lesarten, die in Fall, Zahl und Geschlecht uebereinstimmen (je hoechstens 1,5 schlechter als die beste), gewinnt.
+        //    magna vi = mit großer Kraft (Abl./Abl.; vorher magna Nom. und vi Dat.: "die Großen ... der Kraft"),
+        //    summa vi ab utrisque contenditur. Nicht bei Pronomen (dafuer b) und nicht, wenn das Nomen im Abl. abs. steht.
+        const u1 = W[i + 1];
+        //    Nicht, wenn das Nomen Genitiv ist: principes civitatis = die führenden Männer des Stammes (Genitiv-Attribut).
+        if (!asN && a.f.p === 'ADJ' && u1 && nbs.includes(u1) && prov(u1).f.cs !== 'GEN' && !W.some((x) => x.aa === u1.i)) {
+          const ka = near(t, (r) => r.f.p === 'ADJ', 1.5), kn = near(u1, (q) => q.f.p === 'N', 1.5);
+          let bp = null;
+          ka.forEach((k) => kn.forEach((m) => { if (fits(t.R[k], u1.R[m]) && (!bp || t.adj[k] + u1.adj[m] < bp[2])) bp = [k, m, t.adj[k] + u1.adj[m]]; }));
+          if (bp) { t.adj[bp[0]] = Math.min(...t.adj) - 0.1; u1.adj[bp[1]] = Math.min(...u1.adj) - 0.1; return; }
         }
         // b) Nomen folgt einem Pronomen mit eindeutigem Fall
         if (asN || !pull(a) || new Set(near(t, attrR, 1.5).map((k) => t.R[k].f.cs)).size !== 1) return;

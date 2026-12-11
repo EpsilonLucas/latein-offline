@@ -201,6 +201,13 @@ Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → n
    - Genus-Korrektur `GENFIX`: „der Teil“ statt „das Teil“ (22 Stellen in BG 7).
    - 81 BG-7-Sätze geändert, Wort für Wort gelesen, alle besser. Die „kleinere Überschneidung“ in 31 Sätzen kommt von „sehr“, das in der Musterübersetzung vorkommt und jetzt fehlt („die höchste Menge“ statt „die sehr höchstere Menge“).
 
+23. **Kongruenz Adjektiv vor Nomen, *uterque*, Urheber im unpersönlichen Passiv**, 49,44 → 49,46 %
+   - `decide()` Regel 5c: Steht ein Adjektiv direkt vor seinem Nomen und passt keine der beiden gewählten Lesarten zur anderen, gewinnt das beste übereinstimmende Paar (je höchstens 1,5 schlechter): *Magna vi hostes castra oppugnant* → „Die Feinde greifen mit großer Kraft das Lager an“ (vorher „Die Großen greifen der Kraft …“). Nicht, wenn das Nomen Genitiv ist (*principes civitatis*: ein erster Versuch machte daraus „die ersten Stämme“).
+   - *uterque* wird nicht mehr als *uter* + *-que* („und welcher von beiden“) gelesen: *utrique* → „beide“, *utraque ex parte* → „von jeder Seite“, *utrisque copiis* → „den beiden Truppen“.
+   - Unpersönliches Passiv mit Urheber (*a/ab* + Person): der Urheber wird Subjekt des Aktivsatzes: *Summa vi ab utrisque contenditur* → „Beide eilen mit höchster Kraft“ (vorher „Die Höchstere wird der Kraft von welcher von beiden geeilt“), *Ab nostris acriter pugnatum est* → „Die Unseren kämpften heftig“. Nicht in Sätzen, die ihr Subjekt mit dem vorigen teilen (16,3 verlor sonst „von den Unseren“).
+   - 19 BG-7-Sätze geändert, alle besser oder gleich. 2,3 „Dann gingen alle von der Versammlung weg“ (vorher „Dann ging man von allen …“, kleinere Überschneidung, weil *ab omnibus* eigentlich zum Abl. abs. gehört; inhaltlich gleichwertig).
+   - Offen: *contendo* heißt hier „kämpfen“, nicht „eilen“; die Wahl hängt am Zusammenhang (mit Ziel = eilen).
+
 ## Bekannte Schwächen (Arbeitsliste)
 
 Jeweils ein Beispielsatz mit der heutigen Ausgabe. Am wichtigsten für Louis sind Fehler, die in Caesar-Sätzen häufig vorkommen.
