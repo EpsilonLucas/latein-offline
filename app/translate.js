@@ -920,6 +920,23 @@
           subjI = cand.length ? cand[0] : null;
         }
       }
+      // Unpersoenliches Passiv intransitiver Verben (Liste IMPPASS oder INTRANS im Woerterbuch) ohne Subjekt: deutsch "man" + Aktiv.
+      // Pugnatur omnibus locis = Man kaempft an allen Stellen; Eo cum esset ventum = Als man dorthin gekommen war;
+      // Huc concurritur = Man laeuft hierher zusammen. Ein intransitives Verb hat kein Objekt, das Subjekt des Passivs werden koennte,
+      // also ist "er wurde gekaempft" immer falsch. Gerundivum (Pugnandum est) = man muss kaempfen.
+      const impI = (r) => r && (IMPPASS.test(lemOf(r)) || r.kind === 'INTRANS');
+      let manP = false;
+      // Nicht bei Urheber mit a/ab (ab nostris occurrebatur): dort handeln genannte Personen, "man" waere falsch.
+      const agentAb = idx.some((i) => W[i].gov && W[W[i].gov.i] && /^(a|ab|abs)$/.test(norm(W[W[i].gov.i].w)) && C(W[i]) &&
+        (C(W[i]).f.p === 'PRON' || /^[PGN]$/.test(C(W[i]).kind || '') || /^(noster|uester|suus|meus|tuus)$/.test(lemOf(C(W[i])))));
+      if (fin && !c.pc && c.nci === undefined && c.type !== 'aci' && c.type !== 'aa' && subjI === null && !agentAb && (fin.f.pe || '3') === '3' && fin.f.n === 'S' &&
+          !idx.some((i) => !W[i].gov && heads.includes(i) && C(W[i]) && C(W[i]).f.cs === 'NOM' && i !== ppp)) {
+        if (!fin.isSum && fin.f.p === 'V' && fin.f.vo === 'PASSIVE' && !fin.f.dep && impI(fin)) {
+          manP = true; fin = Object.assign({}, fin, { f: Object.assign({}, fin.f, { vo: 'ACTIVE' }) });
+        } else if (fin.isSum && ppp !== null && C(W[ppp]).f.g === 'N' && C(W[ppp]).f.n === 'S' && !C(W[ppp]).f.dep && impI(C(W[ppp]))) {
+          manP = true; if (!ger) C(W[ppp]).f = Object.assign({}, C(W[ppp]).f, { dep: true });   // wie ein Deponens: ventum est = man kam
+        }
+      }
       // suus bezieht sich auf das Subjekt: im Plural "ihr" (Galli suos reduxerunt = die Gallier führten die Ihren zurück,
       // caede suorum visa = das Gemetzel unter den Ihren), sonst "sein". Im Abl. abs., AcI und Partizip als Relativsatz
       // ist das Subjekt des Hauptsatzes gemeint. Im konjunktivischen Gliedsatz kann suus auch das Hauptsatz-Subjekt meinen
@@ -1281,7 +1298,10 @@
           const k2 = fin.f.m === 'SUB' && (isM || c.mode === 'irr');
           // Erzaehlung: Perfekt Passiv / Deponens in der 3. Person als Praeteritum (wurde vertrieben, griff an)
           const narr = t === 'PRES' && fin.f.m !== 'SUB' && pe === '3' && (isM || c.type === 'rel');
-          if (ger) {
+          if (ger && manP) {   // pugnandum est = man muss kaempfen
+            vparts.fin = (k2 ? AUX.muessen.k : /IMPF|PERF|PLUP/.test(t) ? AUX.muessen.t : AUX.muessen.p)[i6];
+            vparts.end = [...v.map(refl), vi.inf];
+          } else if (ger) {
             vparts.fin = (k2 ? AUX.muessen.k : /IMPF|PERF|PLUP/.test(t) ? AUX.muessen.t : AUX.muessen.p)[i6];
             vparts.end = [...v.map(refl), vi.pp, t === 'FUT' ? 'werden müssen' : 'werden'];
             if (t === 'FUT') vparts.fin = AUX.werden.p[i6];
@@ -1413,7 +1433,7 @@
         if (possDat !== null) return np(possDat, 0);
         if (c.aaAct) return c.aaAct;
         if (resDem) return 'dies';
-        if (c.nci !== undefined) return 'man';
+        if (c.nci !== undefined || (manP && subjPron !== '' && !c.shared && c.zu === undefined)) return 'man';
         if (subjI !== null && subjI !== undefined) return (neSubj ? 'nicht einmal ' : '') + np(subjI, 0) + (subj2 !== null ? ' und ' + np(subj2, 0) : '');
         if (c.type === 'aa' || subjPron === '' || c.shared || c.impers || impPass) return '';
         return fin || c.type === 'aci' ? pronSubj() : '';
@@ -1650,13 +1670,15 @@
           const ld = [...(c.que ? ['und'] : []), ...lead];
           words = c.shared || !subjText ? [...ld, f, ...rf, ...mid, ...endPart] : [...ld, f, subjText, ...rf, ...mid, ...endPart];
           if (!c.shared && subjText && !ld.length) words = [subjText, f, ...rf, ...mid, ...endPart];
-          if (!c.shared && subjText && ld.length) words = [...ld, subjText, f, ...rf, ...mid, ...endPart];
+          // Konjunktion (und, aber, denn) besetzt kein Vorfeld: "und er ging"; ein Adverb (dann, deshalb) schon: "dann ging er"
+          if (!c.shared && subjText && ld.length) words = ld.every((x) => /^(und|aber|denn|oder|sondern|doch)$/i.test(x)) ? [...ld, subjText, f, ...rf, ...mid, ...endPart] : [...ld, f, subjText, ...rf, ...mid, ...endPart];
         } else if (c.type === 'main') {
           if (!f) words = [...lead, subjText, ...rf, ...mid, ...endPart];
           else if (q && /^(wer|was)$/.test(subjText)) words = [...lead, subjText, f, ...rf, ...mid, ...endPart];
           else if (q && mid.length && /^(wer|was|wen|wem|wessen|warum|wie|wo|wann|woher|wohin|weshalb|wieso)\b/i.test(mid[0])) words = [...lead, mid[0], f, subjText, ...rf, ...mid.slice(1), ...endPart];
           else if (verbFirst || q) words = [...lead, f, subjText, ...rf, ...mid, ...endPart];
-          else if (subjText) words = [...lead, subjText, f, ...rf, ...mid, ...endPart];
+          // Verbzweitstellung: Adverb im Vorfeld (Tum Caesar discessit = Dann ging Caesar weg), Konjunktion nicht (Sed Caesar = Aber Caesar ging)
+          else if (subjText) words = lead.every((x) => /^(und|aber|denn|oder|sondern|doch)$/i.test(x)) ? [...lead, subjText, f, ...rf, ...mid, ...endPart] : [...lead, f, subjText, ...rf, ...mid, ...endPart];
           else words = mid.length ? [...lead, mid[0], f, ...rf, ...mid.slice(1), ...endPart] : [...lead, f, ...rf, ...endPart];
         } else {
           const conj = c.type === 'aci' ? (c.co2 ? 'und' : 'dass') : c.type === 'aa' ? c.conj2 : c.type === 'rel' ? null : c.conjWord ? c.conjWord : (SUBJ[c.conj] ? SUBJ[c.conj](fin && fin.f.m === 'SUB') : c.conj);
@@ -1722,6 +1744,8 @@
   const APPN = /^(flumen|fluuius|oppidum|urbs|mons|insula|uicus|legatus|rex|dux|imperator|tribunus|centurio|praefectus|princeps)$/;
   // Verben des Erfahrens und Wahrnehmens: Abl. abs. wird aktiv mit dem Hauptsatz-Subjekt (re cognita = nachdem er dies erfahren hatte)
   const AAACT = /^(cognosco|comperio|intellego|animaduerto|uideo|conspicio|perspicio|audio|reperio|conspicor)$/;
+  // Intransitive Verben, deren Passiv nur unpersoenlich vorkommt (pugnatur, ventum est = man kaempft, man kam); siehe manP
+  const IMPPASS = /^(pugno|propugno|dimico|certo|decerto|contendo|curro|concurro|accurro|occurro|succurro|procurro|decurro|uenio|peruenio|conuenio|aduenio|subuenio|eo|abeo|adeo|redeo|exeo|transeo|prodeo|cedo|discedo|accedo|procedo|concedo|recedo|resisto|propero|festino|appropinquo|nauigo|insto)$/;
   // Verben, deren deutsche Bedeutung ohne Akkusativobjekt wechselt (siehe verbal)
   const INTRG = { uinco: 'siegen', incolo: 'wohnen', exspecto: 'warten', habito: 'wohnen' };
   // Flussname (Woerterbuch: "river" bzw. "Fluss")

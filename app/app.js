@@ -430,6 +430,10 @@
         if (!sumSegs.has(t.seg)) return;
         near(t, (r) => r.f.p === 'VPAR' && (r.f.t === 'PERF' || (r.f.t === 'FUT' && r.f.vo === 'PASSIVE')) && (r.f.cs === 'NOM' || r.f.cs === 'ACC'), 2.5)
           .forEach((k) => { t.adj[k] -= 1.0; });
+        // 2-1) Neben einer finiten Form von esse ist das PPP Nominativ (Perfekt Passiv), nicht Akkusativ: cum esset ventum,
+        //      ventum est = man kam. Ein Akkusativ-PPP steht nur beim Infinitiv esse (AcI: ventum esse). Distanz hoechstens 2.
+        if (W.some((u) => u.seg === t.seg && Math.abs(u.i - t.i) <= 2 && u !== t && near(u, (r) => r.isSum && isFinite(r), 1).length))
+          t.R.forEach((r, k) => { if (r.f.p === 'VPAR' && r.f.t === 'PERF' && r.f.cs === 'ACC' && t.R.some((q) => q.f.p === 'VPAR' && q.f.t === 'PERF' && q.f.cs === 'NOM' && q.lemma === r.lemma)) t.adj[k] += 0.5; });
       });
     }
     // 2b) Subjunktionen: Konjunktion statt Adverb/Pronomen, wenn ein Praedikat folgt

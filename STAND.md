@@ -182,6 +182,17 @@ Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → n
    - 16 BG-7-Sätze geändert, gelesen: 14 besser, 2 gleich (5,1, 4,2 nur Kommas). Erste Fassungen verloren Namen oder Attribute (47,7 *Fabius*, 76,4 *Arverno*) und machten Fehlgriffe wie „Lucterius, den Menschen“ und „Viridomarus, der Dank“; die Regel wurde eingeschränkt, bis keiner mehr übrig war.
    - Offen: gereihte Apposition (*Sedulius, dux et princeps Lemovicum*), Beinamen, die das Wörterbuch als Adjektiv liest (*C. Fufium Citam* → „die Rasche“).
 
+20. **Unpersönliches Passiv intransitiver Verben → „man“** (Welle 2, neu aus BG 7), 49,13 → 49,32 %
+   - Passiv 3. Sg. eines intransitiven Verbs ohne Subjekt (Liste `IMPPASS`: *pugno, venio, curro, eo, cedo, contendo …* und Wörterbuchart INTRANS) wird aktiv mit „man“: *Pugnatur una omnibus in partibus* → „Man kämpft … in allen Teilen“ (vorher „Er wird … gekämpft“), *Ad castra ventum est* → „Man kam zum Lager“, *huc concurritur* → „man läuft hierher zusammen“, *cum acerrime pugnaretur* → „als man … kämpfte“, *Pugnandum est* → „Man muss kämpfen“.
+   - Nicht bei Urheber mit *a/ab* (*ab nostris occurrebatur*) und nicht in zu-Infinitiven („um … zu gehen“ ohne „man“).
+   - `decide()` Regel 2-1: Neben einer finiten Form von *esse* (Abstand ≤ 2) bekommt das Akkusativ-PPP eine Strafe von 0,5, wenn dasselbe Partizip auch Nominativ sein kann (*esset ventum*, *ventum est*). Ein erster Versuch, den Nominativ zu bevorzugen, machte aus *defessi erant* ein Deponens-Partizip (Rückschritt in blind2 3); die Strafe auf den Akkusativ hat diese Wirkung nicht.
+   - 11 BG-7-Sätze geändert: 10 besser, 61,1 gleich schlecht („die Ahnungslosen das erhobene Wetter“ statt „erhoben das Wetter“, beides falsch für *erat coorta tempestas*).
+   - Offen: *Eo cum esset ventum* (61,1): der Gliedsatz wird falsch abgegrenzt, *ventum* landet im Hauptsatz. *Summa vi ab utrisque contenditur* (70,1): *summa* wird Subjekt statt Attribut zu *vi*.
+
+21. **Verbzweitstellung nach Adverb im Vorfeld**, 49,32 → 49,32 %
+   - Steht ein Adverb wie *tum, itaque, igitur* vorn, rückt das finite Verb vor das Subjekt: *Tum Caesar ab concilio discessit* → „Dann ging Caesar von der Versammlung weg“ (vorher „Dann Caesar ging“). Konjunktionen (*und, aber, denn, oder, sondern, doch*) besetzen das Vorfeld nicht: „Aber Caesar ging …“.
+   - 14 BG-7-Sätze geändert, alle nur in der Wortstellung, alle besser (Überschneidung gleich; „kleiner“ ist Rundung).
+
 ## Bekannte Schwächen (Arbeitsliste)
 
 Jeweils ein Beispielsatz mit der heutigen Ausgabe. Am wichtigsten für Louis sind Fehler, die in Caesar-Sätzen häufig vorkommen.
