@@ -23,6 +23,10 @@ Die Vorschau der Dateien-App führt kein JavaScript aus. Deshalb kann **keine Da
 
 Diese Wege wurden nicht auf einem echten iPhone ausprobiert.
 
+**Zeigt die Dateien-App nur Code (Text)?** Dann heißt die Datei beim Herunterladen `Latein-offline.html.txt` (so geschehen am 11.12.2026; der Inhalt war unverändert). Die Dateien-App entscheidet nach der Endung, und `.txt` zeigt sie als Text. Abhilfe:
+- in der Dateien-App „…“ → Darstellungsoptionen → alle Dateiendungen einblenden, dann die Datei umbenennen und `.txt` löschen („.html verwenden“ bestätigen), oder
+- die Dateien als ZIP herunterladen (z. B. das ganze Repo als ZIP) und in der Dateien-App durch Antippen entpacken. Im ZIP behalten sie ihre Namen.
+
 ## Geprüft (11.12.2026)
 
 In **Chromium** (`node test/einzeldatei-test.js`) und in **WebKit**, der Engine von Safari (`xvfb-run -a /usr/bin/python3.12 test/einzeldatei-webkit.py`, WebKitGTK 2.52), jeweils über `file://` bei 390 px Breite:
