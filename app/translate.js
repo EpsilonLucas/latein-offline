@@ -745,6 +745,14 @@
         if (!['ADJ', 'VPAR', 'PRON', 'NUM'].includes(r.f.p) || !r.f.cs) return;
         // esse ohne anderes Praedikat: Komparativ/Adjektiv ist Praedikatsnomen (murus altior erat)
         if (r.f.p === 'ADJ' && r.f.cmp === 'COMP' && isPredAdjRaw(i) && ppp === null) return;
+        // ebenso ein Adjektiv direkt neben esse, das hinter seinem Nomen steht und kein Nomen hinter sich hat:
+        // Galli fortissimi sunt = Die Gallier sind sehr tapfer (vorher "Die sehr tapferen Gallier sind"), oppidum magnum est.
+        // Nicht bei Mengen- und Pronominaladjektiven (Hostes multi erant) und nicht, wenn ein Nomen folgt (erat magna multitudo).
+        if (r.f.p === 'ADJ' && isPredAdjRaw(i) && ppp === null && fin && fin.isSum && Math.abs(i - finI) === 1 && !QUANT[lemOf(r)] &&
+            !/^(omnis|totus|cunctus|ipse|solus|unus|nullus|alius|alter|reliquus|ceterus|multus|paucus|tantus|quantus|talis|qualis|noster|uester|suus|meus|tuus)$/.test(lemOf(r)) &&
+            heads.some((h) => h < i && C(W[h]) && C(W[h]).f.p === 'N' && C(W[h]).f.cs === 'NOM' && agree(C(W[h]).f, r.f)) &&
+            !idx.some((j) => j > i && j <= i + 3 && C(W[j]) && C(W[j]).f.p === 'N' && C(W[j]).f.cs === 'NOM' && agree(C(W[j]).f, r.f)) &&
+            heads.filter((h) => C(W[h]) && C(W[h]).f.p === 'N' && C(W[h]).f.cs === 'NOM' && !W[h].gov).length === 1) return;
         let best = null, bd = 9;
         const q2 = /^(omnis|totus|cunctus|ipse|solus|unus|nullus)$/.test(lemOf(r));
         const verbBetween = (h) => W.some((u, j) => j > Math.min(h, i) && j < Math.max(h, i) && (!idx.includes(j) || (C(u) && C(u).f.p === 'V')));
@@ -1584,7 +1592,8 @@
           if (cs === 'ACC') { bareHit = false; const t2 = und + np(i, 3, { bare: 'mass' }); if (bareHit && mid === mid0) massObj.push({ i, t: t2, und }); mid.push(t2); return; }
           mid.push(und + np(i, cs === 'NOM' ? 0 : CI[cs] !== undefined ? CI[cs] : 3)); return;
         }
-        if (isPredAdj(i)) { preds.push(r.f.cmp === 'COMP' ? cmpForm(gloss(r)) : gloss(r)); return; }
+        // Superlativ als Praedikat: Elativ "sehr tapfer"; echte Superlative "am größten", "am höchsten"
+        if (isPredAdj(i)) { const g0 = gloss(r), sw = r.f.cmp === 'SUPER' ? supWord(lemOf(r), g0) : ''; preds.push(r.f.cmp === 'COMP' ? cmpForm(g0) : !sw ? g0 : /^sehr /.test(sw) ? sw : 'am ' + sw + 'en'); return; }
         if ((p === 'ADV' || p === 'CONJ') && lem === 'quam' && W.some((u) => C(u) && C(u).f.cmp === 'COMP')) { cmpQ = true; return; }
         if (p === 'ADV') {
           if (lem === 'non' || lem === 'haud') {
@@ -1725,6 +1734,7 @@
   const SUBST = { romanus: 'Römer', graecus: 'Grieche', gallus: 'Gallier', germanus: 'Germane', amicus: 'Freund', inimicus: 'Feind', hostilis: 'Feind', mortalis: 'Mensch', propinquus: 'Verwandter', socius: 'Verbündeter', barbarus: 'Barbar', sapiens: 'Weiser', superus: 'Gott', posterus: 'Nachkomme', maior: 'Vorfahr', princeps: 'Anführer', hibernus: 'Winterlager' };
   // Bedeutungen, die bei Caesar besser passen als die erste Woerterbuch-Bedeutung
   const GLOSS = {
+    fortis: 'tapfer',   // Schulbedeutung bei Caesar (fortissimi sunt Belgae = die Tapfersten sind die Belgier)
     paco: 'befrieden', procedo: 'vorrücken', produco: 'vorführen', incendo: 'anzünden', premo: 'bedrängen', deicio: 'vertreiben',
     mercator: 'Händler', dux: 'Anführer', fortiter: 'tapfer', caesar: 'Caesar', 'princeps:N': 'Anführer', necessitas: 'Notlage', doceo: 'darlegen', careo: 'entbehren', fruor: 'genießen', uescor: 'essen', cibus: 'Nahrung', recupero: 'zurückgewinnen', sequor: 'verfolgen', utor: 'benutzen', egeo: 'brauchen',
     subito: 'plötzlich', undique: 'von allen Seiten', postridie: 'am nächsten Tag', expugno: 'erobern', consilium: 'Plan',
@@ -1750,7 +1760,7 @@
   const NAMES = {
     Haedui: 'Häduer', Aedui: 'Häduer', Haeduus: 'Häduer', Aeduus: 'Häduer', Arverni: 'Arverner', Sequani: 'Sequaner', Helvetii: 'Helvetier',
     Bituriges: 'Biturigen', Carnutes: 'Karnuten', Senones: 'Senonen', Lingones: 'Lingonen', Remi: 'Remer', Treveri: 'Treverer', Mandubii: 'Mandubier',
-    Allobroges: 'Allobroger', Boii: 'Boier', Parisii: 'Parisier', Belgae: 'Belger', Aquitani: 'Aquitanier', Ruteni: 'Rutener', Cadurci: 'Kadurker',
+    Allobroges: 'Allobroger', Boii: 'Boier', Parisii: 'Parisier', Belgae: 'Belgier', Aquitani: 'Aquitanier', Ruteni: 'Rutener', Cadurci: 'Kadurker',
     Lemovices: 'Lemoviker', Pictones: 'Piktonen', Turoni: 'Turonen', Aulerci: 'Aulerker', Nervii: 'Nervier', Bellovaci: 'Bellovaker',
     Suessiones: 'Suessionen', Segusiavi: 'Segusiaver', Gabali: 'Gabaler', Helvii: 'Helvier', Volcae: 'Volker', Ambarri: 'Ambarrer', Veneti: 'Veneter'
   };

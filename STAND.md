@@ -208,6 +208,13 @@ Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → n
    - 19 BG-7-Sätze geändert, alle besser oder gleich. 2,3 „Dann gingen alle von der Versammlung weg“ (vorher „Dann ging man von allen …“, kleinere Überschneidung, weil *ab omnibus* eigentlich zum Abl. abs. gehört; inhaltlich gleichwertig).
    - Offen: *contendo* heißt hier „kämpfen“, nicht „eilen“; die Wahl hängt am Zusammenhang (mit Ziel = eilen).
 
+24. **Prädikatsadjektiv neben *esse*, Wortwahl *fortis*, *Belgae***, 49,46 → 49,46 %
+   - Ein Adjektiv direkt neben einer finiten Form von *esse*, das hinter seinem Nomen steht und kein Nomen hinter sich hat, ist Prädikat, nicht Attribut: *Galli fortissimi sunt* → „Die Gallier sind sehr tapfer“ (vorher „Die sehr mutigen Gallier sind“), *Oppidum magnum est* → „Die Stadt ist groß“. Wie bisher beim Komparativ (*murus altior erat*). Nicht bei Mengen- und Pronominaladjektiven (*Hostes multi erant*) und nicht, wenn ein Nomen folgt (*erat magna multitudo*).
+   - Superlativ als Prädikat: Elativ „sehr tapfer“, echte Superlative „am größten“.
+   - GLOSS *fortis* = „tapfer“ (Schulbedeutung, vorher „mutig“); *Belgae* = „Belgier“ (vorher „Belger“).
+   - 1 Testsatz (blind3 10 „tapferer“, wie die Musterlösung) und 1 BG-7-Satz geändert, beide besser.
+   - Offen: *Erat magna multitudo* → „Die große Menge war“ (richtig: „Es gab eine große Menge“, existenzielles *esse*).
+
 ## Bekannte Schwächen (Arbeitsliste)
 
 Jeweils ein Beispielsatz mit der heutigen Ausgabe. Am wichtigsten für Louis sind Fehler, die in Caesar-Sätzen häufig vorkommen.
