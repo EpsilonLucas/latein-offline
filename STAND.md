@@ -153,11 +153,16 @@ Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → n
    - Tabelle `INTRG` statt Einzelfall *vinco*: ohne Objekt *vincere* → „siegen“, *incolere* → „wohnen“ (*Germani trans Rhenum incolunt* → „Die Germanen wohnen jenseits des Rheins“, vorher „bewohnen jenseits“), *exspectare* → „warten“.
    - 1 Testsatz (blind3 2) und 2 BG-7-Sätze geändert, alle besser.
 
-15. **Subjektwahl (Regel 2c): Genitiv ist kein Subjekt-Kandidat, Adjektiv kein zweites Objekt** , 49,01 → 49,01 %
+15. **Subjektwahl (Regel 2c): Genitiv ist kein Subjekt-Kandidat, Adjektiv kein zweites Objekt**, 49,01 → 49,01 %
    - Ein Wort, dessen beste Lesart Genitiv ist und dessen Nominativ deutlich schlechter, wird nur Notkandidat: *Iussu Caesaris milites castra muniverunt* → „Die Soldaten befestigten auf Befehl Caesars das Lager“ (vorher „Sie befestigten … die Soldaten das Lager“, weil *Caesaris* als Nom. Pl. Subjekt wurde).
    - Ein Nomen aus einem anderen Abschnitt mit eigenem Infinitiv (AcI) ist kein Subjekt des finiten Verbs, außer das Verb nimmt selbst einen Infinitiv (Liste `INFGOV`).
    - Bei ausdrücklich transitivem Verb zählt ein Adjektiv nicht als zweites Akkusativobjekt (ein Neutrum davor wird dann Objekt, nicht Subjekt): 41,2 „Sie zeigten … das angegriffene Lager“, 61,4 „verteilten sie … alle Legionen“, 56,2 „Denn er meinte dies nicht einmal“.
    - 12 BG-7-Sätze geändert, gelesen: 8 besser, 4 gleich. Erste Fassungen hatten 5 Rückschritte (14,2 AcI, 43,1, 52,2, 58,1, 70,1); die Regel wurde eingeschränkt, bis keiner mehr übrig war.
+
+16. **Genitiv nach fester Zeitangabe gehört zum folgenden Nomen**, 49,01 → 49,01 %
+   - Steht ein Genitiv zwischen einer festen Zeitangabe im Ablativ (*prima luce, eo die, media nocte*) und einem Nomen, gehört er zum Nomen: *Prima luce hostium acies a nostris conspecta est* → „Die Schlachtreihe der Feinde wurde bei Tagesanbruch von den Unseren erblickt“ (vorher „beim ersten Licht der Feinde“, nach Nr. 11 fiel „der Feinde“ ganz weg).
+   - Ein erster Versuch („jedes Nomen mit Attribut davor ist geschlossen“) brachte 6 Rückschritte, weil Mengenwörter den folgenden Genitiv nehmen (*magno numero militum*); deshalb nur Zeitangaben.
+   - 1 Testsatz und 1 BG-7-Satz (40,4 „mit der Anstrengung des Wegs“) geändert, beide besser.
 
 ## Bekannte Schwächen (Arbeitsliste)
 

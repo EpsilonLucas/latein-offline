@@ -811,8 +811,12 @@
       heads.forEach((h) => {
         const r = C(W[h]);
         if (r.f.cs !== 'GEN' || possG.has(h)) return;
+        // Bei gleichem Abstand gewinnt das vorangehende Nomen, ausser es ist eine feste Zeitangabe im Ablativ (prima luce, eo die,
+        // media nocte) und dahinter steht ein Nomen: Prima luce hostium acies = bei Tagesanbruch die Schlachtreihe der Feinde
+        // (nicht "beim ersten Licht der Feinde"). Mengenwoerter behalten den Genitiv: magno numero militum = mit einer großen Zahl Soldaten.
+        const closed = (j) => j < h && TIME[lemOf(C(W[j]))] && C(W[j]).f.cs === 'ABL' && heads.includes(h + 1) && C(W[h + 1]) && C(W[h + 1]).f.p === 'N';
         const cand = heads.filter((j) => j !== h && !possG.has(j) && Math.abs(j - h) <= 2 && (C(W[j]).f.cs !== 'GEN' || j === h - 1) && !(j === h - 2 && heads.includes(h - 1)))
-          .sort((a, b) => Math.abs(a - h) - Math.abs(b - h) || a - b);
+          .sort((a, b) => Math.abs(a - h) - Math.abs(b - h) || (closed(a) - closed(b)) || a - b);
         const nb = cand[0];
         if (nb !== undefined) { (genOf[nb] = genOf[nb] || []).push(h); used.add(h); }
       });
@@ -1436,8 +1440,8 @@
             const noArt = !tp && r.f.n !== 'P' && at.some((a) => C(W[a]).f.p === 'ADJ') && !at.some((a) => DEM[lemOf(C(W[a]))] || POSS[lemOf(C(W[a]))]);
             if (lem === 'nox' && at.some((a) => lemOf(C(W[a])) === 'medius')) { mid.push(und + 'um Mitternacht'); return; }
             // feste Zeit- und Marschangaben: prima luce = bei Tagesanbruch, magnis itineribus = in Eilmärschen
-            if (lem === 'lux' && r.f.n !== 'P' && at.some((a) => lemOf(C(W[a])) === 'primus')) { mid.push(und + 'bei Tagesanbruch'); return; }
-            if (lem === 'iter' && r.f.n === 'P' && at.some((a) => /^(magnus|maximus)$/.test(lemOf(C(W[a]))))) { mid.push(und + 'in Eilmärschen'); return; }
+            if (lem === 'lux' && r.f.n !== 'P' && at.some((a) => lemOf(C(W[a])) === 'primus')) { mid.push(und + 'bei Tagesanbruch' + genTail(i)); return; }
+            if (lem === 'iter' && r.f.n === 'P' && at.some((a) => /^(magnus|maximus)$/.test(lemOf(C(W[a]))))) { mid.push(und + 'in Eilmärschen' + genTail(i)); return; }
             // iussu (Ablativ von iussus) = auf Befehl, iniussu = ohne Befehl: iussu Caesaris = auf Befehl Caesars
             if (lem === 'casus' && r.f.n !== 'P' && !at.length && !(genOf[i] || []).length) { mid.push(und + 'zufällig'); return; }   // casu = zufällig
             if (lem === 'iussus' || lem === 'iniussus') { mid.push(und + (lem === 'iussus' ? 'auf ' : 'ohne ') + np(i, 3, { noArt: true })); return; }
