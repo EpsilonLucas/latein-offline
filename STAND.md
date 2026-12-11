@@ -193,6 +193,14 @@ Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → n
    - Steht ein Adverb wie *tum, itaque, igitur* vorn, rückt das finite Verb vor das Subjekt: *Tum Caesar ab concilio discessit* → „Dann ging Caesar von der Versammlung weg“ (vorher „Dann Caesar ging“). Konjunktionen (*und, aber, denn, oder, sondern, doch*) besetzen das Vorfeld nicht: „Aber Caesar ging …“.
    - 14 BG-7-Sätze geändert, alle nur in der Wortstellung, alle besser (Überschneidung gleich; „kleiner“ ist Rundung).
 
+22. **Superlativ, Komparativ, *idem*, Genus „der Teil“** (Wortformen, Teil von Schwäche Nr. 9), 49,32 → 49,44 %
+   - Adjektive, die selbst Superlative sind (Tabelle `SUPL`: *summus, proximus, infimus, extremus, ultimus …*), bekommen kein „sehr“ mehr: *in summo monte* → „auf dem höchsten Berg“ (vorher „auf dem sehr höchsteren Berg“, 20-mal in BG 7), *proxima nocte* → „in der nächsten Nacht“.
+   - Unregelmäßige deutsche Superlative werden echte Superlative (`SUPDE`): *maximam partem* → „den größten Teil“. Sonst bleibt der Elativ: *altissimo monte* → „auf einem sehr hohen Berg“, *fortissimi* → „sehr tapfer“.
+   - Komparative von *superus, inferus, exter* (`CMPL`): „der oberen Stelle“, „der untere Teil“, „die äußeren Befestigungen“ (vorher „obenere“, „untenere“, „auswärtigere“); *superior* bei Zeitwörtern → „früher“: *superioribus diebus* → „an den früheren Tagen“. Die Superlativ-Tabelle gilt für *posterus* nur in der Superlativform: *postero die* bleibt „am folgenden Tag“ (ein erster Versuch machte daraus „am letzten Tag“).
+   - *idem* als Attribut: „in denselben Teil“, „an demselben Tag“ (vorher „ins derselbe Teil“, „am derselben“); als Pronomen „dasselbe“ statt „dasselben“.
+   - Genus-Korrektur `GENFIX`: „der Teil“ statt „das Teil“ (22 Stellen in BG 7).
+   - 81 BG-7-Sätze geändert, Wort für Wort gelesen, alle besser. Die „kleinere Überschneidung“ in 31 Sätzen kommt von „sehr“, das in der Musterübersetzung vorkommt und jetzt fehlt („die höchste Menge“ statt „die sehr höchstere Menge“).
+
 ## Bekannte Schwächen (Arbeitsliste)
 
 Jeweils ein Beispielsatz mit der heutigen Ausgabe. Am wichtigsten für Louis sind Fehler, die in Caesar-Sätzen häufig vorkommen.

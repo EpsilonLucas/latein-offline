@@ -86,7 +86,9 @@
     return 'M';
   }
   function nounInfo(word) {
-    const m = G.n[word];
+    const m0 = G.n[word];
+    // Genus-Korrekturen der Formentabelle: der Teil (pars), nicht das Teil
+    const m = m0 && GENFIX[word] ? [GENFIX[word], ...m0.slice(1)] : m0;
     // einige Eintraege der Formentabelle tragen den Artikel mit ("der Fall", "den Fall"): Artikel abschneiden, np setzt ihn selbst
     if (m) return { g: m[0], f: m.slice(1, 9).map((x) => (typeof x === 'string' ? x.replace(/^(der|die|das|den|dem|des) /, '') : x)), pl: m[9] === 1 };
     return { g: guessGender(word), f: null, pl: false };
@@ -996,6 +998,8 @@
             pre.push('jed' + DERW[g][gc]); art = 'def0'; return;
           }
           if (al === 'ipse') { post.push('selbst'); return; }
+          // idem als Attribut: bestimmter Artikel + "selb" in einem Wort (in eandem partem = in denselben Teil; vorher "in den derselben Teil")
+          if (al === 'idem') { pre.push('selb'); art = 'def'; return; }
           // reliquus/ceterus = "die übrigen": mit bestimmtem Artikel (reliquis civitatibus = den übrigen Stämmen), anders als
           // multi/pauci (viele, wenige), die ohne Artikel stehen; hinter "alle/diese" (ex reliquis omnibus partibus = aus allen
           // übrigen Teilen), deshalb erst nach der Schleife eingefuegt
@@ -1004,8 +1008,9 @@
           if (al === 'unus' && num === 'S' && ar.f.s !== 'ORD') { pre.push(INDEF[g][gc]); if (art === 'def') art = 'none0'; return; }
           if ((ar.f.p === 'NUM' || /^(duo|tres)$/.test(al)) && ar.f.s !== 'ORD') { pre.push(gloss(ar).split(' ')[0]); if (art === 'def') art = 'none0'; return; }
           let aw = ar.f.p === 'VPAR' ? partWord(ar) : gloss(ar);
-          if (ar.f.p === 'ADJ' && ar.f.cmp === 'COMP') aw = cmpForm(aw);
-          if (ar.f.p === 'ADJ' && ar.f.cmp === 'SUPER') aw = 'sehr ' + aw;
+          // superior bei Zeitwoertern = frueher: superioribus diebus = in den früheren Tagen, superiore bello = im früheren Krieg
+          if (ar.f.p === 'ADJ' && ar.f.cmp === 'COMP') aw = al === 'superus' && /^(dies|annus|tempus|bellum|proelium|uictoria|pugna|nox|aestas|hiems|mensis)$/.test(lem) ? 'früher' : CMPL[al] || cmpForm(aw);
+          if (ar.f.p === 'ADJ' && (ar.f.cmp === 'SUPER' || SUPL[al])) aw = supWord(al, aw);
           if (al === 'tantus') aw = 'so groß';
           if (/\s/.test(aw) && !/^(sehr|so) /.test(aw)) { post.push(aw); return; }
           pre.push(aw);
@@ -1062,7 +1067,9 @@
         }
         if (!river && proper && num !== 'P' && gc === 1 && !attrs.length && possW === null && /^[A-ZÄÖÜ]/.test(word)) return (/[sxzß]$/.test(word) ? 'des ' + word : word + 's') + genTail(h) + relTail(h);   // des Vercingetorix, Caesars
         if (!/^[A-ZÄÖÜ\[]/.test(noun) && !proper && r.f.p !== 'N') noun = noun.charAt(0).toUpperCase() + noun.slice(1);   // substantiviertes Adjektiv
-        parts.push(artWord, ...(possW === null ? decl : /^all/.test(decl[0] || '') ? [decl[0], possW, ...decl.slice(1)] : [possW, ...decl]), noun, ...post);
+        if (artWord && /^selb/.test(decl[0] || '')) { parts.push(artWord + decl[0]); decl.shift(); }
+        else { parts.push(artWord); if (/^selb/.test(decl[0] || '')) decl.shift(); }   // eodem illo munere: neben einem Demonstrativ entfällt "selb
+        parts.push(...(possW === null ? decl : /^all/.test(decl[0] || '') ? [decl[0], possW, ...decl.slice(1)] : [possW, ...decl]), noun, ...post);
         return parts.filter(Boolean).join(' ') + genTail(h) + relTail(h);
       }
       function isProper(r, h) { return r.f.p === 'N' && (r.kind === 'N' || /^[A-Z]/.test((r.en || '').trim()) || (/^[A-Z]/.test(W[h].w) && h > 0)); }
@@ -1106,7 +1113,8 @@
         if (lem === 'is') return gc === 1 ? (num === 'P' ? (isAnte ? 'derer' : 'deren') : g === 'F' ? 'deren' : 'dessen') : (num !== 'P' && g === 'N' && (gc === 0 || gc === 3)) ? 'dies' : PERS[num === 'P' ? 'P' : g][gc];
         if (DEM[lem]) return demWord(lem, gc, num === 'P' ? 'P' : g);
         if (lem === 'ipse') return (num === 'P' ? 'sie' : PERS[g][0]) + ' selbst';
-        if (lem === 'idem') return (num === 'P' ? ART.P[gc] : ART[g][gc]) + (gc === 0 && num === 'S' ? 'selbe' : 'selben');
+        // schwache Endung: Nom. Sg. und Akk. Sg. f./n. auf -e (dasselbe, dieselbe), sonst -en (denselben, demselben)
+        if (lem === 'idem') return (num === 'P' ? ART.P[gc] : ART[g][gc]) + (num === 'S' && (gc === 0 || (gc === 3 && g !== 'M')) ? 'selbe' : 'selben');
         const prevW = h > 0 ? norm(W[h - 1].w) : '';
         if ((lem === 'qui' || lem === 'quis') && /^(si|nisi|ne|num|ni)$/.test(prevW)) return ['jemand', 'jemandes', 'jemandem', 'jemanden'][gc];   // si quis = wenn jemand
         // relativer Satzanschluss: Qui ... = Dieser ..., Quae ... = Dies ...
@@ -1600,7 +1608,7 @@
           if (r.f.cs !== 'ACC') {
             // mit Adjektiv als Gruppe, bei esse als Praedikat: res mirabilis visu erat = die Sache war bewundernswert zu sehen
             const ar = supAdj.get(W[i].supA) === i ? C(W[W[i].supA]) : null;
-            const aw = !ar ? '' : ar.f.cmp === 'COMP' ? cmpForm(gloss(ar)) : ar.f.cmp === 'SUPER' ? 'sehr ' + gloss(ar) : gloss(ar);
+            const aw = !ar ? '' : ar.f.cmp === 'COMP' ? cmpForm(gloss(ar)) : ar.f.cmp === 'SUPER' ? supWord(lemOf(ar), gloss(ar)) : gloss(ar);
             const grp = (aw ? aw + ' ' : '') + zuInf(gloss(r));
             if (ar && fin && fin.isSum && ppp === null) preds.push(grp); else mid.push(grp);
             return;
@@ -1744,6 +1752,19 @@
   const APPN = /^(flumen|fluuius|oppidum|urbs|mons|insula|uicus|legatus|rex|dux|imperator|tribunus|centurio|praefectus|princeps)$/;
   // Verben des Erfahrens und Wahrnehmens: Abl. abs. wird aktiv mit dem Hauptsatz-Subjekt (re cognita = nachdem er dies erfahren hatte)
   const AAACT = /^(cognosco|comperio|intellego|animaduerto|uideo|conspicio|perspicio|audio|reperio|conspicor)$/;
+  // Superlativ: Adjektive, die schon selbst Superlative sind (summus = höchst, proximus = nächst, extremus = äußerst), bekommen
+  // kein "sehr" (vorher "auf dem sehr höchsteren Berg"); unregelmaessige deutsche Superlative (maximus = größt, minimus = kleinst,
+  // optimus = best) werden echte Superlative (maxima pars = der größte Teil); sonst Elativ "sehr" (fortissimi = sehr tapfer).
+  //  (nur fuer Adjektive: das Nomen extremi = die Nachhut bleibt unberuehrt)
+  //  SUPL gilt fuer die Lemmata, die selbst Superlative sind, in jeder Form; SUPF nur fuer die Superlativform von superus, inferus,
+  //  exter, posterus (postero die = am folgenden Tag bleibt). CMPL: deren Komparativ (superior = obere, nicht "obenere";
+  //  pars inferior = der untere Teil; exteriores munitiones = die äußeren Befestigungen).
+  const SUPL = { summus: 'höchst', proximus: 'nächst', infimus: 'unterst', imus: 'unterst', supremus: 'oberst', extremus: 'äußerst', intimus: 'innerst', ultimus: 'letzt', postremus: 'letzt' };
+  const SUPF = { inferus: 'unterst', superus: 'oberst', exter: 'äußerst', posterus: 'letzt' };
+  const CMPL = { inferus: 'unter', superus: 'ober', exter: 'äußer', posterus: 'später' };
+  const SUPDE = { 'groß': 'größt', 'klein': 'kleinst', 'gut': 'best', 'nah': 'nächst', 'schlecht': 'schlechtest' };   // altissimus bleibt Elativ: sehr hoch
+  const supWord = (lem, aw) => SUPL[lem] || SUPF[lem] || SUPDE[aw] || 'sehr ' + aw;
+  const GENFIX = { Teil: 'M' };
   // Intransitive Verben, deren Passiv nur unpersoenlich vorkommt (pugnatur, ventum est = man kaempft, man kam); siehe manP
   const IMPPASS = /^(pugno|propugno|dimico|certo|decerto|contendo|curro|concurro|accurro|occurro|succurro|procurro|decurro|uenio|peruenio|conuenio|aduenio|subuenio|eo|abeo|adeo|redeo|exeo|transeo|prodeo|cedo|discedo|accedo|procedo|concedo|recedo|resisto|propero|festino|appropinquo|nauigo|insto)$/;
   // Verben, deren deutsche Bedeutung ohne Akkusativobjekt wechselt (siehe verbal)
