@@ -1,5 +1,5 @@
 // Service Worker: speichert die App fuer die Offline-Nutzung
-const CACHE = 'latein-offline-v10';
+const CACHE = 'latein-offline-v11';
 const FILES = ['./', 'index.html', 'app.js', 'engine.js', 'translate.js', 'data.json', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

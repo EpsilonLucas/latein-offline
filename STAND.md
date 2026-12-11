@@ -9,7 +9,7 @@ Nach jeder Arbeitssitzung fortschreiben: Messwerte, Verlauf, Arbeitsliste. Die a
 | 10.12.2026, Ausgangsversion | 42,4 % | – | 22 eigene Testsätze: 6 / 3 / 13 |
 | 10.12.2026, nach der Überarbeitung | 46,1 % | 502 / 503 | `kontrolle.js` (18): ca. 7 / 4 / 7 · `blind2.js` (10): 4 / 2 / 4 |
 | 10.12.2026, Artifact-Version `1796933371-3cb5`, Cache v10 | 46,3 % | 502 / 503 | `blind3.js` (18), Ausgangszahl vor Sitzung 2: **5 / 8 / 5** |
-| 11.12.2026, nach Sitzung 2 (noch nicht veröffentlicht, Cache weiter v10) | 49,5 % (49,52) | 502 / 503 | `blind4.js` (16), neuer Blindtest am Ende: **10 / 4 / 2** |
+| 11.12.2026, nach Sitzung 2; neues Artifact auf Lucas' Konto (Version `1796967665-6832`, Cache v11), das Artifact auf Louis' Konto noch auf v10 | 49,5 % (49,52) | 502 / 503 | `blind4.js` (16), neuer Blindtest am Ende: **10 / 4 / 2** |
 
 Hinweise zu den Zahlen:
 - `kontrolle.js`, `blind2.js` und `blind3.js` liefen je einmal blind. Danach wurden sie zum Verbessern benutzt, ihre heutigen Ausgaben sind also besser als die Blindzahl. `blind4.js` ist der aktuelle Blindtest; aus ihm wurde noch nichts abgeleitet.
@@ -258,6 +258,12 @@ Je Durchgang eine Fehlerklasse. Messwerte: Wortüberschneidung BG 7 vorher → n
    - Geprüft über `file://` in Chromium (`node test/einzeldatei-test.js`: ohne JavaScript, ohne CSS, Dunkelmodus, mit JavaScript ohne Netz) und in WebKit, der Safari-Engine (`test/einzeldatei-webkit.py` mit WebKitGTK 2.52: ohne Skripte der Seite wie Quick Look, und mit JavaScript). Alle Prüfpunkte ok. **Nicht geprüft:** echtes iPhone; die Vorschau selbst (Ladezeit bei 8,7 MB) bleibt ein Restrisiko, deshalb gibt es die kleine HTML-Datei und die PDF.
    - Grenze: Eigene Sätze analysieren geht in der Dateien-Vorschau mit keiner Datei, nur wo JavaScript läuft (Web-App vom Home-Bildschirm, Browser am Computer).
    - Nach jeder Änderung an `app/` die Dateien neu bauen und testen, sonst zeigen sie den alten Stand.
+
+27. **Neues Artifact auf Lucas' Konto** (11.12.2026, auf Lucas' Wunsch)
+   - Das Artifact „Latein offline“ aus CLAUDE.md (slug `49eaa2fd-…`) liegt auf Louis' Konto und war aus dieser Sitzung nicht erreichbar (`get_artifact`: not found). Deshalb ein neues Artifact mit allen Dateien aus `app/`: slug `641ff9ad-331a-49b4-93c8-56927ab62b4b`, Link https://claude.ai/artifact/DN6zVQLSWep7z8VguBLrM8, Version `1796967665-6832`. Es ist zunächst nur für den Besitzer sichtbar; teilen geht über das Teilen-Menü auf claude.ai.
+   - `sw.js`: Cache `latein-offline-v10` → `v11`.
+   - Im Artifact-Viewer geprüft: Wörterbuch lädt, Beispielsätze werden analysiert, Reiter Caesar Buch 7 geht. Status „Nur online (Vorschau)“: Artifacts erlauben keinen Service Worker, offline geht im Artifact nicht (dafür `einzeldatei/`).
+   - Das Artifact auf Louis' Konto zeigt weiter den Stand von Sitzung 1 (Cache v10).
 
 ## Bekannte Schwächen (Arbeitsliste)
 
